@@ -192,19 +192,8 @@ inline void* AllocMem(size_t size)
 inline bool GetScmAddressFromPointerValue(void* pointerValue,
                                            uint32_t& scmAddress)
 {
-    const uintptr_t raw = reinterpret_cast<uintptr_t>(pointerValue);
-#if UINTPTR_MAX > UINT32_MAX
-    const bool zeroExtended = raw <= UINT32_MAX;
-    const bool signExtended =
-        (raw >> 32U) == static_cast<uintptr_t>(UINT32_MAX);
-    if (!zeroExtended && !signExtended) {
-        return false;
-    }
-#else
-    (void)raw;
-#endif
-    scmAddress = static_cast<uint32_t>(raw);
-    return true;
+    return cleomod::abi::DecodeScmVirtualAddressPointer(
+        reinterpret_cast<uintptr_t>(pointerValue), scmAddress);
 }
 
 inline bool IsAlloced(void* mem)
