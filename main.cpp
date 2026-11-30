@@ -248,9 +248,19 @@ DECL_HOOKv(CLEO_StartScripts)
 
     g_listExports.clear();
 
-    // Invalidate all 32-bit virtual pointers before releasing their backing
-    // native allocations or reinitializing script storage.
+    // Invalidate all old aliases before releasing their backing native
+    // allocations or reinitializing script storage.
     cleomod::abi::ClearScmVirtualAddresses();
+
+    // The CLEO core's custom-script storage was redirected to this dedicated
+    // 16 MiB buffer during module initialization. Mapping the complete known
+    // buffer lets label addresses inside CLEO scripts retain pointer offsets.
+    uint32_t scriptBufferScmAddress = 0;
+    if (!cleomod::abi::MapScmVirtualAddress(
+            reinterpret_cast<uintptr_t>(g_ScriptBytesBuffer),
+            sizeof(g_ScriptBytesBuffer), scriptBufferScmAddress)) {
+        logger->Error("Unable to map CLEO script buffer into SCM virtual memory");
+    }
 
     for(auto mem : gAllocationsMap)
     {
