@@ -151,3 +151,14 @@ The header is a proposed contract, not a runtime implementation. No shared libra
 The proposed API header now also defines explicit capability bits and a script-lifecycle event subscription. The lifecycle callback carries a native `uintptr_t` script handle and an event code; consumers must respect the event lifetime and must convert to SCM handles/aliases before retaining a reference in script memory.
 
 Both `tests/arm64_runtime_api_probe.cpp` and `tests/arm64_runtime_api_c_probe.c` are compiled for `aarch64-linux-android21`. Together they check the C++ callback declarations and that the public header remains consumable from C11 as well as C++17. These are producer/consumer header checks only; the export symbol is expected to remain unresolved in the probe object until a real runtime implements it.
+
+## Startup validator
+
+The validator interface in `runtime/arm64/runtime_api_validation.h` and implementation in `runtime/arm64/runtime_api_validation.cpp` provide a reusable pre-initialization gate. It checks:
+
+- Host API version, full structure size, and every required host callback.
+- Core API version, full structure size, every required runtime callback, and all required capability bits.
+- A known game identifier, non-empty package/version/main-library/layout identifiers, a non-zero main-library build ID, and valid script handle/pool alignment metadata.
+- An SCM VM word size of exactly four bytes and native pointer size of exactly eight bytes.
+
+It returns a stable status code for the first failed check. The mock test covers a valid descriptor and representative invalid ABI, size, callback, capability, VM-width, pointer-width, script-layout, and build-ID cases. A real bootstrap must first call the core's `get_game_descriptor` callback, compare the returned package/build/layout against the supported target, then run this validator before calling `initialize` or installing hooks.
