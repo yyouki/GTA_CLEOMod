@@ -29,6 +29,15 @@ int main() {
     assert(address_space.Resolve(first_base + 23U, native, &remaining));
     assert(native == reinterpret_cast<uintptr_t>(first_region + 23));
     assert(remaining == sizeof(first_region) - 23U);
+    uint32_t encoded_pointer = 0;
+    assert(address_space.Encode(
+        reinterpret_cast<uintptr_t>(first_region + 23), encoded_pointer,
+        &remaining));
+    assert(encoded_pointer == first_base + 23U);
+    assert(remaining == sizeof(first_region) - 23U);
+    assert(!address_space.Encode(
+        reinterpret_cast<uintptr_t>(first_region + sizeof(first_region)),
+        encoded_pointer));
 
     assert(address_space.ResolveRange(first_base + 16U, 32U, native));
     assert(native == reinterpret_cast<uintptr_t>(first_region + 16));
@@ -48,6 +57,8 @@ int main() {
     assert(unmapped_native == reinterpret_cast<uintptr_t>(first_region));
     assert(unmapped_size == sizeof(first_region));
     assert(!address_space.Resolve(first_base, native));
+    assert(!address_space.Encode(
+        reinterpret_cast<uintptr_t>(first_region), encoded_pointer));
     assert(address_space.ActiveRegionCount() == 1);
 
     // Freed virtual addresses are not recycled, preventing stale aliases.
