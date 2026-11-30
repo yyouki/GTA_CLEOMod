@@ -6,7 +6,7 @@ namespace abi {
 bool ScmNativeHandleTable::IsValidKind(NativeHandleKind kind) {
     const uint8_t value = static_cast<uint8_t>(kind);
     return value >= static_cast<uint8_t>(NativeHandleKind::kFile) &&
-           value <= static_cast<uint8_t>(NativeHandleKind::kVariable);
+           value <= static_cast<uint8_t>(NativeHandleKind::kDirectoryScan);
 }
 
 int32_t ScmNativeHandleTable::Encode(NativeHandleKind kind,
@@ -192,6 +192,46 @@ size_t ScmNativeHandleTable::InvalidateKind(NativeHandleKind kind) {
     }
 
     return invalidated;
+}
+
+std::vector<uintptr_t> ScmNativeHandleTable::TakeKind(NativeHandleKind kind) {
+    std::vector<uintptr_t> native_values;
+    if (!IsValidKind(kind)) {
+        return native_values;
+    }
+
+    std::lock_guard<std::mutex> lock(mutex_);
+    size_t matching_count = 0;
+    for (const Slot& slot : slots_) {
+        if (!slot.retired && slot.kind == kind && slot.native_value != 0) {
+            ++matching_count;
+        }
+    }
+
+    // Reserve before mutating slots so allocation failure leaves the table intact.
+    native_values.reserve(matching_count);
+    free_slots_.reserve(free_slots_.size() + matching_count);
+
+    for (size_t i = 0; i < slots_.size(); ++i) {
+        Slot& slot = slots_[i];
+        if (slot.retired || slot.kind != kind || slot.native_value == 0) {
+            continue;
+        }
+
+        native_values.push_back(slot.native_value);
+        slot.native_value = 0;
+        slot.kind = NativeHandleKind::kInvalid;
+        --active_count_;
+
+        if (slot.generation == kMaxGeneration) {
+            slot.retired = true;
+        } else {
+            ++slot.generation;
+            free_slots_.push_back(static_cast<uint16_t>(i));
+        }
+    }
+
+    return native_values;
 }
 
 size_t ScmNativeHandleTable::ActiveCount() const {
