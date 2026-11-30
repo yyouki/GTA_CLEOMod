@@ -1,3 +1,5 @@
+#include "../runtime/scm_native_handle_table.h"
+
 #include <cstddef>
 #include <cstdint>
 #include <type_traits>
