@@ -189,35 +189,49 @@ inline void* AllocMem(size_t size)
     if(mem) gAllocationsMap.insert(mem);
     return mem;
 }
+inline bool GetScmAddressFromPointerValue(void* pointerValue,
+                                           uint32_t& scmAddress)
+{
+    const uintptr_t raw = reinterpret_cast<uintptr_t>(pointerValue);
+#if UINTPTR_MAX > UINT32_MAX
+    const bool zeroExtended = raw <= UINT32_MAX;
+    const bool signExtended =
+        (raw >> 32U) == static_cast<uintptr_t>(UINT32_MAX);
+    if (!zeroExtended && !signExtended) {
+        return false;
+    }
+#else
+    (void)raw;
+#endif
+    scmAddress = static_cast<uint32_t>(raw);
+    return true;
+}
+
 inline bool IsAlloced(void* mem)
 {
-    uintptr_t nativeValue = reinterpret_cast<uintptr_t>(mem);
-    if (nativeValue <= UINT32_MAX) {
+    uint32_t scmAddress = 0;
+    if (GetScmAddressFromPointerValue(mem, scmAddress)) {
         uintptr_t resolved = 0;
-        if (cleomod::abi::ResolveScmVirtualAddress(
-                static_cast<uint32_t>(nativeValue), resolved)) {
-            nativeValue = resolved;
+        if (cleomod::abi::ResolveScmVirtualAddress(scmAddress, resolved)) {
+            mem = reinterpret_cast<void*>(resolved);
         }
     }
-    return (gAllocationsMap.find(reinterpret_cast<void*>(nativeValue)) !=
-            gAllocationsMap.end());
+    return gAllocationsMap.find(mem) != gAllocationsMap.end();
 }
 inline void FreeMem(void* mem)
 {
-    uintptr_t nativeValue = reinterpret_cast<uintptr_t>(mem);
-    if (nativeValue <= UINT32_MAX) {
+    uint32_t scmAddress = 0;
+    if (GetScmAddressFromPointerValue(mem, scmAddress)) {
         uintptr_t resolved = 0;
-        if (cleomod::abi::UnmapScmVirtualAddress(
-                static_cast<uint32_t>(nativeValue), resolved)) {
-            nativeValue = resolved;
+        if (cleomod::abi::UnmapScmVirtualAddress(scmAddress, resolved)) {
+            mem = reinterpret_cast<void*>(resolved);
         }
     }
 
-    void* nativeMemory = reinterpret_cast<void*>(nativeValue);
-    if (gAllocationsMap.find(nativeMemory) != gAllocationsMap.end())
+    if (gAllocationsMap.find(mem) != gAllocationsMap.end())
     {
-        free(nativeMemory);
-        gAllocationsMap.erase(nativeMemory);
+        free(mem);
+        gAllocationsMap.erase(mem);
     }
 }
 inline uint32_t AllocScmMem(size_t size)
