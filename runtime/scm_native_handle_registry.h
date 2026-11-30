@@ -127,6 +127,23 @@ inline bool MapScmVirtualAddress(uintptr_t native_base,
 #endif
 }
 
+// Translate a native pointer back to its SCM virtual alias when the
+// pointer belongs to an explicitly mapped memory range.
+inline bool EncodeNativePointerAsScmAddress(uintptr_t native_address,
+                                            uint32_t& scm_address,
+                                            size_t* bytes_remaining = nullptr) {
+#if defined(__aarch64__) || defined(CLEOMOD_FORCE_NATIVE_SCM_HANDLES)
+    return VirtualAddresses().Encode(
+        native_address, scm_address, bytes_remaining);
+#else
+    scm_address = static_cast<uint32_t>(native_address);
+    if (bytes_remaining != nullptr) {
+        *bytes_remaining = 0;
+    }
+    return native_address != 0;
+#endif
+}
+
 inline bool ResolveScmVirtualAddress(uint32_t scm_address,
                                      uintptr_t& native_address,
                                      size_t* bytes_remaining = nullptr) {
