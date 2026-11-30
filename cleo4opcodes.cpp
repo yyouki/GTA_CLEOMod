@@ -107,38 +107,6 @@ struct CLEO_DirScan
     char path[256];
 };
 
-// File pointers are opaque SCM resources on AArch64. Keep the real FILE*
-// value in the process-width registry and expose only a typed 32-bit token.
-inline FILE* ResolveScriptFileHandle(int32_t scmValue)
-{
-#if defined(__aarch64__)
-    uintptr_t nativeValue = 0;
-    if (!cleo::abi::NativeHandles().Resolve(
-            scmValue, cleo::abi::NativeHandleKind::kFile, nativeValue)) {
-        return NULL;
-    }
-    return reinterpret_cast<FILE*>(nativeValue);
-#else
-    return reinterpret_cast<FILE*>(
-        static_cast<uintptr_t>(static_cast<uint32_t>(scmValue)));
-#endif
-}
-
-inline FILE* TakeScriptFileHandle(int32_t scmValue)
-{
-#if defined(__aarch64__)
-    uintptr_t nativeValue = 0;
-    if (!cleo::abi::NativeHandles().Erase(
-            scmValue, cleo::abi::NativeHandleKind::kFile, &nativeValue)) {
-        return NULL;
-    }
-    return reinterpret_cast<FILE*>(nativeValue);
-#else
-    return reinterpret_cast<FILE*>(
-        static_cast<uintptr_t>(static_cast<uint32_t>(scmValue)));
-#endif
-}
-
 // ----------------------------------- OPCODES!
 
 CLEO_Fn(INT_ADD)
@@ -298,13 +266,13 @@ CLEO_Fn(OPEN_FILE)
 
 CLEO_Fn(CLOSE_FILE)
 {
-    FILE* file = TakeScriptFileHandle(cleo->ReadParam(handle)->i);
+    FILE* file = cleo::abi::TakeScmFileHandle(cleo->ReadParam(handle)->i);
     FreeFile(file);
 }
 
 CLEO_Fn(GET_FILE_SIZE)
 {
-    FILE* file = ResolveScriptFileHandle(cleo->ReadParam(handle)->i);
+    FILE* file = cleo::abi::ResolveScmFileHandle(cleo->ReadParam(handle)->i);
     int filesize = 0;
     if(file)
     {
@@ -318,7 +286,7 @@ CLEO_Fn(GET_FILE_SIZE)
 
 CLEO_Fn(READ_FROM_FILE)
 {
-    FILE* file = ResolveScriptFileHandle(cleo->ReadParam(handle)->i);
+    FILE* file = cleo::abi::ResolveScmFileHandle(cleo->ReadParam(handle)->i);
     int size = cleo->ReadParam(handle)->i;
     void* dst = (void*)(&cleo->GetPointerToScriptVar(handle)->i);
     
@@ -334,7 +302,7 @@ CLEO_Fn(READ_FROM_FILE)
 
 CLEO_Fn(WRITE_TO_FILE)
 {
-    FILE* file = ResolveScriptFileHandle(cleo->ReadParam(handle)->i);
+    FILE* file = cleo::abi::ResolveScmFileHandle(cleo->ReadParam(handle)->i);
     int size = cleo->ReadParam(handle)->i;
     if(IsParamNum(handle))
     {
@@ -944,7 +912,7 @@ CLEO_Fn(SCAN_STRING)
 
 CLEO_Fn(FILE_SEEK)
 {
-    FILE *file = ResolveScriptFileHandle(cleo->ReadParam(handle)->i);
+    FILE *file = cleo::abi::ResolveScmFileHandle(cleo->ReadParam(handle)->i);
     int seek = cleo->ReadParam(handle)->i;
     int origin = cleo->ReadParam(handle)->i;
 
@@ -958,7 +926,7 @@ CLEO_Fn(FILE_SEEK)
 
 CLEO_Fn(IS_END_OF_FILE_REACHED)
 {
-    FILE *file = ResolveScriptFileHandle(cleo->ReadParam(handle)->i);
+    FILE *file = cleo::abi::ResolveScmFileHandle(cleo->ReadParam(handle)->i);
     if(!file)
     {
         UpdateCompareFlag(handle, true);
@@ -969,7 +937,7 @@ CLEO_Fn(IS_END_OF_FILE_REACHED)
 
 CLEO_Fn(READ_STRING_FROM_FILE)
 {
-    FILE *file = ResolveScriptFileHandle(cleo->ReadParam(handle)->i);
+    FILE *file = cleo::abi::ResolveScmFileHandle(cleo->ReadParam(handle)->i);
     int maxsize = CLEO_GetStringPtrMaxSize(handle);
     char *buf = CLEO_GetStringPtr(handle);
     int scriptmaxsize = cleo->ReadParam(handle)->i;
@@ -986,7 +954,7 @@ CLEO_Fn(READ_STRING_FROM_FILE)
 
 CLEO_Fn(WRITE_STRING_TO_FILE)
 {
-    FILE *file = ResolveScriptFileHandle(cleo->ReadParam(handle)->i);
+    FILE *file = cleo::abi::ResolveScmFileHandle(cleo->ReadParam(handle)->i);
     char buf[MAX_STR_LEN];
     CLEO_ReadStringEx(handle, buf, sizeof(buf));
 
@@ -1001,7 +969,7 @@ CLEO_Fn(WRITE_STRING_TO_FILE)
 
 CLEO_Fn(WRITE_FORMATTED_STRING_TO_FILE)
 {
-    FILE *file = ResolveScriptFileHandle(cleo->ReadParam(handle)->i);
+    FILE *file = cleo::abi::ResolveScmFileHandle(cleo->ReadParam(handle)->i);
     char fmt[MAX_STR_LEN], text[MAX_STR_LEN];
     CLEO_ReadStringEx(handle, fmt, sizeof(fmt));
     CLEO_FormatString(handle, text, sizeof(text), fmt);
@@ -1013,7 +981,7 @@ CLEO_Fn(WRITE_FORMATTED_STRING_TO_FILE)
 
 CLEO_Fn(SCAN_FILE)
 {
-    FILE *file = ResolveScriptFileHandle(cleo->ReadParam(handle)->i);
+    FILE *file = cleo::abi::ResolveScmFileHandle(cleo->ReadParam(handle)->i);
     char fmt[MAX_STR_LEN];
     CLEO_ReadStringEx(handle, fmt, sizeof(fmt));
     
