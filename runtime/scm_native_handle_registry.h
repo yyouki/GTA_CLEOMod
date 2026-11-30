@@ -111,14 +111,17 @@ inline bool DecodeScmVirtualAddressPointer(uintptr_t pointer_value,
 // address. ARM32 preserves the original native-address representation.
 inline bool MapScmVirtualAddress(uintptr_t native_base,
                                  size_t size,
-                                 uint32_t& scm_address) {
+                                 uint32_t& scm_address,
+                                 uintptr_t owner_native_value = 0) {
     scm_address = 0;
     if (native_base == 0 || size == 0) {
         return false;
     }
 #if defined(__aarch64__) || defined(CLEOMOD_FORCE_NATIVE_SCM_HANDLES)
-    return VirtualAddresses().Map(native_base, size, scm_address);
+    return VirtualAddresses().Map(
+        native_base, size, scm_address, owner_native_value);
 #else
+    (void)owner_native_value;
     scm_address = static_cast<uint32_t>(native_base);
     return true;
 #endif
@@ -148,6 +151,23 @@ inline bool ResolveScmVirtualAddressRange(uint32_t scm_address,
 #else
     native_address = static_cast<uintptr_t>(scm_address);
     return scm_address != 0;
+#endif
+}
+
+inline size_t UnmapOwnedScmVirtualAddresses(uintptr_t owner_native_value) {
+#if defined(__aarch64__) || defined(CLEOMOD_FORCE_NATIVE_SCM_HANDLES)
+    return VirtualAddresses().UnmapOwned(owner_native_value);
+#else
+    (void)owner_native_value;
+    return 0;
+#endif
+}
+
+inline size_t ClearScmVirtualAddresses() {
+#if defined(__aarch64__) || defined(CLEOMOD_FORCE_NATIVE_SCM_HANDLES)
+    return VirtualAddresses().Clear();
+#else
+    return 0;
 #endif
 }
 
