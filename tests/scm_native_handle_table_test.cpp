@@ -4,8 +4,8 @@
 #include <cstdint>
 #include <limits>
 
-using cleo::abi::NativeHandleKind;
-using cleo::abi::ScmNativeHandleTable;
+using cleomod::abi::NativeHandleKind;
+using cleomod::abi::ScmNativeHandleTable;
 
 int main() {
     ScmNativeHandleTable table;
