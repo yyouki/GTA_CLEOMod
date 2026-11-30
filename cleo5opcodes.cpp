@@ -160,7 +160,8 @@ CLEO_Fn(WRITE_MEMORY_WITH_OFFSET)
 }
 CLEO_Fn(FORGET_MEMORY)
 {
-    FreeMem((void*)cleo->ReadParam(handle)->u);
+    const uint32_t scmAddress = cleo->ReadParam(handle)->u;
+    FreeMem(reinterpret_cast<void*>(static_cast<uintptr_t>(scmAddress)));
 }
 CLEO_Fn(GET_SCRIPT_STRUCT_JUST_CREATED)
 {
@@ -336,26 +337,38 @@ CLEO_Fn(GET_FILE_POSITION)
 CLEO_Fn(READ_BLOCK_FROM_FILE)
 {
     FILE* file = cleomod::abi::ResolveScmFileHandle(cleo->ReadParam(handle)->i);
-    int size = cleo->ReadParam(handle)->i;
-    char* buffer = (char*)cleo->ReadParam(handle)->i;
-    if (!file || !buffer || size < 0) {
+    const int size = cleo->ReadParam(handle)->i;
+    const uint32_t scmBuffer = cleo->ReadParam(handle)->u;
+    uintptr_t nativeBuffer = 0;
+    if (!file || size < 0 ||
+        !cleomod::abi::ResolveScmVirtualAddressRange(
+            scmBuffer, static_cast<size_t>(size), nativeBuffer)) {
         UpdateCompareFlag(handle, false);
         return;
     }
-    int didRead = static_cast<int>(fread(buffer, 1, static_cast<size_t>(size), file));
+
+    char* buffer = reinterpret_cast<char*>(nativeBuffer);
+    const int didRead = static_cast<int>(
+        fread(buffer, 1, static_cast<size_t>(size), file));
     fseek(file, 0, SEEK_CUR); // required for RW streams
     UpdateCompareFlag(handle, didRead == size);
 }
 CLEO_Fn(WRITE_BLOCK_TO_FILE)
 {
     FILE* file = cleomod::abi::ResolveScmFileHandle(cleo->ReadParam(handle)->i);
-    int size = cleo->ReadParam(handle)->i;
-    char* buffer = (char*)cleo->ReadParam(handle)->i;
-    if (!file || !buffer || size < 0) {
+    const int size = cleo->ReadParam(handle)->i;
+    const uint32_t scmBuffer = cleo->ReadParam(handle)->u;
+    uintptr_t nativeBuffer = 0;
+    if (!file || size < 0 ||
+        !cleomod::abi::ResolveScmVirtualAddressRange(
+            scmBuffer, static_cast<size_t>(size), nativeBuffer)) {
         UpdateCompareFlag(handle, false);
         return;
     }
-    int didWrite = static_cast<int>(fwrite(buffer, 1, static_cast<size_t>(size), file));
+
+    char* buffer = reinterpret_cast<char*>(nativeBuffer);
+    const int didWrite = static_cast<int>(
+        fwrite(buffer, 1, static_cast<size_t>(size), file));
     fseek(file, 0, SEEK_CUR); // required for RW streams
     UpdateCompareFlag(handle, didWrite == size);
 }
