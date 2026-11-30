@@ -361,22 +361,44 @@ CLEO_Fn(LOAD_DYNAMIC_LIBRARY)
     std::string str = ResolvePath(handle, buf);
     void* libHandle = dlopen(str.c_str(), RTLD_NOW);
 
-    cleo->GetPointerToScriptVar(handle)->i = (int)libHandle;
+    int32_t scmHandle = 0;
+    if (libHandle && !cleomod::abi::StoreScmNativeHandle(
+            cleomod::abi::NativeHandleKind::kDynamicLibrary,
+            libHandle, scmHandle)) {
+        dlclose(libHandle);
+        libHandle = nullptr;
+    }
+
+    cleo->GetPointerToScriptVar(handle)->i = scmHandle;
     UpdateCompareFlag(handle, libHandle != NULL);
 }
 
 CLEO_Fn(FREE_DYNAMIC_LIBRARY)
 {
-    dlclose((void*)cleo->ReadParam(handle)->i);
+    void* libHandle = cleomod::abi::TakeScmNativeHandle(
+        cleomod::abi::NativeHandleKind::kDynamicLibrary,
+        cleo->ReadParam(handle)->i);
+    if (libHandle) {
+        dlclose(libHandle);
+    }
 }
 
 CLEO_Fn(GET_DYNAMIC_LIBRARY_PROCEDURE)
 {
     char funcName[128]; CLEO_ReadStringEx(handle, funcName, sizeof(funcName));
-    void* libHandle = (void*)cleo->ReadParam(handle)->i;
-    uintptr_t symAddr = aml->GetSym(libHandle, funcName);
+    void* libHandle = cleomod::abi::ResolveScmNativeHandle(
+        cleomod::abi::NativeHandleKind::kDynamicLibrary,
+        cleo->ReadParam(handle)->i);
+    uintptr_t symAddr = libHandle ? aml->GetSym(libHandle, funcName) : 0;
 
-    cleo->GetPointerToScriptVar(handle)->i = (int)symAddr;
+    int32_t functionToken = 0;
+    if (symAddr && !cleomod::abi::StoreScmNativeHandle(
+            cleomod::abi::NativeHandleKind::kFunction,
+            reinterpret_cast<void*>(symAddr), functionToken)) {
+        symAddr = 0;
+    }
+
+    cleo->GetPointerToScriptVar(handle)->i = functionToken;
     UpdateCompareFlag(handle, symAddr != 0);
 }
 
