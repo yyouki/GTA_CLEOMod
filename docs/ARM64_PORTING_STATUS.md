@@ -275,6 +275,10 @@ A CI guard, `scripts/verify_arm64_runtime_gate.py`, also checks that `Applicatio
 
 ## Proposed core ABI header
 
-The proposed versioned C interface is declared in `runtime/arm64/cleo_arm64_runtime_api.h`. Its compile-only probe, `tests/arm64_runtime_api_probe.cpp`, is now part of the AArch64 CI preflight. The header deliberately keeps SCM VM data words at 32 bits while representing native pointers and typed native-call values at `uintptr_t) width. It is not implemented or exported by any runtime yet.
+The proposed versioned C interface is declared in `runtime/arm64/cleo_arm64_runtime_api.h`. Its compile-only probe, `tests/arm64_runtime_api_probe.cpp`, is now part of the AArch64 CI preflight. The header deliberately keeps SCM VM data words at 32 bits while representing native pointers and typed native-call values at `uintptr_t` width. It is not implemented or exported by any runtime yet.
 
 The proposed header now includes runtime capability bits and script lifecycle subscription semantics. CI compiles both a C11 and C++17 AArch64 consumer probe, checking the fixed 32-bit SCM data word, 64-bit native pointer field, descriptor layout, and exported API symbol declaration. Neither probe links a runtime producer.
+
+## Runtime API startup validation
+
+The proposed ABI now has a validator in `runtime/arm64/runtime_api_validation.cpp`. It validates the host/core ABI versions and structure sizes, required callbacks and capability flags, game/package identifiers, main-library build ID, script layout metadata, 32-bit SCM word width, and 64-bit native pointer width. Mock tests exercise valid and rejected descriptors. CI runs those tests on the host and cross-compiles the validator into an ELF64/AArch64 object. This is validation infrastructure only; the real CLEO core has not yet been implemented.
