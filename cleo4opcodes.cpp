@@ -732,16 +732,17 @@ CLEO_Fn(GET_VAR_POINTER)
 
 CLEO_Fn(ALLOCATE_MEMORY)
 {
-    int size = cleo->ReadParam(handle)->i;
-    void* mem = AllocMem(size);
-    cleo->GetPointerToScriptVar(handle)->i = (int)mem;
-    UpdateCompareFlag(handle, mem != NULL);
+    const int size = cleo->ReadParam(handle)->i;
+    const uint32_t scmAddress =
+        (size > 0) ? AllocScmMem(static_cast<size_t>(size)) : 0;
+    cleo->GetPointerToScriptVar(handle)->u = scmAddress;
+    UpdateCompareFlag(handle, scmAddress != 0);
 }
 
 CLEO_Fn(FREE_MEMORY)
 {
-    void* mem = (void*)cleo->ReadParam(handle)->i;
-    FreeMem(mem);
+    const uint32_t scmAddress = cleo->ReadParam(handle)->u;
+    FreeMem(reinterpret_cast<void*>(static_cast<uintptr_t>(scmAddress)));
 }
 
 CLEO_Fn(PRINT_HELP_STRING)
