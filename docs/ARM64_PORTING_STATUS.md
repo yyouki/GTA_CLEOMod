@@ -109,3 +109,17 @@ The initial unit test uses native values wider than 32 bits and checks resolutio
 **Integration status: not wired into CLEOMod opcodes yet.** This registry is suitable for opaque resources such as `FILE*` and `dlopen()` handles. It does not solve raw-address semantics such as function pointers, script-variable pointers, allocation pointers or address arithmetic in existing CLEO scripts. Those need a separate compatibility design before any ARM64 opcode can use the registry.
 
 CI now runs the host unit test and separately compiles both the ABI probe and registry implementation as AArch64 objects. These tests validate the registry implementation and its target ABI; they are not a full CLEOMod ARM64 build.
+
+## Additional AArch64 hook backend research
+
+The current AndroidModLoader interface is more capable than the legacy CLEO source:
+
+- `IAML::Hook` exposes an inline function hook with an original-function pointer.
+- `IAML::Redirect` and `IAML::PlaceJMP` operate on `uintptr_t) addresses.
+- AML interface version 1.2.2 adds AArch64 register context (`GlossRegisters` with 64-bit X registers), `RedirectReg`, `HookInline`, `ToggleHook` and `DeHook`.
+
+The companion [ARMPatch](https://github.com/RusJJ/ARMPatch) source explicitly selects `A64HookFunction` for `__aarch64__`, and its AArch64 path supports absolute redirects and branch hooks. It offers a prebuilt ARM64 Gloss hook library. The existing `AArchASMHelper/ARMv8_ASMHelper.h` supplies AArch64 instruction encoders, but it is not itself a function relocator or hook engine.
+
+This is a viable candidate for the wrapper/runtime hook layer and is preferable to inventing an instruction relocator in this project. It still needs integration and verification against the exact AML runtime version. In particular, call-site branch range and original-instruction relocation behavior must be validated before using it for game hooks. The existing CLEO-ANDROID source does not currently call this backend and remains ARM32/Thumb-only until ported.
+
+No AArch64 hook API is enabled in CLEOMod yet. The current compile guard remains intentional.
