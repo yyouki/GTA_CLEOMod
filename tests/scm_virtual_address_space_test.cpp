@@ -107,5 +107,27 @@ int main() {
     assert(unmapped_shared == reinterpret_cast<uintptr_t>(shared_region));
     assert(unmapped_shared_size == sizeof(shared_region));
     assert(!cleomod::abi::ResolveScmVirtualAddress(shared_base, native));
+
+    // Owner-scoped mappings are removed when their script owner is destroyed.
+    uint8_t script_var_a[4] = {};
+    uint8_t script_var_b[4] = {};
+    int script_owner_a = 0;
+    int script_owner_b = 0;
+    uint32_t script_var_address_a = 0;
+    uint32_t script_var_address_b = 0;
+    assert(address_space.Map(
+        reinterpret_cast<uintptr_t>(script_var_a), sizeof(script_var_a),
+        script_var_address_a, reinterpret_cast<uintptr_t>(&script_owner_a)));
+    assert(address_space.Map(
+        reinterpret_cast<uintptr_t>(script_var_b), sizeof(script_var_b),
+        script_var_address_b, reinterpret_cast<uintptr_t>(&script_owner_b)));
+    assert(address_space.UnmapOwned(
+        reinterpret_cast<uintptr_t>(&script_owner_a)) == 1);
+    assert(!address_space.Resolve(script_var_address_a, native));
+    assert(address_space.Resolve(script_var_address_b, native));
+    assert(native == reinterpret_cast<uintptr_t>(script_var_b));
+    assert(address_space.Clear() == 1);
+    assert(!address_space.Resolve(script_var_address_b, native));
+    assert(address_space.ActiveRegionCount() == 0);
     return 0;
 }
