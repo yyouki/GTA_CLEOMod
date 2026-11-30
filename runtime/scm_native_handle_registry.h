@@ -21,15 +21,20 @@ namespace abi {
 // its historical pointer-as-SCM representation.
 inline bool StoreScmNativeHandle(NativeHandleKind kind,
                                  void* native_handle,
-                                 int32_t& scm_value) {
+                                 int32_t& scm_value,
+                                 void* owner_native_handle = nullptr) {
     scm_value = 0;
     if (kind == NativeHandleKind::kInvalid || native_handle == nullptr) {
         return false;
     }
 #if defined(__aarch64__) || defined(CLEOMOD_FORCE_NATIVE_SCM_HANDLES)
     return NativeHandles().Insert(
-        kind, reinterpret_cast<uintptr_t>(native_handle), scm_value);
+        kind,
+        reinterpret_cast<uintptr_t>(native_handle),
+        scm_value,
+        reinterpret_cast<uintptr_t>(owner_native_handle));
 #else
+    (void)owner_native_handle;
     scm_value = static_cast<int32_t>(
         static_cast<uint32_t>(reinterpret_cast<uintptr_t>(native_handle)));
     return true;
