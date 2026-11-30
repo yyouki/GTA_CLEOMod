@@ -38,7 +38,7 @@ jobs:
           /tmp/scm-native-handle-table-test
           c++ -std=c++17 -Wall -Wextra -Werror -pthread -DCLEOMOD_FORCE_NATIVE_SCM_HANDLES runtime/scm_native_handle_table.cpp runtime/scm_native_handle_registry.cpp tests/scm_file_handle_test.cpp -o /tmp/scm-file-handle-test
           /tmp/scm-file-handle-test
-          c++ -std=c++17 -Wall -Wextra -Werror -pthread runtime/scm_virtual_address_space.cpp tests/scm_virtual_address_space_test.cpp -o /tmp/scm-virtual-address-space-test
+          c++ -std=c++17 -Wall -Wextra -Werror -pthread -DCLEOMOD_FORCE_NATIVE_SCM_HANDLES runtime/scm_native_handle_table.cpp runtime/scm_native_handle_registry.cpp runtime/scm_virtual_address_space.cpp tests/scm_virtual_address_space_test.cpp -o /tmp/scm-virtual-address-space-test
           /tmp/scm-virtual-address-space-test
 
       - name: Install Android NDK r24
