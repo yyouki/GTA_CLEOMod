@@ -1,4 +1,6 @@
 #include <list>
+
+#include "runtime/scm_native_handle_registry.h"
    
 enum eLogicalOperation : uint16_t
 {
@@ -61,6 +63,15 @@ struct ScmFunction
     int callArgCount;
     bool savedCondResult;
     bool savedNotFlag;
+
+    ~ScmFunction()
+    {
+        // String buffers and saved-local references exported to the callee
+        // remain valid only for this ScmFunction call scope.
+        cleomod::abi::UnmapOwnedScmVirtualAddresses(
+            reinterpret_cast<uintptr_t>(this));
+    }
+
     void *operator new(size_t size)
     {
         uint32_t start_search = allocationPlace;
