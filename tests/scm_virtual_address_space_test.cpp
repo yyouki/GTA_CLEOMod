@@ -19,6 +19,8 @@ int main() {
     assert(address_space.Map(reinterpret_cast<uintptr_t>(first_region),
                              sizeof(first_region), first_base));
     assert(first_base >= ScmVirtualAddressSpace::kAddressBase);
+    assert(first_base >= 0x80000000U);
+    assert(static_cast<int32_t>(first_base) < 0);
     assert(address_space.Resolve(first_base, native, &remaining));
     assert(native == reinterpret_cast<uintptr_t>(first_region));
     assert(remaining == sizeof(first_region));
