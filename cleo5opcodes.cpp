@@ -2,6 +2,7 @@
 #include <mod/logger.h>
 #include <cleohelpers.h>
 #include <cleo4scmfunc.h>
+#include "runtime/scm_native_handle_registry.h"
 #include <sys/stat.h>
 
 // There wont be that much opcodes, because some of them are in their own plugins
@@ -308,25 +309,33 @@ CLEO_Fn(ADD_TEXT_LABEL_FORMATTED)
 // FileSystemOperations
 CLEO_Fn(GET_FILE_POSITION)
 {
-    FILE* file = (FILE*)cleo->ReadParam(handle)->i;
+    FILE* file = cleo::abi::ResolveScmFileHandle(cleo->ReadParam(handle)->i);
     cleo->GetPointerToScriptVar(handle)->i = file ? ftell(file) : 0;
 }
 CLEO_Fn(READ_BLOCK_FROM_FILE)
 {
-    FILE* file = (FILE*)cleo->ReadParam(handle)->i;
+    FILE* file = cleo::abi::ResolveScmFileHandle(cleo->ReadParam(handle)->i);
     int size = cleo->ReadParam(handle)->i;
     char* buffer = (char*)cleo->ReadParam(handle)->i;
-    int didRead = fread(buffer, 1, size, file);
-    fseek(file, 0, SEEK_CUR); // required for RW streams (https://en.wikibooks.org/wiki/C_Programming/stdio.h/fopen)
+    if (!file || !buffer || size < 0) {
+        UpdateCompareFlag(handle, false);
+        return;
+    }
+    int didRead = static_cast<int>(fread(buffer, 1, static_cast<size_t>(size), file));
+    fseek(file, 0, SEEK_CUR); // required for RW streams
     UpdateCompareFlag(handle, didRead == size);
 }
 CLEO_Fn(WRITE_BLOCK_TO_FILE)
 {
-    FILE* file = (FILE*)cleo->ReadParam(handle)->i;
+    FILE* file = cleo::abi::ResolveScmFileHandle(cleo->ReadParam(handle)->i);
     int size = cleo->ReadParam(handle)->i;
     char* buffer = (char*)cleo->ReadParam(handle)->i;
-    int didWrite = fwrite(buffer, 1, size, file);
-    fseek(file, 0, SEEK_CUR); // required for RW streams (https://en.wikibooks.org/wiki/C_Programming/stdio.h/fopen)
+    if (!file || !buffer || size < 0) {
+        UpdateCompareFlag(handle, false);
+        return;
+    }
+    int didWrite = static_cast<int>(fwrite(buffer, 1, static_cast<size_t>(size), file));
+    fseek(file, 0, SEEK_CUR); // required for RW streams
     UpdateCompareFlag(handle, didWrite == size);
 }
 CLEO_Fn(RESOLVE_FILEPATH)
