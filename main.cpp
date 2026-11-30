@@ -145,10 +145,12 @@ void RemoveScript(void* handle)
 {
     if(!handle) return;
 
-    // Invalidate every SCM reference to this script before its native slot
-    // can be reused by a later script.
+    // Invalidate script tokens and pointer aliases before its native storage
+    // can be reused by another script.
     cleomod::abi::NativeHandles().EraseNative(
         cleomod::abi::NativeHandleKind::kScript,
+        reinterpret_cast<uintptr_t>(handle));
+    cleomod::abi::UnmapOwnedScmVirtualAddresses(
         reinterpret_cast<uintptr_t>(handle));
 
     RemoveScriptFromList(handle, ppActiveScripts);
@@ -245,6 +247,11 @@ DECL_HOOKv(CLEO_StartScripts)
     FreeScriptAddonInfoId = 1;
 
     g_listExports.clear();
+
+    // Invalidate all 32-bit virtual pointers before releasing their backing
+    // native allocations or reinitializing script storage.
+    cleomod::abi::ClearScmVirtualAddresses();
+
     for(auto mem : gAllocationsMap)
     {
         free(mem);
