@@ -1,0 +1,56 @@
+# CLEOMod ARM64 Porting Status
+
+**Working branch:** `arm64-porting`  
+**Baseline branch:** `RUSJJ_CLEO_MOD`  
+**Status:** ARM64 port not implemented. The branch currently preserves and verifies the known-good ARM32 build; it deliberately rejects an ARM64 build instead of producing a misleading or unsafe library.
+
+## Confirmed blockers
+
+### 1. Embedded CLEO runtime is 32-bit
+
+`libcleo.cpp` embeds `cleoData[100160]`. Its ELF header begins with:
+
+- ELF magic: `7F 45 4C 46`
+- `EI_CLASS = 1` (`ELFCLASS32`)
+- `EI_DATA = 1` (little-endian)
+- `e_machine = 40` (`EM_ARM`)
+
+An AArch64 process cannot load this 32-bit shared object with `dlopen()`. The wrapper itself being compiled as ELF64 would not change the embedded runtime.
+
+The CI check in `scripts/verify_embedded_cleo_abi.py` extracts the byte array and verifies this architecture explicitly.
+
+### 2. Wrapper contains ARM32-only code
+
+`main.cpp` contains `Opcode0DD2_inject()`, which is declared as Thumb-mode naked assembly and uses ARM registers/instructions. That routine needs a separately designed AArch64 implementation, not a compiler-flag change.
+
+### 3. Wrapper assumes old binary offsets
+
+The preload path derives addresses from fixed offsets in the loaded CLEO runtime, including the CLEO interface, opcode hooks, script storage and menu state. Those offsets are tied to the embedded binary layout and cannot be reused for a rebuilt AArch64 runtime without symbol/pattern validation.
+
+### 4. Pointer-width audit is still required
+
+The public CLEO interface intentionally uses 32-bit script addresses and 32-bit SCM values in several places. Those data widths must remain 32-bit where specified, while native pointers, function addresses, containers and callback signatures must be pointer-width safe. Converting every `uint32_t` to `uintptr_t` would also be incorrect.
+
+## Porting sequence
+
+1. **Rebuildable runtime source:** establish a reproducible build of the original CLEO runtime source and verify that its ARM32 output matches the runtime embedded here. The separate `cleolibrary/CLEO-ANDROID` source tree identifies itself as CLEO Android 2.0.1 (April 2021), with game support documented through SA 2.00. It is a reference source, not proof of compatibility with current 64-bit game binaries.
+2. **AArch64 runtime backend:** port memory protection/writes, branch relocation, function hooks, context-call assembly and other architecture-dependent code. Build and verify a real ELF64/AArch64 runtime.
+3. **Game-version backend:** derive and validate AArch64 game symbols, offsets, structure layouts and supported package versions. Keep unverified game versions disabled.
+4. **AML wrapper backend:** replace the Thumb-only trampoline, remove assumptions about the old embedded runtime layout, and expose the CLEO interface only after its ABI and runtime version are validated.
+5. **Device acceptance tests:** verify loading, script startup, opcode dispatch, menu/input, memory operations, plugin interface compatibility and graceful failure on unsupported game versions.
+
+## Acceptance criteria for enabling ARM64
+
+ARM64 must not be added to `APP_ABI` until all of these are true:
+
+- The embedded or separately loaded CLEO runtime is ELF64/AArch64.
+- The AML wrapper is ELF64/AArch64.
+- No AArch32/Thumb trampoline or instruction patch is reachable in an AArch64 build.
+- Native pointers and function addresses are not narrowed to 32 bits.
+- The runtime identifies and validates supported game builds before applying offsets or hooks.
+- ARM32 and ARM64 CI builds verify their respective ELF class and machine.
+- Runtime tests have been completed on an actual supported 64-bit game process.
+
+## Current CI scope
+
+The workflow intentionally builds and verifies the existing ARM32 baseline only. An ARM64 request through NDK is rejected by `Android.mk` until the runtime and wrapper backends are ready. A green baseline workflow is not an ARM64 completion claim.
