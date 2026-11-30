@@ -33,7 +33,7 @@ extern char g_szSavesPath[256];
 
 extern GTASprite2D *ScriptSprites, *ScriptSpritesOrg;
 extern void (*SetSprite2dTexture)(GTASprite2D&, const char*);
-extern int (*GetVehicleFromRef)(int);
+extern uintptr_t (*GetVehicleFromRef)(int);
 
 CLEO_Fn(GET_LABEL_ADDR)
 {
@@ -613,7 +613,7 @@ CLEO_Fn(IS_FINGER_NUM_IN_AREA_TIMED)
 }
 CLEO_Fn(HAS_VEHICLE_RADIO)
 {
-    int vehiclePtr = GetVehicleFromRef(cleo->ReadParam(handle)->i);
+    uintptr_t vehiclePtr = GetVehicleFromRef(cleo->ReadParam(handle)->i);
     if(vehiclePtr)
     {
         if(*nGameIdent == GTASA)
