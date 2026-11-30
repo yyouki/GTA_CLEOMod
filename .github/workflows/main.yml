@@ -36,6 +36,8 @@ jobs:
           set -euo pipefail
           c++ -std=c++17 -Wall -Wextra -Werror -pthread runtime/scm_native_handle_table.cpp tests/scm_native_handle_table_test.cpp -o /tmp/scm-native-handle-table-test
           /tmp/scm-native-handle-table-test
+          c++ -std=c++17 -Wall -Wextra -Werror -pthread -DCLEOMOD_FORCE_NATIVE_SCM_HANDLES runtime/scm_native_handle_table.cpp runtime/scm_native_handle_registry.cpp tests/scm_file_handle_test.cpp -o /tmp/scm-file-handle-test
+          /tmp/scm-file-handle-test
 
       - name: Install Android NDK r24
         uses: nttld/setup-ndk@v1.2.0
@@ -50,12 +52,13 @@ jobs:
           clang="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++"
           "$clang" --target=aarch64-linux-android21 -std=c++17 -Wall -Wextra -Werror -fPIC -c tests/arm64_abi_probe.cpp -o /tmp/cleomod-arm64-abi-probe.o
           "$clang" --target=aarch64-linux-android21 -std=c++17 -Wall -Wextra -Werror -fPIC -c runtime/scm_native_handle_table.cpp -o /tmp/cleomod-scm-handle-table-arm64.o
+          "$clang" --target=aarch64-linux-android21 -std=c++17 -Wall -Wextra -Werror -fPIC -c runtime/scm_native_handle_registry.cpp -o /tmp/cleomod-scm-handle-registry-arm64.o
 
       - name: Verify AArch64 object architecture
         shell: bash
         run: |
           set -euo pipefail
-          for file in /tmp/cleomod-arm64-abi-probe.o /tmp/cleomod-scm-handle-table-arm64.o; do
+          for file in /tmp/cleomod-arm64-abi-probe.o /tmp/cleomod-scm-handle-table-arm64.o /tmp/cleomod-scm-handle-registry-arm64.o; do
             header="$(readelf -h "$file")"
             grep -Eq 'Class:[[:space:]]+ELF64' <<< "$header"
             grep -Eq 'Machine:[[:space:]]+AArch64' <<< "$header"
