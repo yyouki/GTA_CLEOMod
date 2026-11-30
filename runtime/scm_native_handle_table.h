@@ -1,0 +1,79 @@
+#pragma once
+
+#include <cstddef>
+#include <cstdint>
+#include <mutex>
+#include <vector>
+
+namespace cleo {
+namespace abi {
+
+// SCM values remain 32-bit. These tags distinguish opaque native resources
+// from ordinary numeric variables and from each other.
+enum class NativeHandleKind : uint8_t {
+    kInvalid = 0,
+    kFile = 1,
+    kDynamicLibrary = 2,
+    kScript = 3,
+    kAllocation = 4,
+    kFunction = 5,
+    kVariable = 6,
+    kReserved = 7
+};
+
+// Maps a positive 31-bit SCM token to a process-width native value.
+//
+// Token layout:
+//   bits 30..28: 3-bit resource kind
+//   bits 27..16: 12-bit generation
+//   bits 15..0 : slot index + 1 (zero is invalid)
+//
+// A slot is retired instead of wrapping its generation. This prevents a stale
+// token from becoming valid again after generation rollover.
+class ScmNativeHandleTable final {
+public:
+    ScmNativeHandleTable() = default;
+    ScmNativeHandleTable(const ScmNativeHandleTable&) = delete;
+    ScmNativeHandleTable& operator=(const ScmNativeHandleTable&) = delete;
+
+    // Returns false for invalid kinds, null values, or exhausted storage.
+    bool Insert(NativeHandleKind kind, uintptr_t native_value, int32_t& scm_value);
+
+    // Resolves only a live token with the exact expected resource kind.
+    bool Resolve(int32_t scm_value,
+                 NativeHandleKind expected_kind,
+                 uintptr_t& native_value) const;
+
+    // Invalidates the token and optionally returns its native value.
+    bool Erase(int32_t scm_value,
+               NativeHandleKind expected_kind,
+               uintptr_t* native_value = nullptr);
+
+    size_t ActiveCount() const;
+
+private:
+    struct Slot {
+        uintptr_t native_value = 0;
+        uint16_t generation = 1;
+        NativeHandleKind kind = NativeHandleKind::kInvalid;
+        bool retired = false;
+    };
+
+    static constexpr uint16_t kMaxGeneration = 0x0FFF;
+    static constexpr size_t kMaxSlots = 0xFFFF;
+
+    static bool IsValidKind(NativeHandleKind kind);
+    static int32_t Encode(NativeHandleKind kind, uint16_t generation, uint16_t index);
+    static bool Decode(int32_t scm_value,
+                       NativeHandleKind& kind,
+                       uint16_t& generation,
+                       uint16_t& index);
+
+    mutable std::mutex mutex_;
+    std::vector<Slot> slots_;
+    std::vector<uint16_t> free_slots_;
+    size_t active_count_ = 0;
+};
+
+}  // namespace abi
+}  // namespace cleo
