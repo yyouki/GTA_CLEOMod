@@ -225,3 +225,11 @@ A source review of two external projects is recorded in [ARM64_RUNTIME_RESEARCH.
 - `RAZORRZR0/GTASA-DE-Android-ModLoader` contains a more complete ARM64 CLEO Android 2.0.1 port, but it targets GTA SA: Definitive Edition package version 1.87.0 and its `libUE4.so` symbols, script structures, and offsets. It is not a drop-in replacement for this repository's legacy embedded CLEO core.
 
 The AArch64 adapter source files are now staged in the `arm64-v8a` branch of `Android.mk`, but the explicit build error remains. CI cross-compiles `opcode0dd2_adapter.cpp` as an independent AArch64 object and verifies the exported `Opcode0DD2_inject` symbol. This validates the adapter object only; it does not validate the full CLEOMod runtime or its redirect target.
+
+## AML AArch64 hook API preflight
+
+The AndroidModLoader header examined for the port declares `AML64` on `__aarch64__`, exposes 64-bit `GlossRegisters` X/Q storage, and provides `RedirectReg`, `HookInline`, `ToggleHook`, and `DeHook` in its AArch64 interface. These declarations are available in the AML 1.2.2+ interface family; the module dependency remains AML 1.3.0.
+
+A compile-only probe at `tests/aml_arm64_hook_api_probe.cpp` now checks the AArch64 register widths and compiles calls to `HookInline`, `ToggleHook`, and `RedirectReg`. CI verifies the resulting object is ELF64/AArch64 and checks both probe symbols.
+
+For reproducibility, CI pins the AML header/template to commit `ff1cd71cff9b03660cc252413ac48bc97109c7f5` and SAUtils to `ace8752de2d0fa502b027bd0a9c6ca2d3bcd04e8`. This establishes that a compatible hook interface is available at build time. It does not prove that the deployed AML runtime has matching behavior or that the current CLEO runtime hook offsets are correct for a 64-bit game.
