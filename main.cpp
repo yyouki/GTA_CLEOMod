@@ -206,15 +206,15 @@ void NoneFunctionLogic(uintptr_t) { return; }
 // Floating-point signatures and native pointer return conversion are not
 // supported by this bridge and must remain disabled until ABI metadata exists.
 extern "C" void Opcode0DD2_inject(uint32_t* context_words,
-                                  uintptr_t function_address)
+                                  int32_t function_token)
 {
-    if (!context_words || function_address == 0) {
+    if (!context_words || function_token <= 0) {
         return;
     }
 
     const uintptr_t result =
-        cleomod::arm64::CallLegacyIntegerContextA64(
-            context_words, function_address);
+        cleomod::arm64::CallLegacyIntegerFunctionTokenA64(
+            context_words, function_token);
     context_words[0] = static_cast<uint32_t>(result);
 }
 #else
