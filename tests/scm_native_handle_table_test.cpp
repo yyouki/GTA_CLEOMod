@@ -46,7 +46,7 @@ int main() {
     assert(!table.Resolve(0, NativeHandleKind::kFile, native_value));
     assert(!table.Resolve(-1, NativeHandleKind::kFile, native_value));
     assert(!table.Insert(NativeHandleKind::kInvalid, 1, file_handle));
-    assert(!table.Insert(NativeHandleKind::kReserved, 1, file_handle));
+    assert(!table.Insert(static_cast<NativeHandleKind>(8), 1, file_handle));
     assert(!table.Resolve(replacement_handle, NativeHandleKind::kInvalid,
                           native_value));
 
@@ -68,6 +68,27 @@ int main() {
     assert(table.ActiveCount() == 1);
     assert(table.InvalidateKind(NativeHandleKind::kInvalid) == 0);
     assert(table.Erase(library_to_keep, NativeHandleKind::kDynamicLibrary));
+
+    // TakeKind transfers every native resource of one kind to the caller.
+    int directory_scan_marker = 0;
+    int file_marker = 0;
+    int32_t directory_scan_token = 0;
+    int32_t file_token = 0;
+    assert(table.Insert(NativeHandleKind::kDirectoryScan,
+                        reinterpret_cast<uintptr_t>(&directory_scan_marker),
+                        directory_scan_token));
+    assert(table.Insert(NativeHandleKind::kFile,
+                        reinterpret_cast<uintptr_t>(&file_marker), file_token));
+    const std::vector<uintptr_t> scans =
+        table.TakeKind(NativeHandleKind::kDirectoryScan);
+    assert(scans.size() == 1);
+    assert(scans[0] == reinterpret_cast<uintptr_t>(&directory_scan_marker));
+    assert(!table.Resolve(directory_scan_token, NativeHandleKind::kDirectoryScan,
+                          native_value));
+    assert(table.Resolve(file_token, NativeHandleKind::kFile, native_value));
+    assert(native_value == reinterpret_cast<uintptr_t>(&file_marker));
+    assert(table.ActiveCount() == 1);
+    assert(table.Erase(file_token, NativeHandleKind::kFile));
     assert(table.ActiveCount() == 0);
     return 0;
 }
