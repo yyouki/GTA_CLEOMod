@@ -95,5 +95,21 @@ int main() {
     assert(table.ActiveCount() == 1);
     assert(table.Erase(file_token, NativeHandleKind::kFile));
     assert(table.ActiveCount() == 0);
+
+    // Removing a native script must invalidate every SCM token for that pointer.
+    int script_marker = 0;
+    int32_t script_token_a = 0;
+    int32_t script_token_b = 0;
+    const uintptr_t script_pointer = reinterpret_cast<uintptr_t>(&script_marker);
+    assert(table.Insert(NativeHandleKind::kScript, script_pointer,
+                        script_token_a));
+    assert(table.Insert(NativeHandleKind::kScript, script_pointer,
+                        script_token_b));
+    assert(table.EraseNative(NativeHandleKind::kScript, script_pointer) == 2);
+    assert(!table.Resolve(script_token_a, NativeHandleKind::kScript,
+                          native_value));
+    assert(!table.Resolve(script_token_b, NativeHandleKind::kScript,
+                          native_value));
+    assert(table.ActiveCount() == 0);
     return 0;
 }
