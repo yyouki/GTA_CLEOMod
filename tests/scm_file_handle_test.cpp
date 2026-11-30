@@ -38,5 +38,39 @@ int main() {
     int32_t null_token = 123;
     assert(!cleomod::abi::StoreScmFileHandle(nullptr, null_token));
     assert(null_token == 0);
+
+    // Library and function pointers use separate token kinds as well.
+    int library_marker = 0;
+    int function_marker = 0;
+    int32_t library_token = 0;
+    int32_t function_token = 0;
+    assert(cleomod::abi::StoreScmNativeHandle(
+        cleomod::abi::NativeHandleKind::kDynamicLibrary,
+        &library_marker, library_token));
+    assert(cleomod::abi::StoreScmNativeHandle(
+        cleomod::abi::NativeHandleKind::kFunction,
+        &function_marker, function_token));
+
+    assert(cleomod::abi::ResolveScmNativeHandle(
+               cleomod::abi::NativeHandleKind::kDynamicLibrary,
+               library_token) == &library_marker);
+    assert(cleomod::abi::ResolveScmNativeHandle(
+               cleomod::abi::NativeHandleKind::kFunction,
+               function_token) == &function_marker);
+    assert(cleomod::abi::ResolveScmNativeHandle(
+               cleomod::abi::NativeHandleKind::kFunction,
+               library_token) == nullptr);
+    assert(cleomod::abi::ResolveScmNativeHandleAny(
+        function_token, resolved_pointer));
+    assert(resolved_pointer == reinterpret_cast<uintptr_t>(&function_marker));
+
+    assert(cleomod::abi::TakeScmNativeHandle(
+               cleomod::abi::NativeHandleKind::kFunction,
+               function_token) == &function_marker);
+    assert(cleomod::abi::ResolveScmNativeHandleAny(
+        function_token, resolved_pointer) == false);
+    assert(cleomod::abi::TakeScmNativeHandle(
+               cleomod::abi::NativeHandleKind::kDynamicLibrary,
+               library_token) == &library_marker);
     return 0;
 }
