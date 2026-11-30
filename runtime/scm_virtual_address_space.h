@@ -1,0 +1,61 @@
+#pragma once
+
+#include <cstddef>
+#include <cstdint>
+#include <map>
+#include <mutex>
+
+namespace cleomod {
+namespace abi {
+
+// Provides stable 32-bit SCM addresses for native 64-bit memory regions.
+// The virtual range is reserved for explicit pointer-valued SCM data only.
+class ScmVirtualAddressSpace final {
+public:
+    ScmVirtualAddressSpace() = default;
+    ScmVirtualAddressSpace(const ScmVirtualAddressSpace&) = delete;
+    ScmVirtualAddressSpace& operator=(const ScmVirtualAddressSpace&) = delete;
+
+    // Maps [native_base, native_base + size) to a fresh 32-bit SCM range.
+    // A released virtual range is never reused during this process lifetime.
+    bool Map(uintptr_t native_base, size_t size, uint32_t& scm_base);
+
+    // Resolves an address or an in-range offset to its native 64-bit address.
+    bool Resolve(uint32_t scm_address,
+                 uintptr_t& native_address,
+                 size_t* bytes_remaining = nullptr) const;
+
+    // Resolves a complete byte span without allowing it to cross the region.
+    bool ResolveRange(uint32_t scm_address,
+                      size_t size,
+                      uintptr_t& native_address) const;
+
+    // Releases one exact virtual base and optionally returns the native base.
+    bool Unmap(uint32_t scm_base,
+               uintptr_t* native_base = nullptr,
+               size_t* size = nullptr);
+
+    size_t ActiveRegionCount() const;
+
+    static constexpr uint32_t kAddressBase = 0x60000000U;
+    static constexpr uint64_t kAddressLimit = 0x80000000ULL;
+
+private:
+    struct Region {
+        uintptr_t native_base = 0;
+        size_t size = 0;
+    };
+
+    static constexpr uint32_t kAddressAlignment = 16U;
+    static constexpr uint32_t kGuardBytes = 16U;
+
+    mutable std::mutex mutex_;
+    std::map<uint32_t, Region> regions_;
+    uint64_t next_address_ = kAddressBase;
+};
+
+// Process-wide address map for pointer-valued SCM data.
+ScmVirtualAddressSpace& VirtualAddresses();
+
+}  // namespace abi
+}  // namespace cleomod
