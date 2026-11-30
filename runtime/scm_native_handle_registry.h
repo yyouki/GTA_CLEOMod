@@ -5,7 +5,7 @@
 
 #include "scm_native_handle_table.h"
 
-namespace cleomodmod {
+namespace cleomod {
 namespace abi {
 
 // Shared process-wide registry used by the CLEOMod opcode handlers.
@@ -14,7 +14,7 @@ ScmNativeHandleTable& NativeHandles();
 }  // namespace abi
 }  // namespace cleomod
 
-namespace cleomodmod {
+namespace cleomod {
 namespace abi {
 
 // Store an opaque FILE* as a token on AArch64. The force macro allows the
