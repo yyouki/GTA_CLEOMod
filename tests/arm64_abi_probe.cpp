@@ -1,5 +1,7 @@
 #include "../runtime/scm_native_handle_table.h"
 
+#include "../runtime/scm_native_handle_registry.h"
+
 #include <cstddef>
 #include <cstdint>
 #include <type_traits>
@@ -18,4 +20,18 @@ extern "C" uintptr_t cleomod_arm64_pointer_abi_probe(
     uint32_t scm_word) noexcept {
     // Keep native-pointer width separate from the fixed-width SCM value.
     return native_pointer ^ static_cast<uintptr_t>(scm_word);
+}
+
+extern "C" FILE* cleomod_arm64_file_handle_resolve_probe(int32_t token) {
+    return cleomod::abi::ResolveScmFileHandle(token);
+}
+
+extern "C" FILE* cleomod_arm64_file_handle_take_probe(int32_t token) {
+    return cleomod::abi::TakeScmFileHandle(token);
+}
+
+extern "C" bool cleomod_arm64_file_handle_store_probe(FILE* file,
+                                                       int32_t* token) {
+    return token != nullptr &&
+           cleomod::abi::StoreScmFileHandle(file, *token);
 }
