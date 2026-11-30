@@ -734,7 +734,6 @@ CLEO_Fn(GET_VAR_POINTER)
         scmAddress,
         reinterpret_cast<uintptr_t>(handle));
     variable->u = mapped ? scmAddress : 0;
-    UpdateCompareFlag(handle, mapped);
 }
 
 CLEO_Fn(ALLOCATE_MEMORY)
