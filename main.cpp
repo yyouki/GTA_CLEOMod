@@ -12,6 +12,7 @@
 
 // CLEO
 #include "cleo.h"
+#include "runtime/scm_native_handle_registry.h"
 cleo_ifs_t* cleo = nullptr;
 
 #include "cleoaddon.h"
@@ -241,6 +242,9 @@ DECL_HOOKv(CLEO_StartScripts)
     {
         free(mem);
     } gAllocationsMap.clear();
+    // Invalidate 32-bit SCM tokens before the underlying native FILE* values
+    // are closed, so a reused SCM value cannot resolve to a stale file pointer.
+    cleo::abi::NativeHandles().InvalidateKind(cleo::abi::NativeHandleKind::kFile);
     for(auto file : gFilesMap)
     {
         fflush(file);
