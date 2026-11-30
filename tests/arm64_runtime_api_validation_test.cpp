@@ -65,7 +65,7 @@ int32_t GetGameDescriptor(cleo_arm64_game_descriptor_v1*) {
 }
 
 int32_t InitializeRuntime(const cleo_arm64_host_api_v1*, void** instance) {
-    if (instance != nullptr) *instance = reinterpret_cast<void*>(0x3000);
+    if (instance != nullptr) *instance = reinterpret_cast<void*>(static_cast<uintptr_t>(0x3000));
     return 0;
 }
 
@@ -98,7 +98,7 @@ cleo_arm64_host_api_v1 MakeHostApi() {
     cleo_arm64_host_api_v1 api = {};
     api.struct_size = sizeof(api);
     api.abi_version = CLEO_ARM64_RUNTIME_ABI_V1;
-    api.context = reinterpret_cast<void*>(0x4000);
+    api.context = reinterpret_cast<void*>(static_cast<uintptr_t>(0x4000));
     api.get_main_library_symbol = GetSymbol;
     api.register_opcode = RegisterOpcode;
     api.register_opcode_function = RegisterOpcodeFunction;
