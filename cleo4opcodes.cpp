@@ -726,8 +726,15 @@ CLEO_Fn(GET_LABEL_POINTER)
 
 CLEO_Fn(GET_VAR_POINTER)
 {
-    int varPtr = (int)cleo->GetPointerToScriptVar(handle);
-    cleo->GetPointerToScriptVar(handle)->i = varPtr;
+    auto* variable = cleo->GetPointerToScriptVar(handle);
+    uint32_t scmAddress = 0;
+    const bool mapped = cleomod::abi::MapScmVirtualAddress(
+        reinterpret_cast<uintptr_t>(variable),
+        sizeof(*variable),
+        scmAddress,
+        reinterpret_cast<uintptr_t>(handle));
+    variable->u = mapped ? scmAddress : 0;
+    UpdateCompareFlag(handle, mapped);
 }
 
 CLEO_Fn(ALLOCATE_MEMORY)
