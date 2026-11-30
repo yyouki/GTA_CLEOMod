@@ -309,12 +309,12 @@ CLEO_Fn(ADD_TEXT_LABEL_FORMATTED)
 // FileSystemOperations
 CLEO_Fn(GET_FILE_POSITION)
 {
-    FILE* file = cleo::abi::ResolveScmFileHandle(cleo->ReadParam(handle)->i);
+    FILE* file = cleomod::abi::ResolveScmFileHandle(cleo->ReadParam(handle)->i);
     cleo->GetPointerToScriptVar(handle)->i = file ? ftell(file) : 0;
 }
 CLEO_Fn(READ_BLOCK_FROM_FILE)
 {
-    FILE* file = cleo::abi::ResolveScmFileHandle(cleo->ReadParam(handle)->i);
+    FILE* file = cleomod::abi::ResolveScmFileHandle(cleo->ReadParam(handle)->i);
     int size = cleo->ReadParam(handle)->i;
     char* buffer = (char*)cleo->ReadParam(handle)->i;
     if (!file || !buffer || size < 0) {
@@ -327,7 +327,7 @@ CLEO_Fn(READ_BLOCK_FROM_FILE)
 }
 CLEO_Fn(WRITE_BLOCK_TO_FILE)
 {
-    FILE* file = cleo::abi::ResolveScmFileHandle(cleo->ReadParam(handle)->i);
+    FILE* file = cleomod::abi::ResolveScmFileHandle(cleo->ReadParam(handle)->i);
     int size = cleo->ReadParam(handle)->i;
     char* buffer = (char*)cleo->ReadParam(handle)->i;
     if (!file || !buffer || size < 0) {
