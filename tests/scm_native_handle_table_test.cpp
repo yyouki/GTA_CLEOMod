@@ -52,5 +52,22 @@ int main() {
 
     assert(table.Erase(replacement_handle, NativeHandleKind::kFile));
     assert(table.ActiveCount() == 0);
+
+    // Resetting one resource kind must not invalidate unrelated handles.
+    int32_t file_to_invalidate = 0;
+    int32_t library_to_keep = 0;
+    assert(table.Insert(NativeHandleKind::kFile, native_file, file_to_invalidate));
+    assert(table.Insert(NativeHandleKind::kDynamicLibrary, replacement_native,
+                        library_to_keep));
+    assert(table.InvalidateKind(NativeHandleKind::kFile) == 1);
+    assert(!table.Resolve(file_to_invalidate, NativeHandleKind::kFile,
+                         native_value));
+    assert(table.Resolve(library_to_keep, NativeHandleKind::kDynamicLibrary,
+                         native_value));
+    assert(native_value == replacement_native);
+    assert(table.ActiveCount() == 1);
+    assert(table.InvalidateKind(NativeHandleKind::kInvalid) == 0);
+    assert(table.Erase(library_to_keep, NativeHandleKind::kDynamicLibrary));
+    assert(table.ActiveCount() == 0);
     return 0;
 }
