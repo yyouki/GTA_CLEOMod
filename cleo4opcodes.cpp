@@ -944,7 +944,7 @@ CLEO_Fn(SCAN_STRING)
 
 CLEO_Fn(FILE_SEEK)
 {
-    FILE *file = (FILE*)cleo->ReadParam(handle)->i;
+    FILE *file = ResolveScriptFileHandle(cleo->ReadParam(handle)->i);
     int seek = cleo->ReadParam(handle)->i;
     int origin = cleo->ReadParam(handle)->i;
 
@@ -958,7 +958,7 @@ CLEO_Fn(FILE_SEEK)
 
 CLEO_Fn(IS_END_OF_FILE_REACHED)
 {
-    FILE *file = (FILE*)cleo->ReadParam(handle)->i;
+    FILE *file = ResolveScriptFileHandle(cleo->ReadParam(handle)->i);
     if(!file)
     {
         UpdateCompareFlag(handle, true);
@@ -969,7 +969,7 @@ CLEO_Fn(IS_END_OF_FILE_REACHED)
 
 CLEO_Fn(READ_STRING_FROM_FILE)
 {
-    FILE *file = (FILE*)cleo->ReadParam(handle)->i;
+    FILE *file = ResolveScriptFileHandle(cleo->ReadParam(handle)->i);
     int maxsize = CLEO_GetStringPtrMaxSize(handle);
     char *buf = CLEO_GetStringPtr(handle);
     int scriptmaxsize = cleo->ReadParam(handle)->i;
@@ -986,7 +986,7 @@ CLEO_Fn(READ_STRING_FROM_FILE)
 
 CLEO_Fn(WRITE_STRING_TO_FILE)
 {
-    FILE *file = (FILE*)cleo->ReadParam(handle)->i;
+    FILE *file = ResolveScriptFileHandle(cleo->ReadParam(handle)->i);
     char buf[MAX_STR_LEN];
     CLEO_ReadStringEx(handle, buf, sizeof(buf));
 
@@ -1001,7 +1001,7 @@ CLEO_Fn(WRITE_STRING_TO_FILE)
 
 CLEO_Fn(WRITE_FORMATTED_STRING_TO_FILE)
 {
-    FILE *file = (FILE*)cleo->ReadParam(handle)->i;
+    FILE *file = ResolveScriptFileHandle(cleo->ReadParam(handle)->i);
     char fmt[MAX_STR_LEN], text[MAX_STR_LEN];
     CLEO_ReadStringEx(handle, fmt, sizeof(fmt));
     CLEO_FormatString(handle, text, sizeof(text), fmt);
@@ -1013,7 +1013,7 @@ CLEO_Fn(WRITE_FORMATTED_STRING_TO_FILE)
 
 CLEO_Fn(SCAN_FILE)
 {
-    FILE *file = (FILE*)cleo->ReadParam(handle)->i;
+    FILE *file = ResolveScriptFileHandle(cleo->ReadParam(handle)->i);
     char fmt[MAX_STR_LEN];
     CLEO_ReadStringEx(handle, fmt, sizeof(fmt));
     
@@ -1034,6 +1034,12 @@ CLEO_Fn(SCAN_FILE)
         }
     }
     ++GetPC(handle); // skip VARARGS END
+
+    if (!file) {
+        *result = 0;
+        UpdateCompareFlag(handle, false);
+        return;
+    }
 
     *result = fscanf(file, fmt,
         /* extra parameters (will be aligned automatically, but the limit of 35 elements maximum exists) */
