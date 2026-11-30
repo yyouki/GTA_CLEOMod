@@ -295,13 +295,12 @@ inline bool strcasecmp_partial(const char* source, const char* with)
 CLEO_Fn(FIND_CUSTOM_SCRIPT_WITH_NAME)
 {
     char scrname[MAX_STR_LEN];
-    void** scriptRet = (void**)&cleo->GetPointerToScriptVar(handle)->u;
     CLEO_ReadStringEx(handle, scrname, sizeof(scrname));
     bool caseSensitive = cleo->ReadParam(handle)->i;
     bool partial = cleo->ReadParam(handle)->i;
     bool checkFilename = cleo->ReadParam(handle)->i;
 
-    *scriptRet = NULL;
+    void* foundScript = nullptr;
     int size = GetScriptsStorageSize();
     for(int i = 0; i < size; ++i)
     {
@@ -317,7 +316,7 @@ CLEO_Fn(FIND_CUSTOM_SCRIPT_WITH_NAME)
                 {
                     if(strcasecmp_partial(scrOrgName, scrname))
                     {
-                        *scriptRet = *(void**)(storageItem + 28);
+                        foundScript = *(void**)(storageItem + 28);
                         break;
                     }
                 }
@@ -325,7 +324,7 @@ CLEO_Fn(FIND_CUSTOM_SCRIPT_WITH_NAME)
                 {
                     if(!strcasecmp(scrOrgName, scrname))
                     {
-                        *scriptRet = *(void**)(storageItem + 28);
+                        foundScript = *(void**)(storageItem + 28);
                         break;
                     }
                 }
@@ -336,7 +335,7 @@ CLEO_Fn(FIND_CUSTOM_SCRIPT_WITH_NAME)
                 {
                     if(strcmp_partial(scrOrgName, scrname))
                     {
-                        *scriptRet = *(void**)(storageItem + 28);
+                        foundScript = *(void**)(storageItem + 28);
                         break;
                     }
                 }
@@ -344,14 +343,21 @@ CLEO_Fn(FIND_CUSTOM_SCRIPT_WITH_NAME)
                 {
                     if(!strcmp(scrOrgName, scrname))
                     {
-                        *scriptRet = *(void**)(storageItem + 28);
+                        foundScript = *(void**)(storageItem + 28);
                         break;
                     }
                 }
             }
         }
     }
-    UpdateCompareFlag(handle, *scriptRet != NULL);
+    int32_t scriptToken = 0;
+    if (foundScript && !cleomod::abi::StoreScmNativeHandle(
+            cleomod::abi::NativeHandleKind::kScript,
+            foundScript, scriptToken)) {
+        foundScript = nullptr;
+    }
+    cleo->GetPointerToScriptVar(handle)->i = scriptToken;
+    UpdateCompareFlag(handle, foundScript != nullptr);
 }
 CLEO_Fn(SET_COMPARE_FLAG)
 {
