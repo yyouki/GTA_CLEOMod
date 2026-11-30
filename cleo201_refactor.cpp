@@ -88,10 +88,17 @@ CLEO_Fn(SAVE_LOCAL_VARS)
     int* scriptVars = GetLocalVars(handle);
     for(int i = 0; i < maxParams; ++i)
     {
-        if(IsAlloced((void*)scriptVars[i]))
+        if(IsScmMemoryAllocated(static_cast<int32_t>(scriptVars[i])))
         {
             localVarsSave[i].value = 0;
-            strcpy(localVarsSave[i].strvalue, (char*)scriptVars[i]);
+            const char* nativeString = static_cast<const char*>(
+                ResolveScmMemoryPointer(static_cast<int32_t>(scriptVars[i])));
+            if (nativeString) {
+                strcpy(localVarsSave[i].strvalue, nativeString);
+            } else {
+                localVarsSave[i].value = scriptVars[i];
+                localVarsSave[i].strvalue[0] = 0;
+            }
         }
         else
         {
@@ -127,9 +134,9 @@ CLEO_Fn(LOAD_LOCAL_VARS)
     int* scriptVars = GetLocalVars(handle);
     for(int i = 0; i < maxParams; ++i)
     {
-        if(IsAlloced((void*)scriptVars[i]))
+        if(IsScmMemoryAllocated(static_cast<int32_t>(scriptVars[i])))
         {
-            FreeMem((void*)scriptVars[i]);
+            FreeScmMemory(static_cast<int32_t>(scriptVars[i]));
         }
         if(localVarsSave[i].strvalue[0])
         {
@@ -137,8 +144,16 @@ CLEO_Fn(LOAD_LOCAL_VARS)
             if(flag == 0)
             {
                 int len = strlen(localVarsSave[i].strvalue) + 1;
-                scriptVars[i] = (int)AllocMem(len);
-                memcpy((void*)(scriptVars[i]), localVarsSave[i].strvalue, len);
+                const uint32_t scmAddress = AllocScmMem(static_cast<size_t>(len));
+                scriptVars[i] = static_cast<int32_t>(scmAddress);
+                char* destination = static_cast<char*>(
+                    ResolveScmMemoryPointer(scriptVars[i]));
+                if (destination) {
+                    memcpy(destination, localVarsSave[i].strvalue,
+                           static_cast<size_t>(len));
+                } else {
+                    scriptVars[i] = 0;
+                }
             }
         }
         else
@@ -178,10 +193,17 @@ CLEO_Fn(SAVE_VARS)
         if(*GetPC(handle))
         {
             int* scriptVar = (int*)cleo->GetPointerToScriptVar(handle);
-            if(IsAlloced((void*)*scriptVar))
+            if(IsScmMemoryAllocated(static_cast<int32_t>(*scriptVar)))
             {
                 localVarsSave[i].value = 0;
-                strcpy(localVarsSave[i].strvalue, (char*)*scriptVar);
+                const char* nativeString = static_cast<const char*>(
+                    ResolveScmMemoryPointer(static_cast<int32_t>(*scriptVar)));
+                if (nativeString) {
+                    strcpy(localVarsSave[i].strvalue, nativeString);
+                } else {
+                    localVarsSave[i].value = *scriptVar;
+                    localVarsSave[i].strvalue[0] = 0;
+                }
             }
             else
             {
@@ -239,9 +261,9 @@ CLEO_Fn(LOAD_VARS)
     
     for(int i = 0; i < variables; ++i)
     {
-        if(IsAlloced((void*)*varsPointers[i]))
+        if(IsScmMemoryAllocated(static_cast<int32_t>(*varsPointers[i])))
         {
-            FreeMem((void*)*varsPointers[i]);
+            FreeScmMemory(static_cast<int32_t>(*varsPointers[i]));
         }
         if(localVarsSave[i].strvalue[0])
         {
@@ -249,8 +271,16 @@ CLEO_Fn(LOAD_VARS)
             if(flag == 0)
             {
                 int len = strlen(localVarsSave[i].strvalue) + 1;
-                *varsPointers[i] = (int)AllocMem(len);
-                memcpy((void*)(*varsPointers[i]), localVarsSave[i].strvalue, len);
+                const uint32_t scmAddress = AllocScmMem(static_cast<size_t>(len));
+                *varsPointers[i] = static_cast<int32_t>(scmAddress);
+                char* destination = static_cast<char*>(
+                    ResolveScmMemoryPointer(*varsPointers[i]));
+                if (destination) {
+                    memcpy(destination, localVarsSave[i].strvalue,
+                           static_cast<size_t>(len));
+                } else {
+                    *varsPointers[i] = 0;
+                }
             }
         }
         else
