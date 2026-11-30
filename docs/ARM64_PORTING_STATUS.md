@@ -266,3 +266,9 @@ This does not make arbitrary game object addresses script-safe. The following le
 - `GET_PED_REF`, `GET_VEHICLE_REF`, and `GET_OBJECT_REF` write zero because their inputs are raw script-visible object pointers with no validated AArch64 mapping.
 
 ARM32 keeps its original code path. The game-pool pointer function signatures are now pointer-width-correct for future AArch64 integration, but direct pointer-valued script opcodes and memory offsets for CPed/CVehicle/CObject remain blocked until their exact structure sizes, pool-table strides, and field offsets are validated for the target game build.
+
+## Replacement runtime ABI contract
+
+The required interface for the missing 64-bit CLEO core is now specified in [ARM64_RUNTIME_ABI_CONTRACT.md](ARM64_RUNTIME_ABI_CONTRACT.md). It covers ELF/package identity, a versioned exported API instead of the legacy fixed vtable offset, the unchanged 32-bit SCM word contract, VM/lifecycle accessors, full AAPCS64 call semantics, AML AArch64 hooks, per-game structure metadata, and device acceptance tests.
+
+A CI guard, `scripts/verify_arm64_runtime_gate.py`, also checks that `Application.mk` remains ARM32-only and that `Android.mk` still rejects `arm64-v8a` while the embedded ELF32 core is present. This prevents the independent AArch64 object probes from being mistaken for a ready-to-load ARM64 plugin.
