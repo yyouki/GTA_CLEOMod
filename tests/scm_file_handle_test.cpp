@@ -12,6 +12,10 @@ int main() {
     assert(cleomod::abi::StoreScmFileHandle(first_file, first_token));
     assert(first_token > 0);
     assert(cleomod::abi::ResolveScmFileHandle(first_token) == first_file);
+    uintptr_t resolved_pointer = 0;
+    assert(cleomod::abi::ResolveScmNativeHandleAny(first_token,
+                                                    resolved_pointer));
+    assert(resolved_pointer == reinterpret_cast<uintptr_t>(first_file));
 
     // Take consumes the token, but leaves native FILE ownership with the caller.
     FILE* taken_file = cleomod::abi::TakeScmFileHandle(first_token);
