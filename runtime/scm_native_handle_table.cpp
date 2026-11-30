@@ -78,11 +78,7 @@ bool ScmNativeHandleTable::Insert(NativeHandleKind kind,
             return false;
         }
 
-        try {
-            slots_.push_back(Slot{});
-        } catch (...) {
-            return false;
-        }
+        slots_.push_back(Slot{});
 
         index = static_cast<uint16_t>(slots_.size() - 1U);
     }
@@ -163,13 +159,7 @@ bool ScmNativeHandleTable::Erase(int32_t scm_value,
     }
 
     ++slot.generation;
-    try {
-        free_slots_.push_back(index);
-    } catch (...) {
-        // The handle is already invalidated; retire the slot if free-list
-        // growth fails so the table remains internally consistent.
-        slot.retired = true;
-    }
+    free_slots_.push_back(index);
 
     return true;
 }
