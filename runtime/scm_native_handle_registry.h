@@ -144,6 +144,31 @@ inline bool EncodeNativePointerAsScmAddress(uintptr_t native_address,
 #endif
 }
 
+// Reuse an existing mapping when possible; otherwise allocate a new
+// bounded alias and attach it to the supplied owner.
+inline bool MapOrEncodeScmVirtualAddress(uintptr_t native_address,
+                                         size_t size,
+                                         uint32_t& scm_address,
+                                         uintptr_t owner_native_value) {
+    scm_address = 0;
+    if (native_address == 0 || size == 0) {
+        return false;
+    }
+
+#if defined(__aarch64__) || defined(CLEOMOD_FORCE_NATIVE_SCM_HANDLES)
+    size_t remaining = 0;
+    if (EncodeNativePointerAsScmAddress(
+            native_address, scm_address, &remaining)) {
+        return size <= remaining;
+    }
+    return MapScmVirtualAddress(
+        native_address, size, scm_address, owner_native_value);
+#else
+    (void)owner_native_value;
+    return MapScmVirtualAddress(native_address, size, scm_address);
+#endif
+}
+
 inline bool ResolveScmVirtualAddress(uint32_t scm_address,
                                      uintptr_t& native_address,
                                      size_t* bytes_remaining = nullptr) {
