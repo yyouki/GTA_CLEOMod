@@ -382,6 +382,10 @@ CLEO_Fn(FREE_DYNAMIC_LIBRARY)
         cleomod::abi::NativeHandleKind::kDynamicLibrary,
         cleo->ReadParam(handle)->i);
     if (libHandle) {
+        // Exported function tokens must not outlive the library that owns them.
+        cleomod::abi::NativeHandles().EraseOwned(
+            cleomod::abi::NativeHandleKind::kFunction,
+            reinterpret_cast<uintptr_t>(libHandle));
         dlclose(libHandle);
     }
 }
@@ -397,7 +401,7 @@ CLEO_Fn(GET_DYNAMIC_LIBRARY_PROCEDURE)
     int32_t functionToken = 0;
     if (symAddr && !cleomod::abi::StoreScmNativeHandle(
             cleomod::abi::NativeHandleKind::kFunction,
-            reinterpret_cast<void*>(symAddr), functionToken)) {
+            reinterpret_cast<void*>(symAddr), functionToken, libHandle)) {
         symAddr = 0;
     }
 
