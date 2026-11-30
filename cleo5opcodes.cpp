@@ -104,10 +104,28 @@ CLEO_Fn(LOG_TO_FILE)
   // Not adding "add_ib" argument here for compatibility
 CLEO_Fn(COPY_MEMORY)
 {
-    uint32_t source = cleo->ReadParam(handle)->u;
-    uint32_t target = cleo->ReadParam(handle)->u;
-    int size = cleo->ReadParam(handle)->i;
-    aml->Write(source, target, size);
+    const uint32_t scmDestination = cleo->ReadParam(handle)->u;
+    const uint32_t scmSource = cleo->ReadParam(handle)->u;
+    const int size = cleo->ReadParam(handle)->i;
+    if (size < 0) {
+        return;
+    }
+    if (size == 0) {
+        return;
+    }
+
+    uintptr_t nativeDestination = 0;
+    uintptr_t nativeSource = 0;
+    if (!cleomod::abi::ResolveScmVirtualAddressRange(
+            scmDestination, static_cast<size_t>(size), nativeDestination) ||
+        !cleomod::abi::ResolveScmVirtualAddressRange(
+            scmSource, static_cast<size_t>(size), nativeSource)) {
+        return;
+    }
+
+    // AML handles destination page protection; both addresses have already
+    // been translated and bounded by the SCM virtual address space.
+    aml->Write(nativeDestination, nativeSource, static_cast<size_t>(size));
 }
 CLEO_Fn(READ_MEMORY_WITH_OFFSET)
 {
@@ -259,10 +277,35 @@ CLEO_Fn(GET_SCRIPT_STRUCT_FROM_FILENAME)
 }
 CLEO_Fn(IS_MEMORY_EQUAL)
 {
-    void* source = (void*)cleo->ReadParam(handle)->u;
-    void* target = (void*)cleo->ReadParam(handle)->u;
-    int size = cleo->ReadParam(handle)->i;
-    UpdateCompareFlag(handle, (memcmp(source, target, size)) == 0);
+    const uint32_t scmSource = cleo->ReadParam(handle)->u;
+    const uint32_t scmTarget = cleo->ReadParam(handle)->u;
+    const int size = cleo->ReadParam(handle)->i;
+    if (size < 0) {
+        UpdateCompareFlag(handle, false);
+        return;
+    }
+    if (size == 0) {
+        UpdateCompareFlag(handle, true);
+        return;
+    }
+
+    uintptr_t nativeSource = 0;
+    uintptr_t nativeTarget = 0;
+    const bool valid =
+        cleomod::abi::ResolveScmVirtualAddressRange(
+            scmSource, static_cast<size_t>(size), nativeSource) &&
+        cleomod::abi::ResolveScmVirtualAddressRange(
+            scmTarget, static_cast<size_t>(size), nativeTarget);
+    if (!valid) {
+        UpdateCompareFlag(handle, false);
+        return;
+    }
+
+    UpdateCompareFlag(
+        handle,
+        memcmp(reinterpret_cast<const void*>(nativeSource),
+               reinterpret_cast<const void*>(nativeTarget),
+               static_cast<size_t>(size)) == 0);
 }
 CLEO_Fn(TERMINATE_SCRIPT)
 {
