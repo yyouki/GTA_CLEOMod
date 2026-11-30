@@ -42,9 +42,9 @@ int *keys;
 
 // Game Funcs
 void (*UpdateCompareFlag)(void*, uint8_t);
-int (*GetPedFromRef)(int);
-int (*GetVehicleFromRef)(int);
-int (*GetObjectFromRef)(int);
+uintptr_t (*GetPedFromRef)(int);
+uintptr_t (*GetVehicleFromRef)(int);
+uintptr_t (*GetObjectFromRef)(int);
 void (*CollectParameters_SA)(void*, int16_t);
 void (*StoreParameters_SA)(void*, int16_t);
 void (*CollectParameters_VC)(void*, void*, uint16_t);
@@ -53,9 +53,9 @@ float (*FindGroundZForCoord)(float, float);
 void (*SetHelpMessage_SA)(const char*, uint16_t*, bool, bool, bool, uint32_t);
 void (*SetHelpMessage_VC)(uint16_t*, int, bool, bool);
 uintptr_t (*FindPlayerPed)(int);
-int (*GetPedRef)(int);
-int (*GetVehicleRef)(int);
-int (*GetObjectRef)(int);
+int (*GetPedRef)(uintptr_t);
+int (*GetVehicleRef)(uintptr_t);
+int (*GetObjectRef)(uintptr_t);
 void (*AddBigMessage)(uint16_t*, unsigned int, uint16_t);
 void (*AddMessage_SA)(const char*, uint16_t*, unsigned int, uint16_t, bool);
 void (*AddMessage_VC)(uint16_t*, unsigned int, uint16_t);
@@ -647,7 +647,7 @@ CLEO_Fn(GET_CLEO_SHARED_VAR)
 
 CLEO_Fn(STORE_CLOSEST_ENTITIES)
 {
-    int pPlayerPed = GetPedFromRef(cleo->ReadParam(handle)->i); // But it's not 100% player ped?
+    uintptr_t pPlayerPed = GetPedFromRef(cleo->ReadParam(handle)->i); // But it's not 100% player ped?
     uintptr_t pedintel;
     if(pPlayerPed && (pedintel = *(uintptr_t*)(pPlayerPed + 0x440)))
     {
@@ -703,7 +703,7 @@ CLEO_Fn(GET_TARGET_BLIP_COORDS)
 CLEO_Fn(GET_CAR_NUMBER_OF_GEARS)
 {
     int ref = cleo->ReadParam(handle)->i;
-    int vehiclePtr = GetVehicleFromRef(ref);
+    uintptr_t vehiclePtr = GetVehicleFromRef(ref);
     if(*nGameIdent == GTASA)
     {
         cleo->GetPointerToScriptVar(handle)->i = *(uint8_t*)(*(int*)(vehiclePtr + 904) + 118);
@@ -717,7 +717,7 @@ CLEO_Fn(GET_CAR_NUMBER_OF_GEARS)
 CLEO_Fn(GET_CAR_CURRENT_GEAR)
 {
     int ref = cleo->ReadParam(handle)->i;
-    int vehiclePtr = GetVehicleFromRef(ref);
+    uintptr_t vehiclePtr = GetVehicleFromRef(ref);
     cleo->GetPointerToScriptVar(handle)->i = *(uint8_t*)(vehiclePtr + ValueForGame(0, 524, 1216));
 }
 
@@ -747,7 +747,7 @@ CLEO_Fn(TERMINATE_ALL_CUSTOM_SCRIPTS_WITH_THIS_NAME)
 CLEO_Fn(IS_CAR_SIREN_ON)
 {
     int ref = cleo->ReadParam(handle)->i;
-    int vehiclePtr = GetVehicleFromRef(ref);
+    uintptr_t vehiclePtr = GetVehicleFromRef(ref);
     if(*nGameIdent == GTASA) UpdateCompareFlag(handle, *(uint8_t*)(vehiclePtr + 1073) >> 7);
     else UpdateCompareFlag(handle, *(bool*)(vehiclePtr + 585));
 }
@@ -755,14 +755,14 @@ CLEO_Fn(IS_CAR_SIREN_ON)
 CLEO_Fn(IS_CAR_ENGINE_ON)
 {
     int ref = cleo->ReadParam(handle)->i;
-    int vehiclePtr = GetVehicleFromRef(ref);
+    uintptr_t vehiclePtr = GetVehicleFromRef(ref);
     if(*nGameIdent == GTASA) UpdateCompareFlag(handle, (*(uint8_t *)(vehiclePtr + 1068) >> 4) & 1);
     else UpdateCompareFlag(handle, *(uint8_t *)(vehiclePtr + 509) & 0x10);
 }
 
 CLEO_Fn(CLEO_SET_CAR_ENGINE_ON)
 {
-    int vehiclePtr = GetVehicleFromRef(cleo->ReadParam(handle)->i);
+    uintptr_t vehiclePtr = GetVehicleFromRef(cleo->ReadParam(handle)->i);
     bool state = cleo->ReadParam(handle)->i != 0;
     if(*nGameIdent == GTASA) 
     {
