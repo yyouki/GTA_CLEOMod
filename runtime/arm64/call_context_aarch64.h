@@ -11,13 +11,14 @@ namespace arm64 {
 constexpr size_t kLegacyCallContextWordCount = 50;
 
 // Calls an AArch64 function using integer arguments widened from the legacy
-// 32-bit SCM context. This does not translate pointer or floating-point args.
+// 32-bit SCM context. Context words are never guessed to be handles/pointers;
+// pointer and floating-point arguments require explicit type metadata.
 uintptr_t CallLegacyIntegerContextA64(const uint32_t* context_words,
                                       uintptr_t function_address);
 
 // Resolves an opaque SCM function token before invoking the integer-only
-// context bridge. Pointer-bearing and floating-point signatures are not
-// supported by this compatibility primitive.
+// context bridge. All 50 context words remain integers; pointer-bearing and
+// floating-point signatures are not supported by this primitive.
 uintptr_t CallLegacyIntegerFunctionTokenA64(const uint32_t* context_words,
                                              int32_t function_token);
 
