@@ -107,6 +107,23 @@ struct CLEO_DirScan
     char path[256];
 };
 
+// Called by the script-reset hook. On AArch64, remove all outstanding scan
+// tokens and release their DIR* and CLEO_DirScan allocations.
+void CleanupDirectoryScanHandles()
+{
+#if defined(__aarch64__)
+    const std::vector<uintptr_t> scans =
+        cleomod::abi::NativeHandles().TakeKind(
+            cleomod::abi::NativeHandleKind::kDirectoryScan);
+    for (uintptr_t native_scan : scans) {
+        CLEO_DirScan* scan = reinterpret_cast<CLEO_DirScan*>(native_scan);
+        if (!scan) continue;
+        if (scan->dir) closedir(scan->dir);
+        delete scan;
+    }
+#endif
+}
+
 // ----------------------------------- OPCODES!
 
 CLEO_Fn(INT_ADD)
@@ -1309,9 +1326,22 @@ CLEO_Fn(FIND_FIRST_FILE)
             {
                 CLEO_DirScan *scan = new CLEO_DirScan;
                 strncpy(scan->path, str.c_str(), sizeof(scan->path));
+                scan->path[sizeof(scan->path) - 1] = 0;
                 scan->dir = dir;
 
-                cleo->GetPointerToScriptVar(handle)->i = (int)scan;
+                int32_t scanHandle = 0;
+                if (!cleomod::abi::StoreScmNativeHandle(
+                        cleomod::abi::NativeHandleKind::kDirectoryScan,
+                        scan, scanHandle)) {
+                    closedir(dir);
+                    delete scan;
+                    cleo->GetPointerToScriptVar(handle)->i = 0;
+                    CLEO_WriteStringEx(handle, "");
+                    UpdateCompareFlag(handle, false);
+                    return;
+                }
+
+                cleo->GetPointerToScriptVar(handle)->i = scanHandle;
                 CLEO_WriteStringEx(handle, entry->d_name);
                 UpdateCompareFlag(handle, true);
                 return;
@@ -1327,7 +1357,10 @@ CLEO_Fn(FIND_FIRST_FILE)
 
 CLEO_Fn(FIND_NEXT_FILE)
 {
-    CLEO_DirScan *scan = (CLEO_DirScan*)cleo->ReadParam(handle)->i;
+    CLEO_DirScan *scan = reinterpret_cast<CLEO_DirScan*>(
+        cleomod::abi::ResolveScmNativeHandle(
+            cleomod::abi::NativeHandleKind::kDirectoryScan,
+            cleo->ReadParam(handle)->i));
 
     if(scan && scan->dir)
     {
@@ -1355,8 +1388,10 @@ CLEO_Fn(FIND_NEXT_FILE)
 CLEO_Fn(FIND_CLOSE)
 {
     CLEO_DirScan *scan = (CLEO_DirScan*)cleo->ReadParam(handle)->i;
-    closedir(scan->dir);
-    delete scan;
+    if (scan) {
+        if (scan->dir) closedir(scan->dir);
+        delete scan;
+    }
 }
 
 CLEO_Fn(POP_FLOAT)
