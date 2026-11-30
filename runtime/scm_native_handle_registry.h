@@ -39,10 +39,7 @@ inline bool StoreScmNativeHandle(NativeHandleKind kind,
 inline void* ResolveScmNativeHandle(NativeHandleKind kind, int32_t scm_value) {
 #if defined(__aarch64__) || defined(CLEOMOD_FORCE_NATIVE_SCM_HANDLES)
     uintptr_t native_value = 0;
-    if (!NativeHandles().Resolve(kind == NativeHandleKind::kInvalid
-                                     ? 0
-                                     : scm_value,
-                                 kind, native_value)) {
+    if (!NativeHandles().Resolve(scm_value, kind, native_value)) {
         return nullptr;
     }
     return reinterpret_cast<void*>(native_value);
