@@ -70,3 +70,19 @@ The workflow intentionally builds and verifies the existing ARM32 baseline only.
 
 
 Workflow activation note: after enabling GitHub Actions, a new push is required to trigger the baseline job; enabling workflows does not replay earlier pushes.
+
+## External ARM64 reference reviewed
+
+The public [LuJimCLEO64](https://github.com/LuJimMods/LuJimCLEO64) repository is an ARM64 AML project scaffold, but its README labels v0.2.0-alpha as a foundation that does **not** execute CLEO scripts. It also lists opcode interpretation, CLEO4/CLEO5 runtime and native CLEO plugins as not implemented. Its ARM64 loader and build layout are useful references only; they are not a drop-in AArch64 runtime for this project.
+
+The older [CLEO-ANDROID](https://github.com/cleolibrary/CLEO-ANDROID) source tree inspected for this port still uses ARMv7/Thumb build flags and ARM/Thumb-specific hook assembly. It therefore cannot be treated as an existing AArch64 backend either.
+
+## AArch64 CI preflight
+
+The workflow now has a separate `arm64-toolchain-preflight` job. It compiles `tests/arm64_abi_probe.cpp` with the NDK AArch64 target and verifies that the emitted object is ELF64/AArch64. The probe also asserts that native pointers and function pointers are 64-bit while SCM words remain 32-bit.
+
+This job checks compiler/toolchain readiness only. It does not build `libCLEOMod.so`, replace the embedded runtime, test hooks, or prove in-game compatibility. The independent `build-arm32-baseline` job remains the regression check for the existing ARM32 build.
+
+## Verified ARM32 baseline run
+
+GitHub Actions run [#1](https://github.com/yyouki/GTA_CLEOMod/actions/runs/46445353476) on `arm64-porting` completed successfully on 2026-11-30. All nine ARM32 baseline steps passed and the `cleomod-arm32-baseline` artifact was uploaded. This is a verified ARM32 baseline, not an ARM64 release.
