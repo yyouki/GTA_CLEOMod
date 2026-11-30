@@ -7,7 +7,8 @@ namespace abi {
 
 bool ScmVirtualAddressSpace::Map(uintptr_t native_base,
                                  size_t size,
-                                 uint32_t& scm_base) {
+                                 uint32_t& scm_base,
+                                 uintptr_t owner_native_value) {
     scm_base = 0;
     if (native_base == 0 || size == 0) {
         return false;
@@ -35,7 +36,7 @@ bool ScmVirtualAddressSpace::Map(uintptr_t native_base,
 
     const uint32_t virtual_base = static_cast<uint32_t>(base);
     const auto inserted = regions_.emplace(
-        virtual_base, Region{native_base, size});
+        virtual_base, Region{native_base, size, owner_native_value});
     if (!inserted.second) {
         return false;
     }
@@ -104,6 +105,31 @@ bool ScmVirtualAddressSpace::Unmap(uint32_t scm_base,
 
     regions_.erase(it);
     return true;
+}
+
+size_t ScmVirtualAddressSpace::UnmapOwned(uintptr_t owner_native_value) {
+    if (owner_native_value == 0) {
+        return 0;
+    }
+
+    std::lock_guard<std::mutex> lock(mutex_);
+    size_t removed = 0;
+    for (auto it = regions_.begin(); it != regions_.end();) {
+        if (it->second.owner_native_value == owner_native_value) {
+            it = regions_.erase(it);
+            ++removed;
+        } else {
+            ++it;
+        }
+    }
+    return removed;
+}
+
+size_t ScmVirtualAddressSpace::Clear() {
+    std::lock_guard<std::mutex> lock(mutex_);
+    const size_t removed = regions_.size();
+    regions_.clear();
+    return removed;
 }
 
 size_t ScmVirtualAddressSpace::ActiveRegionCount() const {
