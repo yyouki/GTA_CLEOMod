@@ -1,5 +1,8 @@
 #pragma once
 
+#include <cstdint>
+#include <stdio.h>
+
 #include "scm_native_handle_table.h"
 
 namespace cleo {
@@ -10,9 +13,6 @@ ScmNativeHandleTable& NativeHandles();
 
 }  // namespace abi
 }  // namespace cleo
-
-#include <stdio.h>
-#include <cstdint>
 
 namespace cleo {
 namespace abi {
@@ -35,7 +35,7 @@ inline FILE* ResolveScmFileHandle(int32_t scm_value) {
 
 // Consume a file token before closing the FILE*. AArch64 invalidates the token
 // immediately; ARM32 preserves the original pointer-as-SCM behavior.
-inline FILE* TakeScmFileHandle(int32_t scm_value) noexcept {
+inline FILE* TakeScmFileHandle(int32_t scm_value) {
 #if defined(__aarch64__)
     uintptr_t native_value = 0;
     if (!NativeHandles().Erase(
