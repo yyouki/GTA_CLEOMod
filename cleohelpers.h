@@ -23,7 +23,7 @@ extern uint8_t* ScriptSpace;
 extern int* pScriptsStorage, *pScriptsStorageEnd;
 extern void (*UpdateCompareFlag)(void*, uint8_t);
 extern uintptr_t nCLEOAddr, nGameAddr;
-extern int g_pLastCustomScriptHandle;
+extern uintptr_t g_pLastCustomScriptHandle;
 extern std::set<void*> gAllocationsMap;
 extern std::set<FILE*> gFilesMap;
 extern std::map<std::string, uintptr_t> g_listExports;
@@ -979,7 +979,7 @@ inline uintptr_t GetLabelAddr(void* handle, int _labelOffset)
 {
     uintptr_t labelAddr = 0;
     int labelOffset = _labelOffset;
-    int storageItem = g_pLastCustomScriptHandle;
+    uintptr_t storageItem = g_pLastCustomScriptHandle;
     if(storageItem && *(void**)(storageItem + 28) == handle) // CLEO script
     {
         if(labelOffset < 0) labelOffset = -labelOffset;
