@@ -669,6 +669,12 @@ CLEO_Fn(GET_CLEO_SHARED_VAR)
 
 CLEO_Fn(STORE_CLOSEST_ENTITIES)
 {
+#if defined(__aarch64__)
+    (void)cleo->ReadParam(handle)->i;
+    cleo->GetPointerToScriptVar(handle)->i = -1;
+    cleo->GetPointerToScriptVar(handle)->i = -1;
+#else
+
     uintptr_t pPlayerPed = GetPedFromRef(cleo->ReadParam(handle)->i); // But it's not 100% player ped?
     uintptr_t pedintel;
     if(pPlayerPed && (pedintel = *(uintptr_t*)(pPlayerPed + 0x440)))
@@ -699,6 +705,7 @@ CLEO_Fn(STORE_CLOSEST_ENTITIES)
         cleo->GetPointerToScriptVar(handle)->i = -1;
         cleo->GetPointerToScriptVar(handle)->i = -1;
     }
+#endif
 }
 
 CLEO_Fn(GET_TARGET_BLIP_COORDS)
@@ -973,6 +980,12 @@ CLEO_Fn(PRINT_FORMATTED_NOW)
 
 CLEO_Fn(GET_CHAR_PLAYER_IS_TARGETING)
 {
+#if defined(__aarch64__)
+    (void)cleo->ReadParam(handle)->i;
+    cleo->GetPointerToScriptVar(handle)->i = 0;
+    UpdateCompareFlag(handle, false);
+#else
+
     uintptr_t playerPed = FindPlayerPed(cleo->ReadParam(handle)->i);
     if(!playerPed)
     {
@@ -996,6 +1009,7 @@ CLEO_Fn(GET_CHAR_PLAYER_IS_TARGETING)
 
     cleo->GetPointerToScriptVar(handle)->i = GetPedRef(target);
     UpdateCompareFlag(handle, true);
+#endif
 }
 
 CLEO_Fn(STRING_FORMAT)
