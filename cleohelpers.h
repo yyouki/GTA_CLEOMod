@@ -595,7 +595,9 @@ inline char* CLEO_ReadStringEx(void* handle, char* buf = NULL, size_t size = 0)
         case SCRIPT_PARAM_GLOBAL_NUMBER_ARRAY:
         case SCRIPT_PARAM_LOCAL_NUMBER_ARRAY:
         {
-            char *str = (char*)cleo->ReadParam(handle)->i;
+            const int32_t scmStringAddress = cleo->ReadParam(handle)->i;
+            char* str = static_cast<char*>(
+                ResolveScmMemoryPointer(scmStringAddress));
             if(!str) return NULL;
             strncpy(buf, str, size - 1);
             buf[size - 1] = 0;
@@ -663,9 +665,15 @@ inline void CLEO_WriteStringEx(void* handle, const char* buf)
     switch(byte)
     {
         default:
-            dst = (char*)cleo->ReadParam(handle)->i;
-            strcpy(dst, buf);
+        {
+            const int32_t scmStringAddress = cleo->ReadParam(handle)->i;
+            dst = static_cast<char*>(
+                ResolveScmMemoryPointer(scmStringAddress));
+            if (dst) {
+                strcpy(dst, buf);
+            }
             break;
+        }
 
         case SCRIPT_PARAM_GLOBAL_SHORT_STRING_VARIABLE:
         case SCRIPT_PARAM_LOCAL_SHORT_STRING_VARIABLE:
@@ -697,7 +705,9 @@ inline char* CLEO_GetStringPtr(void* handle)
     }
     else
     {
-        return (char*)cleo->ReadParam(handle)->i;
+        const int32_t scmStringAddress = cleo->ReadParam(handle)->i;
+        return static_cast<char*>(
+            ResolveScmMemoryPointer(scmStringAddress));
     }
 }
 inline uint32_t CLEO_GetStringPtrMaxSize(void* handle)
