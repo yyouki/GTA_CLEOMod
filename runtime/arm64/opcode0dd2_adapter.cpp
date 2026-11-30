@@ -8,7 +8,11 @@
 // function signatures and 32-bit-compatible integer returns are supported.
 extern "C" void Opcode0DD2_inject(uint32_t* context_words,
                                   int32_t function_token) {
-    if (context_words == nullptr || function_token <= 0) {
+    if (context_words == nullptr) {
+        return;
+    }
+    if (function_token <= 0) {
+        context_words[0] = 0;
         return;
     }
 
