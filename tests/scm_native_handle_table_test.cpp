@@ -46,6 +46,7 @@ int main() {
     assert(!table.Resolve(0, NativeHandleKind::kFile, native_value));
     assert(!table.Resolve(-1, NativeHandleKind::kFile, native_value));
     assert(!table.Insert(NativeHandleKind::kInvalid, 1, file_handle));
+    assert(!table.Insert(NativeHandleKind::kReserved, 1, file_handle));
     assert(!table.Resolve(replacement_handle, NativeHandleKind::kInvalid,
                           native_value));
 
