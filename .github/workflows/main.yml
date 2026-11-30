@@ -34,10 +34,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          c++ -std=c++17 -Wall -Wextra -Werror -pthread \\
-            runtime/scm_native_handle_table.cpp \\
-            tests/scm_native_handle_table_test.cpp \\
-            -o /tmp/scm-native-handle-table-test
+          c++ -std=c++17 -Wall -Wextra -Werror -pthread runtime/scm_native_handle_table.cpp tests/scm_native_handle_table_test.cpp -o /tmp/scm-native-handle-table-test
           /tmp/scm-native-handle-table-test
 
       - name: Install Android NDK r24
