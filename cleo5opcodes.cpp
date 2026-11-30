@@ -369,10 +369,18 @@ CLEO_Fn(RESOLVE_FILEPATH)
 }
 CLEO_Fn(GET_SCRIPT_FILENAME)
 {
-    void* script = (void*)cleo->ReadParam(handle)->i;
+    const int32_t scriptValue = cleo->ReadParam(handle)->i;
     bool fullPath = cleo->ReadParam(handle)->i;
 
-    if(script == (void*)-1) script = handle;
+    void* script = (scriptValue == -1)
+        ? handle
+        : cleomod::abi::ResolveScmNativeHandle(
+              cleomod::abi::NativeHandleKind::kScript, scriptValue);
+    if (!script) {
+        CLEO_WriteStringEx(handle, "");
+        UpdateCompareFlag(handle, false);
+        return;
+    }
 
     if(GetAddonInfo(script).isCustom)
     {
