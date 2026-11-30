@@ -5,7 +5,7 @@
 
 #include "scm_native_handle_table.h"
 
-namespace cleo {
+namespace cleomod {
 namespace abi {
 
 // Shared process-wide registry used by the CLEOMod opcode handlers.
@@ -14,7 +14,7 @@ ScmNativeHandleTable& NativeHandles();
 }  // namespace abi
 }  // namespace cleo
 
-namespace cleo {
+namespace cleomod {
 namespace abi {
 
 // Resolve an opaque FILE* stored as a 32-bit SCM value. ARM32 retains its
