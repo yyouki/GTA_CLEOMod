@@ -466,22 +466,38 @@ void ScmCleanup()
 }
 CLEO_Fn(CLEO_CALL)
 {
-    int label = cleo->ReadParam(handle)->i;
-    int nParams = (Read1Byte_NoSkip(handle) != 0) ? cleo->ReadParam(handle)->i : 0;
+    const int label = cleo->ReadParam(handle)->i;
+    const int nParams = (Read1Byte_NoSkip(handle) != 0)
+        ? cleo->ReadParam(handle)->i
+        : 0;
+    if (nParams < 0) {
+        UpdateCompareFlag(handle, false);
+        return;
+    }
+
     ScmFunction* scmFunc = new ScmFunction(handle);
+    if (!scmFunc) {
+        UpdateCompareFlag(handle, false);
+        return;
+    }
 
     char buf[MAX_STR_LEN];
-    static int arguments[40];
-    int maxParams = ValueForSA(40, 16);
+    int arguments[40] = {};
+    const int maxParams = ValueForSA(40, 16);
     int* scope = GetLocalVars(handle);
-    if(*nGameIdent == GTASA && IsMissionScript(handle)) scope = (int*)LocalVariablesForCurrentMission;
+    if(*nGameIdent == GTASA && IsMissionScript(handle)) {
+        scope = (int*)LocalVariablesForCurrentMission;
+    }
     int* scopeEnd = scope + maxParams;
     int* storedLocals = scmFunc->savedTls;
     scmFunc->callArgCount = nParams;
+    bool callArgMappingFailed = false;
 
-    // collect arguments
-    uint8_t max_i = nParams < maxParams ? nParams : maxParams;
-    for (uint8_t i = 0; i < max_i; ++i)
+    // Collect values into 32-bit SCM words. Native pointers are first mapped
+    // to bounded virtual addresses so the called script never receives a
+    // truncated AArch64 pointer.
+    const int max_i = (nParams < maxParams) ? nParams : maxParams;
+    for (int i = 0; i < max_i; ++i)
     {
         int* val = &arguments[i];
         switch(Read1Byte_NoSkip(handle))
@@ -501,20 +517,54 @@ CLEO_Fn(CLEO_CALL)
             case DT_LVAR_STRING:
             case DT_VAR_TEXTLABEL:
             case DT_LVAR_TEXTLABEL:
-                *val = (int)cleo->GetPointerToScriptVar(handle);
-                if (val >= scope && val < scopeEnd) // correct scoped variable's pointer
-                {
-                    *val -= (int)scope;
-                    *val += (int)storedLocals;
+            {
+                uintptr_t nativeVariable = reinterpret_cast<uintptr_t>(
+                    cleo->GetPointerToScriptVar(handle));
+                const uintptr_t scopeBegin =
+                    reinterpret_cast<uintptr_t>(scope);
+                const uintptr_t scopeEndAddress =
+                    reinterpret_cast<uintptr_t>(scopeEnd);
+                if (nativeVariable >= scopeBegin &&
+                    nativeVariable < scopeEndAddress) {
+                    // Redirect references to the caller's saved scope copy.
+                    nativeVariable = reinterpret_cast<uintptr_t>(storedLocals) +
+                                     (nativeVariable - scopeBegin);
+                }
+
+                uint32_t scmAddress = 0;
+                if (!cleomod::abi::MapOrEncodeScmVirtualAddress(
+                        nativeVariable, sizeof(int32_t), scmAddress,
+                        reinterpret_cast<uintptr_t>(scmFunc))) {
+                    callArgMappingFailed = true;
+                    *val = 0;
+                } else {
+                    *val = static_cast<int32_t>(scmAddress);
                 }
                 break;
+            }
 
             case DT_STRING:
             case DT_TEXTLABEL:
             case DT_VARLEN_STRING:
-                scmFunc->stringParams.emplace_back(CLEO_ReadStringEx(handle, buf, sizeof(buf))); // those texts exists in script code, but without terminator character. Copy is necessary
-                *val = (int)(scmFunc->stringParams.back().c_str());
+            {
+                const char* value =
+                    CLEO_ReadStringEx(handle, buf, sizeof(buf));
+                scmFunc->stringParams.emplace_back(value ? value : "");
+                const std::string& ownedString =
+                    scmFunc->stringParams.back();
+
+                uint32_t scmAddress = 0;
+                if (!cleomod::abi::MapOrEncodeScmVirtualAddress(
+                        reinterpret_cast<uintptr_t>(ownedString.c_str()),
+                        ownedString.size() + 1, scmAddress,
+                        reinterpret_cast<uintptr_t>(scmFunc))) {
+                    callArgMappingFailed = true;
+                    *val = 0;
+                } else {
+                    *val = static_cast<int32_t>(scmAddress);
+                }
                 break;
+            }
         }
     }
 
@@ -530,12 +580,20 @@ CLEO_Fn(CLEO_CALL)
     {
         (*nGameIdent == GTASA) ? CollectParameters_SA(handle, nParams - maxParams) : CollectParameters_VC(handle, &GetPC(handle), nParams - maxParams);
     }
-    //SkipUnusedParameters(handle); // TODO: RECHECK!!!!!!!
+
     scmFunc->retnAddress = GetPC(handle);
-    memcpy(scope, arguments, 4 * nParams);
-    
+    if (callArgMappingFailed) {
+        // Restore the caller's scope and release any aliases created above.
+        scmFunc->Return(handle);
+        delete scmFunc;
+        UpdateCompareFlag(handle, false);
+        return;
+    }
+
+    memcpy(scope, arguments, sizeof(int32_t) * max_i);
+
     int* localVars = GetLocalVars(handle);
-    for(int i = nParams; i < maxParams; ++i) localVars[i] = 0;
+    for(int i = max_i; i < maxParams; ++i) localVars[i] = 0;
 
     ThreadJump(handle, label);
 }
