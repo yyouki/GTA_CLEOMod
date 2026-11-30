@@ -216,3 +216,12 @@ The numeric-pointer paths in `CLEO_ReadStringEx`, `CLEO_WriteStringEx`, and `CLE
 `main.cpp` now defines an AArch64 C++ implementation of `Opcode0DD2_inject` that consumes a 32-bit `kFunction` token, resolves it, and calls the integer-only AArch64 context bridge. The ARM32 build keeps its original Thumb assembly trampoline.
 
 The AArch64 implementation is **not active in the plugin build**: `Android.mk` still rejects `arm64-v8a`, and the current redirect site uses a hardcoded offset into the old embedded ELF32 runtime. The bridge is limited to integer-word argument signatures and 32-bit-compatible integer return values. Floating-point argument registers, pointer return conversion, game-image label mapping, and an AArch64 CLEO core/dispatch path remain incomplete.
+
+## External ARM64 runtime candidates
+
+A source review of two external projects is recorded in [ARM64_RUNTIME_RESEARCH.md](ARM64_RUNTIME_RESEARCH.md):
+
+- `LuJimMods/LuJimCLEO64` builds an ARM64 AML loader/core scaffold, but its README explicitly says that script execution, opcode interpretation, CLEO4/CLEO5 runtime, and native plugins are not implemented.
+- `RAZORRZR0/GTASA-DE-Android-ModLoader` contains a more complete ARM64 CLEO Android 2.0.1 port, but it targets GTA SA: Definitive Edition package version 1.87.0 and its `libUE4.so` symbols, script structures, and offsets. It is not a drop-in replacement for this repository's legacy embedded CLEO core.
+
+The AArch64 adapter source files are now staged in the `arm64-v8a` branch of `Android.mk`, but the explicit build error remains. CI cross-compiles `opcode0dd2_adapter.cpp` as an independent AArch64 object and verifies the exported `Opcode0DD2_inject` symbol. This validates the adapter object only; it does not validate the full CLEOMod runtime or its redirect target.
