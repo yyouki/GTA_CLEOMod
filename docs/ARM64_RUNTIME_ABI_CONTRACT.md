@@ -147,3 +147,7 @@ A compile-only declaration of this boundary is now available at `runtime/arm64/c
 `tests/arm64_runtime_api_probe.cpp` is compiled for `aarch64-linux-android21`. It checks the data-word and pointer widths, key structure offsets, callback types, and the presence of a relocation to the required export symbol. CI verifies the probe object is ELF64/AArch64 and checks its symbols.
 
 The header is a proposed contract, not a runtime implementation. No shared library currently exports this entry point; the Android ARM64 build guard remains active.
+
+The proposed API header now also defines explicit capability bits and a script-lifecycle event subscription. The lifecycle callback carries a native `uintptr_t` script handle and an event code; consumers must respect the event lifetime and must convert to SCM handles/aliases before retaining a reference in script memory.
+
+Both `tests/arm64_runtime_api_probe.cpp` and `tests/arm64_runtime_api_c_probe.c` are compiled for `aarch64-linux-android21`. Together they check the C++ callback declarations and that the public header remains consumable from C11 as well as C++17. These are producer/consumer header checks only; the export symbol is expected to remain unresolved in the probe object until a real runtime implements it.
