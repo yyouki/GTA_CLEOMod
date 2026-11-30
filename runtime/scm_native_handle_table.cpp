@@ -48,7 +48,8 @@ bool ScmNativeHandleTable::Decode(int32_t scm_value,
 
 bool ScmNativeHandleTable::Insert(NativeHandleKind kind,
                                   uintptr_t native_value,
-                                  int32_t& scm_value) {
+                                  int32_t& scm_value,
+                                  uintptr_t owner_native_value) {
     if (!IsValidKind(kind) || native_value == 0) {
         return false;
     }
@@ -85,6 +86,7 @@ bool ScmNativeHandleTable::Insert(NativeHandleKind kind,
 
     Slot& slot = slots_[index];
     slot.native_value = native_value;
+    slot.owner_native_value = owner_native_value;
     slot.kind = kind;
     slot.retired = false;
     scm_value = Encode(kind, slot.generation, index);
@@ -174,6 +176,7 @@ bool ScmNativeHandleTable::Erase(int32_t scm_value,
     }
 
     slot.native_value = 0;
+    slot.owner_native_value = 0;
     slot.kind = NativeHandleKind::kInvalid;
     --active_count_;
 
@@ -217,6 +220,50 @@ size_t ScmNativeHandleTable::EraseNative(NativeHandleKind kind,
         }
 
         slot.native_value = 0;
+        slot.kind = NativeHandleKind::kInvalid;
+        --active_count_;
+        ++invalidated;
+
+        if (slot.generation == kMaxGeneration) {
+            slot.retired = true;
+        } else {
+            ++slot.generation;
+            free_slots_.push_back(static_cast<uint16_t>(i));
+        }
+    }
+
+    return invalidated;
+}
+
+size_t ScmNativeHandleTable::EraseOwned(NativeHandleKind kind,
+                                                    uintptr_t owner_native_value) {
+    if (!IsValidKind(kind) || owner_native_value == 0) {
+        return 0;
+    }
+
+    std::lock_guard<std::mutex> lock(mutex_);
+    size_t matching_count = 0;
+    for (const Slot& slot : slots_) {
+        if (!slot.retired && slot.kind == kind &&
+            slot.owner_native_value == owner_native_value &&
+            slot.native_value != 0) {
+            ++matching_count;
+        }
+    }
+
+    free_slots_.reserve(free_slots_.size() + matching_count);
+    size_t invalidated = 0;
+
+    for (size_t i = 0; i < slots_.size(); ++i) {
+        Slot& slot = slots_[i];
+        if (slot.retired || slot.kind != kind ||
+            slot.owner_native_value != owner_native_value ||
+            slot.native_value == 0) {
+            continue;
+        }
+
+        slot.native_value = 0;
+        slot.owner_native_value = 0;
         slot.kind = NativeHandleKind::kInvalid;
         --active_count_;
         ++invalidated;
