@@ -184,3 +184,18 @@ This covers the opaque-handle use of these opcodes only. It does not provide a 3
 The native handle table now stores an optional owner pointer alongside each token. `GET_DYNAMIC_LIBRARY_PROCEDURE` associates each `kFunction` token with its `kDynamicLibrary` native pointer. `FREE_DYNAMIC_LIBRARY` consumes the library token, invalidates all `kFunction` tokens with that owner, and only then calls `dlclose()`.
 
 The unit test creates function handles owned by two different library objects plus an unowned main-library function. Removing one owner invalidates only its child function token; the other library's function and the unowned function remain resolvable. This is token-lifecycle validation only; it does not yet run an actual Android shared-library unload test.
+
+## SCM virtual address space and pointer arithmetic
+
+A separate `ScmVirtualAddressSpace` now maps a native 64-bit memory range to a signed 32-bit SCM virtual address. Virtual addresses come from `0x80000000` through the upper 32-bit address boundary; positive 31-bit values remain reserved for typed native-handle tokens. Addresses are monotonically allocated and are not reused after unmapping, so stale SCM pointers do not alias a later allocation.
+
+The implementation supports offset resolution, remaining-length queries, full-range validation and exact-base unmapping. CI tests verify pointer-plus-offset translation, boundary rejection, unmap/stale-pointer behavior, non-reuse, sign-extended SCM pointer decoding, and the shared registry helpers. NDK CI also compiles the virtual-address implementation as an ELF64/AArch64 object.
+
+The virtual address layer is now used by:
+- `ALLOCATE_MEMORY` / `FREE_MEMORY` and CLEO5 `FORGET_MEMORY`.
+- Script-variable string persistence in `cleo201_refactor.cpp`.
+- `READ_MEMORY_WITH_OFFSET` / `WRITE_MEMORY_WITH_OFFSET`.
+- `READ_BLOCK_FROM_FILE` / `WRITE_BLOCK_TO_FILE`.
+- `COPY_MEMORY` and `IS_MEMORY_EQUAL`.
+
+These opcodes validate that the complete requested range is inside a mapped SCM region before accessing it. `COPY_MEMORY` uses AML's write primitive after both addresses are translated, preserving its destination page-protection handling. The virtual address space does **not** infer or map arbitrary addresses from the game binary. Unmapped game pointers, `GET_LABEL_POINTER`, `GET_VAR_POINTER`, script-structure memory access, and any opcode that expects an arbitrary game image address still need a version-aware mapping policy. The existing game offsets and runtime structures remain incompatible with AArch64 until a new 64-bit CLEO core is built and validated.
