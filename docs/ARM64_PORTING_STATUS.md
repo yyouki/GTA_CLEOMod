@@ -67,3 +67,6 @@ ARM64 must not be added to `APP_ABI` until all of these are true:
 ## Current CI scope
 
 The workflow intentionally builds and verifies the existing ARM32 baseline only. An ARM64 request through NDK is rejected by `Android.mk` until the runtime and wrapper backends are ready. A green baseline workflow is not an ARM64 completion claim.
+
+
+Workflow activation note: after enabling GitHub Actions, a new push is required to trigger the baseline job; enabling workflows does not replay earlier pushes.
