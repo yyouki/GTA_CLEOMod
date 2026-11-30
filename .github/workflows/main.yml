@@ -1,47 +1,66 @@
-name: AML Mod Compiler
+name: CLEOMod ARM32 Baseline (ARM64 Porting)
 
 on:
   push:
-    branches: [ "RUSJJ_CLEO_MOD" ]
+    branches: [ "RUSJJ_CLEO_MOD", "arm64-porting" ]
   pull_request:
     branches: [ "RUSJJ_CLEO_MOD" ]
+  workflow_dispatch:
 
 jobs:
-  build:
+  build-arm32-baseline:
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout repository and submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
 
-    - name: Checkout repository...
-      uses: actions/checkout@v4
-      with:
-        submodules: recursive
+      - name: Download AndroidModLoader mod template
+        run: |
+          curl -fL --retry 3 \
+            https://github.com/RusJJ/AndroidModLoader/archive/refs/heads/main.zip \
+            -o AML_src.zip
+          unzip -q AML_src.zip
+          mv ./AndroidModLoader-main/mod ./mod
 
-    - name: Download AndroidModLoader`s mod template...
-      uses: wei/wget@v1
-      with:
-        args: -O ./AML_src.zip https://github.com/RusJJ/AndroidModLoader/archive/refs/heads/main.zip
+      - name: Download SAUtils interface header
+        run: |
+          curl -fL --retry 3 \
+            https://raw.githubusercontent.com/AndroidModLoader/SAUtils/main/isautils.h \
+            -o ./isautils.h
 
-    - name: Install AndroidModLoader`s mod template...
-      run: |
-        unzip ./AML_src.zip
-        mv ./AndroidModLoader-main/mod ./mod
+      - name: Install Android NDK r24
+        uses: nttld/setup-ndk@v1.2.0
+        with:
+          ndk-version: r24
+          local-cache: true
 
-    - name: Get SAUtils...
-      uses: wei/wget@v1
-      with:
-        args: -O ./isautils.h https://github.com/AndroidModLoader/SAUtils/raw/main/isautils.h
+      - name: Build existing ARM32 runtime
+        run: |
+          ndk-build NDK_PROJECT_PATH=. \
+            APP_BUILD_SCRIPT=./Android.mk \
+            NDK_APPLICATION_MK=./Application.mk \
+            NDK_DEBUG=0 \
+            -j2
 
-    - name: Install Android NDK (r24)...
-      uses: nttld/setup-ndk@v1
-      with:
-        ndk-version: r24
-        local-cache: true
+      - name: Verify embedded CLEO runtime architecture
+        run: python3 scripts/verify_embedded_cleo_abi.py
 
-    - name: Build the code...
-      run: ndk-build NDK_PROJECT_PATH=. APP_BUILD_SCRIPT=./Android.mk NDK_APPLICATION_MK=./Application.mk NDK_DEBUG=0 -j4
+      - name: Verify generated CLEOMod architecture
+        shell: bash
+        run: |
+          set -euo pipefail
+          file="libs/armeabi-v7a/libCLEOMod.so"
+          test -f "$file"
+          header="$(readelf -h "$file")"
+          grep -Eq 'Class:[[:space:]]+ELF32' <<< "$header"
+          grep -Eq 'Machine:[[:space:]]+ARM' <<< "$header"
+          echo "Verified ARM32 baseline: $file"
 
-    - name: Upload the mod!
-      uses: actions/upload-artifact@v4
-      with:
-        name: compiled-mod.zip
-        path: ./libs
+      - name: Upload ARM32 baseline artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: cleomod-arm32-baseline
+          path: libs/
+          if-no-files-found: error
