@@ -27,11 +27,7 @@ jobs:
         run: |
           set -euo pipefail
           clang="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++"
-          "$clang" \\
-            --target=aarch64-linux-android21 \\
-            -std=c++17 -Wall -Wextra -Werror -fPIC \\
-            -c tests/arm64_abi_probe.cpp \\
-            -o /tmp/cleomod-arm64-abi-probe.o
+          "$clang" --target=aarch64-linux-android21 -std=c++17 -Wall -Wextra -Werror -fPIC -c tests/arm64_abi_probe.cpp -o /tmp/cleomod-arm64-abi-probe.o
 
       - name: Verify AArch64 object architecture
         shell: bash
