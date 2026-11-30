@@ -233,3 +233,16 @@ The AndroidModLoader header examined for the port declares `AML64` on `__aarch64
 A compile-only probe at `tests/aml_arm64_hook_api_probe.cpp` now checks the AArch64 register widths and compiles calls to `HookInline`, `ToggleHook`, and `RedirectReg`. CI verifies the resulting object is ELF64/AArch64 and checks both probe symbols.
 
 For reproducibility, CI pins the AML header/template to commit `ff1cd71cff9b03660cc252413ac48bc97109c7f5` and SAUtils to `ace8752de2d0fa502b027bd0a9c6ca2d3bcd04e8`. This establishes that a compatible hook interface is available at build time. It does not prove that the deployed AML runtime has matching behavior or that the current CLEO runtime hook offsets are correct for a 64-bit game.
+
+## Cross-script references and CLEO_CALL arguments
+
+The SCM export/import opcodes now avoid writing raw native pointers into 32-bit script variables:
+
+- `EXPORT_SCM_LABEL` translates a native label into an existing SCM virtual alias and stores that 32-bit value.
+- `EXPORT_SCM_VAR` maps the referenced 4-byte script-variable slot and assigns the mapping to the exporting script.
+- `EXPORT_SCM_VALUE` retains the parameter as an ordinary unsigned 32-bit SCM value.
+- `IMPORT_SCM_ADDR` writes the saved 32-bit SCM value back into the script variable.
+
+The CLEO4 `CLEO_CALL` implementation now maps pointer-bearing arguments before copying them into the callee's 32-bit local-variable slots. References to caller-local variables are redirected to the `ScmFunction::savedTls` snapshot; direct global/mission variable references are mapped as bounded 4-byte ranges. Temporary string parameters are copied into `ScmFunction::stringParams` and mapped as read/write byte ranges. Each mapping is owned by the active `ScmFunction` and is released by its destructor when the call returns or `ScmFunction::CleanAll` runs. An unmappable pointer argument aborts the call after restoring the caller state. The argument copy is also bounded by the number of local slots available, avoiding the previous copy of `nParams` words when `nParams` exceeded that local capacity.
+
+The host virtual-address unit test now exercises the shared map-or-encode helper and verifies that call-scoped aliases stop resolving after owner cleanup. These changes are source-level ABI preparation; they still depend on a new AArch64 CLEO core exposing the expected script VM interface.
