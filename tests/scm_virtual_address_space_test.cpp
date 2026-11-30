@@ -69,6 +69,23 @@ int main() {
     assert(address_space.Unmap(third_base));
     assert(address_space.ActiveRegionCount() == 0);
 
+    // Sign-extended negative SCM addresses must decode back to the same word.
+    uint32_t decoded_address = 0;
+    const uint32_t negative_scm_word = 0x80001234U;
+    const uintptr_t sign_extended_word = static_cast<uintptr_t>(
+        static_cast<intptr_t>(static_cast<int32_t>(negative_scm_word)));
+    assert(cleomod::abi::DecodeScmVirtualAddressPointer(
+        sign_extended_word, decoded_address));
+    assert(decoded_address == negative_scm_word);
+
+#if UINTPTR_MAX > UINT32_MAX
+    // A native AArch64 pointer must not be mistaken for a 32-bit SCM address.
+    const uintptr_t native_only_value =
+        static_cast<uintptr_t>(0x0000007F12345678ULL);
+    assert(!cleomod::abi::DecodeScmVirtualAddressPointer(
+        native_only_value, decoded_address));
+#endif
+
     // Exercise the shared registry helpers with the AArch64 code path enabled.
     uint8_t shared_region[48] = {};
     uint32_t shared_base = 0;
