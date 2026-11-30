@@ -1,6 +1,6 @@
 #include "scm_native_handle_table.h"
 
-namespace cleo {
+namespace cleomod {
 namespace abi {
 
 bool ScmNativeHandleTable::IsValidKind(NativeHandleKind kind) {
