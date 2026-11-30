@@ -37,8 +37,10 @@ public:
 
     size_t ActiveRegionCount() const;
 
-    static constexpr uint32_t kAddressBase = 0x60000000U;
-    static constexpr uint64_t kAddressLimit = 0x80000000ULL;
+    // Negative signed SCM values are reserved for virtual addresses. Positive
+    // 31-bit values remain exclusively available to typed native-handle tokens.
+    static constexpr uint32_t kAddressBase = 0x80000000U;
+    static constexpr uint64_t kAddressLimit = 0x100000000ULL;
 
 private:
     struct Region {
