@@ -44,6 +44,9 @@ public:
                  NativeHandleKind expected_kind,
                  uintptr_t& native_value) const;
 
+    // Resolves a live token using the resource kind encoded in the token.
+    bool ResolveAny(int32_t scm_value, uintptr_t& native_value) const;
+
     // Invalidates the token and optionally returns its native value.
     bool Erase(int32_t scm_value,
                NativeHandleKind expected_kind,
