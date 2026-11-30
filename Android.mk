@@ -3,7 +3,7 @@ LOCAL_PATH := $(call my-dir)
 include $(CLEAR_VARS)
 LOCAL_CPP_EXTENSION := .cpp .cc
 LOCAL_MODULE := CLEOMod
-LOCAL_SRC_FILES := main.cpp mod/logger.cpp mod/config.cpp libcleo.cpp cleo201_refactor.cpp cleo4opcodes.cpp cleo5opcodes.cpp cleomath.cpp mini-scanf-cleo/c_scan.c
+LOCAL_SRC_FILES := main.cpp mod/logger.cpp mod/config.cpp libcleo.cpp cleo201_refactor.cpp cleo4opcodes.cpp cleo5opcodes.cpp cleomath.cpp runtime/scm_native_handle_table.cpp runtime/scm_native_handle_registry.cpp mini-scanf-cleo/c_scan.c
 
 LOCAL_CFLAGS += -O2 -DNDEBUG -DAML_CLEO -std=c11
 LOCAL_CXXFLAGS += -O2 -DNDEBUG -DAML_CLEO -std=c++17
