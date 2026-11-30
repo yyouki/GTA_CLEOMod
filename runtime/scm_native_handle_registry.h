@@ -88,6 +88,25 @@ inline bool ResolveScmNativeHandleAny(int32_t scm_value,
 #endif
 }
 
+// Decode a native pointer value that originated from a 32-bit SCM word.
+// AArch64 ABIs may sign-extend negative int32_t addresses when scripts or
+// helpers cast those words through intptr_t/void*. Ordinary native pointers
+// outside the 32-bit zero/sign-extended forms are never treated as SCM values.
+inline bool DecodeScmVirtualAddressPointer(uintptr_t pointer_value,
+                                           uint32_t& scm_address) {
+    if (pointer_value <= UINT32_MAX) {
+        scm_address = static_cast<uint32_t>(pointer_value);
+        return true;
+    }
+#if UINTPTR_MAX > UINT32_MAX
+    if ((pointer_value >> 32U) == static_cast<uintptr_t>(UINT32_MAX)) {
+        scm_address = static_cast<uint32_t>(pointer_value);
+        return true;
+    }
+#endif
+    return false;
+}
+
 // Map a native memory range to a pointer-arithmetic-compatible 32-bit SCM
 // address. ARM32 preserves the original native-address representation.
 inline bool MapScmVirtualAddress(uintptr_t native_base,
