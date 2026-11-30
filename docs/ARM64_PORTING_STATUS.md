@@ -125,3 +125,16 @@ The companion [ARMPatch](https://github.com/RusJJ/ARMPatch) source explicitly se
 This is a viable candidate for the wrapper/runtime hook layer and is preferable to inventing an instruction relocator in this project. It still needs integration and verification against the exact AML runtime version. In particular, call-site branch range and original-instruction relocation behavior must be validated before using it for game hooks. The existing CLEO-ANDROID source does not currently call this backend and remains ARM32/Thumb-only until ported.
 
 No AArch64 hook API is enabled in CLEOMod yet. The current compile guard remains intentional.
+
+## Directory scan handle migration
+
+The directory scan opcodes `0AE6`–`0AE8` also stored a native `CLEO_DirScan*` directly in a 32-bit SCM value. They now use the `kDirectoryScan` handle kind on AArch64:
+
+- `FIND_FIRST_FILE` stores the scan object as a typed token.
+- `FIND_NEXT_FILE` resolves the token before using its `DIR*`.
+- `FIND_CLOSE` consumes the token and releases both the directory stream and scan object.
+- Script reset drains any remaining directory-scan handles and releases their native resources.
+
+ARM32 continues using the original pointer representation. The registry's `TakeKind` operation is tested to remove all live handles of one type without disturbing other types.
+
+Raw address operands remain unresolved. For example, block-file opcodes still receive their data-buffer address from a 32-bit SCM value; a token for the file stream does not make that separate buffer pointer 64-bit-safe.
