@@ -1,6 +1,6 @@
 #include "scm_native_handle_registry.h"
 
-namespace cleo {
+namespace cleomod {
 namespace abi {
 
 ScmNativeHandleTable& NativeHandles() {
