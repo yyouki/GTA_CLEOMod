@@ -37,7 +37,10 @@ public:
     ScmNativeHandleTable& operator=(const ScmNativeHandleTable&) = delete;
 
     // Returns false for invalid kinds, null values, or exhausted storage.
-    bool Insert(NativeHandleKind kind, uintptr_t native_value, int32_t& scm_value);
+    bool Insert(NativeHandleKind kind,
+                uintptr_t native_value,
+                int32_t& scm_value,
+                uintptr_t owner_native_value = 0);
 
     // Resolves only a live token with the exact expected resource kind.
     bool Resolve(int32_t scm_value,
@@ -55,6 +58,10 @@ public:
     // Invalidates every token referencing one exact native resource.
     size_t EraseNative(NativeHandleKind kind, uintptr_t native_value);
 
+    // Invalidates child handles owned by one native resource, e.g. function
+    // addresses exported by a dynamic library that is about to be unloaded.
+    size_t EraseOwned(NativeHandleKind kind, uintptr_t owner_native_value);
+
     // Invalidates every live token of one kind without destroying its resource.
     // The caller remains responsible for closing/freeing the native resources.
     size_t InvalidateKind(NativeHandleKind kind);
@@ -68,6 +75,7 @@ public:
 private:
     struct Slot {
         uintptr_t native_value = 0;
+        uintptr_t owner_native_value = 0;
         uint16_t generation = 1;
         NativeHandleKind kind = NativeHandleKind::kInvalid;
         bool retired = false;
