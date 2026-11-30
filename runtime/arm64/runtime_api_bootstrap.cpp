@@ -1,6 +1,6 @@
 #include "runtime_api_bootstrap.h"
 
-#include <string.h>
+#include <cstring>
 
 namespace {
 
