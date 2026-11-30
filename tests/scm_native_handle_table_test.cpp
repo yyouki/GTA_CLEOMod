@@ -111,5 +111,35 @@ int main() {
     assert(!table.Resolve(script_token_b, NativeHandleKind::kScript,
                           native_value));
     assert(table.ActiveCount() == 0);
+
+    // Function tokens are tied to their owning dynamic library.
+    int library_owner_a = 0;
+    int library_owner_b = 0;
+    int function_a = 0;
+    int function_b = 0;
+    int function_from_main = 0;
+    int32_t token_a = 0;
+    int32_t token_b = 0;
+    int32_t main_token = 0;
+    assert(table.Insert(NativeHandleKind::kFunction,
+                        reinterpret_cast<uintptr_t>(&function_a), token_a,
+                        reinterpret_cast<uintptr_t>(&library_owner_a)));
+    assert(table.Insert(NativeHandleKind::kFunction,
+                        reinterpret_cast<uintptr_t>(&function_b), token_b,
+                        reinterpret_cast<uintptr_t>(&library_owner_b)));
+    assert(table.Insert(NativeHandleKind::kFunction,
+                        reinterpret_cast<uintptr_t>(&function_from_main),
+                        main_token));
+    assert(table.EraseOwned(
+               NativeHandleKind::kFunction,
+               reinterpret_cast<uintptr_t>(&library_owner_a)) == 1);
+    assert(!table.Resolve(token_a, NativeHandleKind::kFunction, native_value));
+    assert(table.Resolve(token_b, NativeHandleKind::kFunction, native_value));
+    assert(native_value == reinterpret_cast<uintptr_t>(&function_b));
+    assert(table.Resolve(main_token, NativeHandleKind::kFunction, native_value));
+    assert(native_value == reinterpret_cast<uintptr_t>(&function_from_main));
+    assert(table.Erase(token_b, NativeHandleKind::kFunction));
+    assert(table.Erase(main_token, NativeHandleKind::kFunction));
+    assert(table.ActiveCount() == 0);
     return 0;
 }
