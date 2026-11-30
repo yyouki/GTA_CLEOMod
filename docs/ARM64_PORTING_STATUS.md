@@ -99,3 +99,13 @@ The candidate CLEO-ANDROID 2.0.1 source tree was inspected beyond its Android.mk
 - `src/core.cpp` applies legacy per-game offsets and routes calls through the ARM/Thumb hook backend.
 
 This gives a concrete porting boundary: an AArch64 runtime needs a native ELF64 resolver, AArch64-safe memory patching/trampolines and call-context handling, plus independently validated offsets for the actual 64-bit game build. Merely changing the pointer alias or NDK ABI setting would leave the loader, symbol resolver and hook engine incorrect.
+
+## 32-bit SCM token registry foundation
+
+A first reusable ABI component now exists in `runtime/scm_native_handle_table.h/.cpp`. It stores a native value as `uintptr_t` and returns a positive 31-bit SCM token. Token fields identify the resource kind, slot generation and slot index. A stale token cannot resolve after an erase/reuse, and a slot is retired rather than allowing its generation to wrap.
+
+The initial unit test uses native values wider than 32 bits and checks resolution, type separation, erase, stale-token rejection, slot reuse, and invalid inputs.
+
+**Integration status: not wired into CLEOMod opcodes yet.** This registry is suitable for opaque resources such as `FILE*` and `dlopen()` handles. It does not solve raw-address semantics such as function pointers, script-variable pointers, allocation pointers or address arithmetic in existing CLEO scripts. Those need a separate compatibility design before any ARM64 opcode can use the registry.
+
+CI now runs the host unit test and separately compiles both the ABI probe and registry implementation as AArch64 objects. These tests validate the registry implementation and its target ABI; they are not a full CLEOMod ARM64 build.
