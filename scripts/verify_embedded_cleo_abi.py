@@ -16,7 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "libcleo.cpp"
 DECLARATION = re.compile(
-    r"unsigned\\s+char\\s+cleoData\\s*\\[\\s*(\\d+)\\s*\\]\\s*=\\s*\\{(.*?)\\};",
+    r"unsigned\s+char\s+cleoData\s*\[\s*(\d+)\s*\]\s*=\s*\{(.*?)\};",
     re.DOTALL,
 )
 HEX_BYTE = re.compile(r"0x([0-9a-fA-F]{1,2})")
@@ -35,7 +35,7 @@ def main() -> int:
         raise SystemExit(
             f"Embedded payload size mismatch: declaration={declared_size}, parsed={len(payload)}"
         )
-    if len(payload) < 20 or payload[:4] != b"\\x7fELF":
+    if len(payload) < 20 or payload[:4] != b"\x7fELF":
         raise SystemExit("Embedded CLEO payload is not a valid ELF header")
 
     elf_class = payload[4]
