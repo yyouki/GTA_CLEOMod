@@ -1,9 +1,11 @@
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <stdio.h>
 
 #include "scm_native_handle_table.h"
+#include "scm_virtual_address_space.h"
 
 namespace cleomod {
 namespace abi {
@@ -83,6 +85,64 @@ inline bool ResolveScmNativeHandleAny(int32_t scm_value,
     (void)scm_value;
     (void)native_value;
     return false;
+#endif
+}
+
+// Map a native memory range to a pointer-arithmetic-compatible 32-bit SCM
+// address. ARM32 preserves the original native-address representation.
+inline bool MapScmVirtualAddress(uintptr_t native_base,
+                                 size_t size,
+                                 uint32_t& scm_address) {
+    scm_address = 0;
+    if (native_base == 0 || size == 0) {
+        return false;
+    }
+#if defined(__aarch64__) || defined(CLEOMOD_FORCE_NATIVE_SCM_HANDLES)
+    return VirtualAddresses().Map(native_base, size, scm_address);
+#else
+    scm_address = static_cast<uint32_t>(native_base);
+    return true;
+#endif
+}
+
+inline bool ResolveScmVirtualAddress(uint32_t scm_address,
+                                     uintptr_t& native_address,
+                                     size_t* bytes_remaining = nullptr) {
+#if defined(__aarch64__) || defined(CLEOMOD_FORCE_NATIVE_SCM_HANDLES)
+    return VirtualAddresses().Resolve(
+        scm_address, native_address, bytes_remaining);
+#else
+    native_address = static_cast<uintptr_t>(scm_address);
+    if (bytes_remaining != nullptr) {
+        *bytes_remaining = 0;
+    }
+    return scm_address != 0;
+#endif
+}
+
+inline bool ResolveScmVirtualAddressRange(uint32_t scm_address,
+                                          size_t size,
+                                          uintptr_t& native_address) {
+#if defined(__aarch64__) || defined(CLEOMOD_FORCE_NATIVE_SCM_HANDLES)
+    return VirtualAddresses().ResolveRange(
+        scm_address, size, native_address);
+#else
+    native_address = static_cast<uintptr_t>(scm_address);
+    return scm_address != 0;
+#endif
+}
+
+inline bool UnmapScmVirtualAddress(uint32_t scm_base,
+                                   uintptr_t& native_base,
+                                   size_t* size = nullptr) {
+#if defined(__aarch64__) || defined(CLEOMOD_FORCE_NATIVE_SCM_HANDLES)
+    return VirtualAddresses().Unmap(scm_base, &native_base, size);
+#else
+    native_base = static_cast<uintptr_t>(scm_base);
+    if (size != nullptr) {
+        *size = 0;
+    }
+    return scm_base != 0;
 #endif
 }
 
