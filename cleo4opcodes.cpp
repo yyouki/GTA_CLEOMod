@@ -214,20 +214,42 @@ CLEO_Fn(SAVE_THIS_CUSTOM_SCRIPT)
 
 CLEO_Fn(GET_PED_POINTER)
 {
-    int ref = cleo->ReadParam(handle)->i;
-    cleo->GetPointerToScriptVar(handle)->i = GetPedFromRef(ref);
+    const int ref = cleo->ReadParam(handle)->i;
+#if defined(__aarch64__)
+    (void)ref;
+    // A full CPed range is not mapped: game-object layout/size is not yet
+    // validated for the target AArch64 game build.
+    cleo->GetPointerToScriptVar(handle)->u = 0;
+#else
+    cleo->GetPointerToScriptVar(handle)->i =
+        static_cast<int32_t>(GetPedFromRef(ref));
+#endif
 }
 
 CLEO_Fn(GET_VEHICLE_POINTER)
 {
-    int ref = cleo->ReadParam(handle)->i;
-    cleo->GetPointerToScriptVar(handle)->i = GetVehicleFromRef(ref);
+    const int ref = cleo->ReadParam(handle)->i;
+#if defined(__aarch64__)
+    (void)ref;
+    // Do not expose an unbounded CVehicle pointer as a 32-bit SCM value.
+    cleo->GetPointerToScriptVar(handle)->u = 0;
+#else
+    cleo->GetPointerToScriptVar(handle)->i =
+        static_cast<int32_t>(GetVehicleFromRef(ref));
+#endif
 }
 
 CLEO_Fn(GET_OBJECT_POINTER)
 {
-    int ref = cleo->ReadParam(handle)->i;
-    cleo->GetPointerToScriptVar(handle)->i = GetObjectFromRef(ref);
+    const int ref = cleo->ReadParam(handle)->i;
+#if defined(__aarch64__)
+    (void)ref;
+    // The CObject byte extent is not mapped for the target AArch64 build.
+    cleo->GetPointerToScriptVar(handle)->u = 0;
+#else
+    cleo->GetPointerToScriptVar(handle)->i =
+        static_cast<int32_t>(GetObjectFromRef(ref));
+#endif
 }
 
 CLEO_Fn(SET_CURRENT_DIRECTORY)
