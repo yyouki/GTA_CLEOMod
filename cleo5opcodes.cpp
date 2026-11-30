@@ -111,52 +111,100 @@ CLEO_Fn(COPY_MEMORY)
 }
 CLEO_Fn(READ_MEMORY_WITH_OFFSET)
 {
-    uint32_t source = cleo->ReadParam(handle)->u;
-    uint32_t offset = cleo->ReadParam(handle)->u;
-    int size = cleo->ReadParam(handle)->i;
+    const uint32_t source = cleo->ReadParam(handle)->u;
+    const uint32_t offset = cleo->ReadParam(handle)->u;
+    const int size = cleo->ReadParam(handle)->i;
+    const bool stringOutput = IsParamString(handle);
 
-    if(IsParamString(handle))
+    const uint64_t effectiveAddress =
+        static_cast<uint64_t>(source) + static_cast<uint64_t>(offset);
+    uintptr_t nativeSource = 0;
+    const bool validRange =
+        size >= 0 &&
+        effectiveAddress <= UINT32_MAX &&
+        cleomod::abi::ResolveScmVirtualAddressRange(
+            static_cast<uint32_t>(effectiveAddress),
+            static_cast<size_t>(size), nativeSource);
+
+    if (!validRange) {
+        if (stringOutput) {
+            CLEO_WriteStringEx(handle, "");
+        } else {
+            cleo->GetPointerToScriptVar(handle)->i = 0;
+        }
+        UpdateCompareFlag(handle, false);
+        return;
+    }
+
+    if(stringOutput)
     {
-        std::string str(std::string_view((char*)source + offset, size)); // null terminated
+        const std::string str(
+            std::string_view(reinterpret_cast<const char*>(nativeSource),
+                             static_cast<size_t>(size)));
         CLEO_WriteStringEx(handle, str.c_str());
     }
     else
     {
         int result = 0;
-        if(size > 0 && size <= sizeof(result))
+        if(size > 0 && size <= static_cast<int>(sizeof(result)))
         {
-            memcpy(&result, (void*)(source + offset), size);
+            memcpy(&result, reinterpret_cast<const void*>(nativeSource),
+                   static_cast<size_t>(size));
         }
         cleo->GetPointerToScriptVar(handle)->i = result;
     }
+    UpdateCompareFlag(handle, true);
 }
 CLEO_Fn(WRITE_MEMORY_WITH_OFFSET)
 {
-    uint32_t source = cleo->ReadParam(handle)->u;
-    uint32_t offset = cleo->ReadParam(handle)->u;
-    int size = cleo->ReadParam(handle)->i;
+    const uint32_t source = cleo->ReadParam(handle)->u;
+    const uint32_t offset = cleo->ReadParam(handle)->u;
+    const int size = cleo->ReadParam(handle)->i;
+    const bool stringInput = IsParamString(handle);
 
     if(size <= 0)
     {
         SkipOpcodeParameters(handle, 1);
+        UpdateCompareFlag(handle, false);
         return;
     }
 
-    if(IsParamString(handle))
+    const size_t writeSize = stringInput
+        ? static_cast<size_t>(size)
+        : static_cast<size_t>((size > static_cast<int>(sizeof(int)))
+                                  ? sizeof(int)
+                                  : size);
+    const uint64_t effectiveAddress =
+        static_cast<uint64_t>(source) + static_cast<uint64_t>(offset);
+    uintptr_t nativeTarget = 0;
+    if (effectiveAddress > UINT32_MAX ||
+        !cleomod::abi::ResolveScmVirtualAddressRange(
+            static_cast<uint32_t>(effectiveAddress), writeSize, nativeTarget)) {
+        SkipOpcodeParameters(handle, 1);
+        UpdateCompareFlag(handle, false);
+        return;
+    }
+
+    void* target = reinterpret_cast<void*>(nativeTarget);
+    if(stringInput)
     {
         char buf[MAX_STR_LEN];
         CLEO_ReadStringEx(handle, buf, sizeof(buf));
-        int len = strlen(buf);
-        memcpy((void*)(source + offset), buf, (size < len) ? size : len);
-        if (size > len) memset((void*)(source + offset + len), 0, size - len);
+        const size_t length = strlen(buf);
+        const size_t copyLength =
+            (writeSize < length) ? writeSize : length;
+        memcpy(target, buf, copyLength);
+        if (writeSize > copyLength) {
+            memset(static_cast<char*>(target) + copyLength, 0,
+                   writeSize - copyLength);
+        }
     }
     else
     {
-        int value = cleo->ReadParam(handle)->i;
-        if(size > sizeof(value)) size = sizeof(value);
-
-        memcpy((void*)(source + offset), &value, size);
+        const int value = cleo->ReadParam(handle)->i;
+        memcpy(target, &value, writeSize);
     }
+    UpdateCompareFlag(handle, true);
 }
 CLEO_Fn(FORGET_MEMORY)
 {
