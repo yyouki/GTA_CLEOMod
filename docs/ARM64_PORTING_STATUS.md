@@ -272,3 +272,7 @@ ARM32 keeps its original code path. The game-pool pointer function signatures ar
 The required interface for the missing 64-bit CLEO core is now specified in [ARM64_RUNTIME_ABI_CONTRACT.md](ARM64_RUNTIME_ABI_CONTRACT.md). It covers ELF/package identity, a versioned exported API instead of the legacy fixed vtable offset, the unchanged 32-bit SCM word contract, VM/lifecycle accessors, full AAPCS64 call semantics, AML AArch64 hooks, per-game structure metadata, and device acceptance tests.
 
 A CI guard, `scripts/verify_arm64_runtime_gate.py`, also checks that `Application.mk` remains ARM32-only and that `Android.mk` still rejects `arm64-v8a` while the embedded ELF32 core is present. This prevents the independent AArch64 object probes from being mistaken for a ready-to-load ARM64 plugin.
+
+## Proposed core ABI header
+
+The proposed versioned C interface is declared in `runtime/arm64/cleo_arm64_runtime_api.h`. Its compile-only probe, `tests/arm64_runtime_api_probe.cpp`, is now part of the AArch64 CI preflight. The header deliberately keeps SCM VM data words at 32 bits while representing native pointers and typed native-call values at `uintptr_t) width. It is not implemented or exported by any runtime yet.
