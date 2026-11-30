@@ -16,6 +16,7 @@
 #include <filesystem>
 #include "cleo.h"
 #include "cleoaddon.h"
+#include "runtime/scm_native_handle_registry.h"
 extern eGameIdent* nGameIdent;
 extern cleo_ifs_t* cleo;
 extern cleo_addon_ifs_t cleo_addon_ifs;
@@ -190,15 +191,47 @@ inline void* AllocMem(size_t size)
 }
 inline bool IsAlloced(void* mem)
 {
-    return (gAllocationsMap.find(mem) != gAllocationsMap.end());
+    uintptr_t nativeValue = reinterpret_cast<uintptr_t>(mem);
+    if (nativeValue <= UINT32_MAX) {
+        uintptr_t resolved = 0;
+        if (cleomod::abi::ResolveScmVirtualAddress(
+                static_cast<uint32_t>(nativeValue), resolved)) {
+            nativeValue = resolved;
+        }
+    }
+    return (gAllocationsMap.find(reinterpret_cast<void*>(nativeValue)) !=
+            gAllocationsMap.end());
 }
 inline void FreeMem(void* mem)
 {
-    if (gAllocationsMap.find(mem) != gAllocationsMap.end())
-    {
-        free(mem);
-        gAllocationsMap.erase(mem);
+    uintptr_t nativeValue = reinterpret_cast<uintptr_t>(mem);
+    if (nativeValue <= UINT32_MAX) {
+        uintptr_t resolved = 0;
+        if (cleomod::abi::UnmapScmVirtualAddress(
+                static_cast<uint32_t>(nativeValue), resolved)) {
+            nativeValue = resolved;
+        }
     }
+
+    void* nativeMemory = reinterpret_cast<void*>(nativeValue);
+    if (gAllocationsMap.find(nativeMemory) != gAllocationsMap.end())
+    {
+        free(nativeMemory);
+        gAllocationsMap.erase(nativeMemory);
+    }
+}
+inline uint32_t AllocScmMem(size_t size)
+{
+    void* nativeMemory = AllocMem(size);
+    if (!nativeMemory) return 0;
+
+    uint32_t scmAddress = 0;
+    if (!cleomod::abi::MapScmVirtualAddress(
+            reinterpret_cast<uintptr_t>(nativeMemory), size, scmAddress)) {
+        FreeMem(nativeMemory);
+        return 0;
+    }
+    return scmAddress;
 }
 inline FILE* DoFile(const char* filename, const char* mode)
 {
