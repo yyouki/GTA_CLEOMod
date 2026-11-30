@@ -39,6 +39,18 @@ typedef enum cleo_arm64_runtime_capability_v1 {
     CLEO_ARM64_CAP_RUNTIME_SELF_TEST = 1U << 6
 } cleo_arm64_runtime_capability_v1;
 
+typedef enum cleo_arm64_runtime_self_test_v1 {
+    CLEO_ARM64_RUNTIME_SELF_TEST_ABI = 1U << 0,
+    CLEO_ARM64_RUNTIME_SELF_TEST_SCM_WORD_WIDTH = 1U << 1,
+    CLEO_ARM64_RUNTIME_SELF_TEST_NATIVE_POINTER_WIDTH = 1U << 2,
+    CLEO_ARM64_RUNTIME_SELF_TEST_TYPED_HANDLES = 1U << 3,
+    CLEO_ARM64_RUNTIME_SELF_TEST_SCM_VIRTUAL_ADDRESSES = 1U << 4,
+    CLEO_ARM64_RUNTIME_SELF_TEST_AAPCS64_INTEGER_CALL = 1U << 5,
+    CLEO_ARM64_RUNTIME_SELF_TEST_AAPCS64_FLOAT_CALL = 1U << 6
+} cleo_arm64_runtime_self_test_v1;
+
+#define CLEO_ARM64_RUNTIME_SELF_TEST_REQUIRED_MASK ((1U << 7) - 1U)
+
 typedef enum cleo_arm64_script_lifecycle_event_v1 {
     CLEO_ARM64_SCRIPT_CREATED = 1,
     CLEO_ARM64_SCRIPT_STARTED = 2,

@@ -52,6 +52,8 @@ jobs:
           /tmp/scm-virtual-address-space-test
           c++ -std=c++17 -Wall -Wextra -Werror -pthread runtime/arm64/runtime_api_validation.cpp tests/arm64_runtime_api_validation_test.cpp -o /tmp/cleomod-runtime-api-validation-test
           /tmp/cleomod-runtime-api-validation-test
+          c++ -std=c++17 -Wall -Wextra -Werror -pthread runtime/arm64/runtime_api_validation.cpp runtime/arm64/runtime_api_bootstrap.cpp tests/arm64_runtime_api_bootstrap_test.cpp -o /tmp/cleomod-runtime-api-bootstrap-test
+          /tmp/cleomod-runtime-api-bootstrap-test
 
       - name: Install Android NDK r24
         uses: nttld/setup-ndk@v1.2.0
@@ -68,6 +70,7 @@ jobs:
           "$clang" --target=aarch64-linux-android21 -std=c++17 -Wall -Wextra -Werror -fPIC -I. -c tests/aml_arm64_hook_api_probe.cpp -o /tmp/cleomod-aml-arm64-hook-api-probe.o
           "$clang" --target=aarch64-linux-android21 -std=c++17 -Wall -Wextra -Werror -fPIC -I. -c tests/arm64_runtime_api_probe.cpp -o /tmp/cleomod-arm64-runtime-api-probe.o
           "$clang" --target=aarch64-linux-android21 -std=c++17 -Wall -Wextra -Werror -fPIC -I. -c runtime/arm64/runtime_api_validation.cpp -o /tmp/cleomod-arm64-runtime-api-validation.o
+          "$clang" --target=aarch64-linux-android21 -std=c++17 -Wall -Wextra -Werror -fPIC -I. -c runtime/arm64/runtime_api_bootstrap.cpp -o /tmp/cleomod-arm64-runtime-api-bootstrap.o
           "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/clang" --target=aarch64-linux-android21 -std=c11 -Wall -Wextra -Werror -fPIC -I. -c tests/arm64_runtime_api_c_probe.c -o /tmp/cleomod-arm64-runtime-api-c-probe.o
           "$clang" --target=aarch64-linux-android21 -std=c++17 -Wall -Wextra -Werror -fPIC -c runtime/scm_native_handle_table.cpp -o /tmp/cleomod-scm-handle-table-arm64.o
           "$clang" --target=aarch64-linux-android21 -std=c++17 -Wall -Wextra -Werror -fPIC -c runtime/scm_native_handle_registry.cpp -o /tmp/cleomod-scm-handle-registry-arm64.o
@@ -80,7 +83,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for file in /tmp/cleomod-arm64-abi-probe.o /tmp/cleomod-aml-arm64-hook-api-probe.o /tmp/cleomod-arm64-runtime-api-probe.o /tmp/cleomod-arm64-runtime-api-c-probe.o /tmp/cleomod-arm64-runtime-api-validation.o /tmp/cleomod-scm-handle-table-arm64.o /tmp/cleomod-scm-handle-registry-arm64.o /tmp/cleomod-scm-virtual-address-space-arm64.o /tmp/cleomod-arm64-call-context.o /tmp/cleomod-arm64-opcode0dd2-adapter.o /tmp/cleomod-arm64-call-context-asm.o; do
+          for file in /tmp/cleomod-arm64-abi-probe.o /tmp/cleomod-aml-arm64-hook-api-probe.o /tmp/cleomod-arm64-runtime-api-probe.o /tmp/cleomod-arm64-runtime-api-c-probe.o /tmp/cleomod-arm64-runtime-api-validation.o /tmp/cleomod-arm64-runtime-api-bootstrap.o /tmp/cleomod-scm-handle-table-arm64.o /tmp/cleomod-scm-handle-registry-arm64.o /tmp/cleomod-scm-virtual-address-space-arm64.o /tmp/cleomod-arm64-call-context.o /tmp/cleomod-arm64-opcode0dd2-adapter.o /tmp/cleomod-arm64-call-context-asm.o; do
             header="$(readelf -h "$file")"
             grep -Eq 'Class:[[:space:]]+ELF64' <<< "$header"
             grep -Eq 'Machine:[[:space:]]+AArch64' <<< "$header"
@@ -88,7 +91,8 @@ jobs:
           done
           "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" -g /tmp/cleomod-arm64-runtime-api-c-probe.o | grep -q "cleomod_arm64_runtime_api_c_probe"
           "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" -g /tmp/cleomod-arm64-runtime-api-validation.o | grep -q "cleo_arm64_validate_runtime_v1"
-          echo "Verified AArch64 runtime validator symbol."
+          "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" -g /tmp/cleomod-arm64-runtime-api-bootstrap.o | grep -q "cleo_arm64_bootstrap_runtime_v1"
+          echo "Verified AArch64 runtime validator and bootstrap symbols."
           "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" -g /tmp/cleomod-arm64-runtime-api-probe.o | grep -q "cleomod_arm64_runtime_api_symbol_probe"
           "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" -g /tmp/cleomod-arm64-runtime-api-probe.o | grep -q "cleo_arm64_runtime_get_api_v1"
           "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" -g /tmp/cleomod-aml-arm64-hook-api-probe.o | grep -q "cleomod_aml_arm64_hook_api_probe"

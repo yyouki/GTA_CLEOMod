@@ -282,3 +282,19 @@ The proposed header now includes runtime capability bits and script lifecycle su
 ## Runtime API startup validation
 
 The proposed ABI now has a validator in `runtime/arm64/runtime_api_validation.cpp`. It validates the host/core ABI versions and structure sizes, required callbacks and capability flags, game/package identifiers, main-library build ID, script layout metadata, 32-bit SCM word width, and 64-bit native pointer width. Mock tests exercise valid and rejected descriptors. CI runs those tests on the host and cross-compiles the validator into an ELF64/AArch64 object. This is validation infrastructure only; the real CLEO core has not yet been implemented.
+
+
+## Runtime API bootstrap handshake
+
+The proposed host-side bootstrap now performs a fail-closed startup sequence in `runtime/arm64/runtime_api_bootstrap.cpp`:
+
+1. Validate the runtime API header, host callbacks, and independently detected expected game descriptor.
+2. Query the core's actual game descriptor and compare every identity/layout field, including package name/version/code, game identifier, main-library name/build-ID hash, script-handle size/alignment/stride, SCM word width, native pointer width, and layout identifier.
+3. Initialize the runtime only after the descriptor matches exactly.
+4. Require the complete deterministic self-test mask, including AAPCS64 integer and floating-point call checks.
+5. Subscribe to script lifecycle events, then register opcodes.
+6. Call `shutdown()` and keep the output instance null if any post-initialization step fails.
+
+Mock tests cover identity mismatch, descriptor-query failure, partial initialization rollback, missing floating-point self-test coverage, lifecycle-subscription failure, opcode-registration failure, and the successful sequence. CI runs the host test and cross-compiles/verifies the bootstrap as ELF64/AArch64.
+
+This is not wired into `main.cpp`: no compatible AArch64 CLEO core currently exports the producer API, and the wrapper still deliberately rejects an ARM64 build.

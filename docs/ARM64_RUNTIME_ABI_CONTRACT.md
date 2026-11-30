@@ -162,3 +162,20 @@ The validator interface in `runtime/arm64/runtime_api_validation.h` and implemen
 - An SCM VM word size of exactly four bytes and native pointer size of exactly eight bytes.
 
 It returns a stable status code for the first failed check. The mock test covers a valid descriptor and representative invalid ABI, size, callback, capability, VM-width, pointer-width, script-layout, and build-ID cases. A real bootstrap must first call the core's `get_game_descriptor` callback, compare the returned package/build/layout against the supported target, then run this validator before calling `initialize` or installing hooks.
+
+
+## 10. Host-side bootstrap and exact game identity
+
+The wrapper must independently detect the currently loaded game before asking the runtime to initialize. The host's expected descriptor and the descriptor returned by `get_game_descriptor()` must match in all identity and layout fields: game identifier, package name/version/version code, main-library filename and build-ID hash, script handle size/alignment/stride, SCM word size, native pointer size, and layout identifier.
+
+The host bootstrap sequence is:
+
+1. Validate the runtime API header and all required host callbacks.
+2. Validate the independently detected expected game descriptor.
+3. Query and validate the runtime's actual game descriptor; reject any mismatch before calling `initialize()`.
+4. Initialize the runtime and require a non-null runtime instance.
+5. Run the deterministic ABI self-test. The required mask covers ABI shape, 32-bit SCM words, 64-bit native pointers, typed handles, SCM virtual addresses, AAPCS64 integer calls, and AAPCS64 floating-point calls.
+6. Subscribe to script lifecycle events and register opcodes.
+7. If any step after successful initialization fails, call `shutdown()` and leave the host's runtime-instance output null.
+
+The implementation and mock tests are in `runtime/arm64/runtime_api_bootstrap.{h,cpp}` and `tests/arm64_runtime_api_bootstrap_test.cpp`. This bootstrap is not yet called by `main.cpp`; it cannot be enabled until a compatible AArch64 core implements and exports the producer API and device acceptance tests pass.
