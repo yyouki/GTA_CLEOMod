@@ -45,7 +45,7 @@ jobs:
           ndk-version: r24
           local-cache: true
 
-      - name: Compile SCM handle registry for AArch64
+      - name: Compile SCM registry and call-context bridge for AArch64
         shell: bash
         run: |
           set -euo pipefail
@@ -53,17 +53,21 @@ jobs:
           "$clang" --target=aarch64-linux-android21 -std=c++17 -Wall -Wextra -Werror -fPIC -c tests/arm64_abi_probe.cpp -o /tmp/cleomod-arm64-abi-probe.o
           "$clang" --target=aarch64-linux-android21 -std=c++17 -Wall -Wextra -Werror -fPIC -c runtime/scm_native_handle_table.cpp -o /tmp/cleomod-scm-handle-table-arm64.o
           "$clang" --target=aarch64-linux-android21 -std=c++17 -Wall -Wextra -Werror -fPIC -c runtime/scm_native_handle_registry.cpp -o /tmp/cleomod-scm-handle-registry-arm64.o
+          "$clang" --target=aarch64-linux-android21 -std=c++17 -Wall -Wextra -Werror -fPIC -c runtime/arm64/call_context_aarch64.cpp -o /tmp/cleomod-arm64-call-context.o
+          "$clang" --target=aarch64-linux-android21 -c runtime/arm64/call_context_aarch64.S -o /tmp/cleomod-arm64-call-context-asm.o
 
       - name: Verify AArch64 object architecture
         shell: bash
         run: |
           set -euo pipefail
-          for file in /tmp/cleomod-arm64-abi-probe.o /tmp/cleomod-scm-handle-table-arm64.o /tmp/cleomod-scm-handle-registry-arm64.o; do
+          for file in /tmp/cleomod-arm64-abi-probe.o /tmp/cleomod-scm-handle-table-arm64.o /tmp/cleomod-scm-handle-registry-arm64.o /tmp/cleomod-arm64-call-context.o /tmp/cleomod-arm64-call-context-asm.o; do
             header="$(readelf -h "$file")"
             grep -Eq 'Class:[[:space:]]+ELF64' <<< "$header"
             grep -Eq 'Machine:[[:space:]]+AArch64' <<< "$header"
             echo "Verified ELF64/AArch64 object: $file"
           done
+          "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" -g /tmp/cleomod-arm64-call-context-asm.o | grep -q "cleomod_call_integer_context_a64"
+          echo "Verified AArch64 call-context trampoline symbol."
           echo "These objects test ABI primitives only; CLEOMod runtime is not ARM64-ready."
 
       - name: Build existing ARM32 runtime
