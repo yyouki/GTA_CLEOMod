@@ -52,6 +52,9 @@ public:
                NativeHandleKind expected_kind,
                uintptr_t* native_value = nullptr);
 
+    // Invalidates every token referencing one exact native resource.
+    size_t EraseNative(NativeHandleKind kind, uintptr_t native_value);
+
     // Invalidates every live token of one kind without destroying its resource.
     // The caller remains responsible for closing/freeing the native resources.
     size_t InvalidateKind(NativeHandleKind kind);
