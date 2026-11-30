@@ -33,6 +33,11 @@ public:
                       size_t size,
                       uintptr_t& native_address) const;
 
+    // Encodes a native pointer only when it belongs to an active mapped region.
+    bool Encode(uintptr_t native_address,
+                uint32_t& scm_address,
+                size_t* bytes_remaining = nullptr) const;
+
     // Releases one exact virtual base and optionally returns the native base.
     bool Unmap(uint32_t scm_base,
                uintptr_t* native_base = nullptr,
