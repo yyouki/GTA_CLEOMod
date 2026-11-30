@@ -5,7 +5,7 @@
 #include <mutex>
 #include <vector>
 
-namespace cleo {
+namespace cleomod {
 namespace abi {
 
 // SCM values remain 32-bit. These tags distinguish opaque native resources
