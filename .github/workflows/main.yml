@@ -80,7 +80,7 @@ jobs:
             echo "Verified ELF64/AArch64 object: $file"
           done
           "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" -g /tmp/cleomod-arm64-runtime-api-c-probe.o | grep -q "cleomod_arm64_runtime_api_c_probe"
-          "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" -g /tmp/cleomod-arm64-runtime-api-probe.o | grep -q "cleo_arm64_runtime_api_symbol_probe"
+          "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" -g /tmp/cleomod-arm64-runtime-api-probe.o | grep -q "cleomod_arm64_runtime_api_symbol_probe"
           "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" -g /tmp/cleomod-arm64-runtime-api-probe.o | grep -q "cleo_arm64_runtime_get_api_v1"
           "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" -g /tmp/cleomod-aml-arm64-hook-api-probe.o | grep -q "cleomod_aml_arm64_hook_api_probe"
           "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" -g /tmp/cleomod-aml-arm64-hook-api-probe.o | grep -q "cleomod_aml_arm64_redirect_reg_probe"
