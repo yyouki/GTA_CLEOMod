@@ -138,3 +138,13 @@ The directory scan opcodes `0AE6`–`0AE8` also stored a native `CLEO_DirScan*` 
 ARM32 continues using the original pointer representation. The registry's `TakeKind` operation is tested to remove all live handles of one type without disturbing other types.
 
 Raw address operands remain unresolved. For example, block-file opcodes still receive their data-buffer address from a 32-bit SCM value; a token for the file stream does not make that separate buffer pointer 64-bit-safe.
+
+## AArch64 call-context primitive
+
+A separate AArch64 call bridge now exists under `runtime/arm64/`:
+
+- `call_context_aarch64.S` places eight integer arguments in `x0`–`x7`, copies the remaining 42 argument slots to a 16-byte-aligned stack area, invokes the function with `blr`, and returns the native `uintptr_t` result.
+- `call_context_aarch64.cpp` widens the legacy 50-word SCM context and provides a helper that first resolves a `kFunction` token.
+- CI cross-compiles the C++ wrapper and assembly source for `aarch64-linux-android21`, verifies both objects are ELF64/AArch64, and checks that the trampoline symbol is present.
+
+**This primitive is not connected to the existing 0DD2 hook yet.** It supports integer-word arguments only. It does not translate 32-bit SCM values into native pointer arguments, does not populate floating-point argument registers, and cannot automatically preserve pointer-valued return values. The existing embedded runtime's hook offset and opcode dispatch path must be rebuilt and validated for AArch64 before this bridge can be called safely.
