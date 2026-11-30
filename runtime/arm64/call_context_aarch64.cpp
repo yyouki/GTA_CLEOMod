@@ -34,7 +34,7 @@ uintptr_t CallLegacyIntegerContextA64(const uint32_t* context_words,
 uintptr_t CallLegacyIntegerFunctionTokenA64(const uint32_t* context_words,
                                              int32_t function_token) {
     const uintptr_t function_address = reinterpret_cast<uintptr_t>(
-        cleomod::abi::ResolveScmNativeHandle(
+        ::cleomod::abi::ResolveScmNativeHandle(
             cleomod::abi::NativeHandleKind::kFunction,
             function_token));
 
