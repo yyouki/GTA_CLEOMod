@@ -38,8 +38,12 @@ extern int (*GetVehicleFromRef)(int);
 CLEO_Fn(GET_LABEL_ADDR)
 {
     uint32_t* pLabelAddr = &cleo->GetPointerToScriptVar(handle)->u;
-    int labelOffset = cleo->ReadParam(handle)->i;
-    *pLabelAddr = GetLabelAddr(handle, labelOffset);
+    const int labelOffset = cleo->ReadParam(handle)->i;
+    const uintptr_t nativeLabelAddress = GetLabelAddr(handle, labelOffset);
+    uint32_t scmLabelAddress = 0;
+    cleomod::abi::EncodeNativePointerAsScmAddress(
+        nativeLabelAddress, scmLabelAddress);
+    *pLabelAddr = scmLabelAddress;
 }
 CLEO_Fn(GET_FUNC_ADDR_BY_NAME)
 {
