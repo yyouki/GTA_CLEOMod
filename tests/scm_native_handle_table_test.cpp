@@ -79,12 +79,17 @@ int main() {
                         directory_scan_token));
     assert(table.Insert(NativeHandleKind::kFile,
                         reinterpret_cast<uintptr_t>(&file_marker), file_token));
+    assert(table.ResolveAny(directory_scan_token, native_value));
+    assert(native_value == reinterpret_cast<uintptr_t>(&directory_scan_marker));
+    assert(table.ResolveAny(file_token, native_value));
+    assert(native_value == reinterpret_cast<uintptr_t>(&file_marker));
     const std::vector<uintptr_t> scans =
         table.TakeKind(NativeHandleKind::kDirectoryScan);
     assert(scans.size() == 1);
     assert(scans[0] == reinterpret_cast<uintptr_t>(&directory_scan_marker));
     assert(!table.Resolve(directory_scan_token, NativeHandleKind::kDirectoryScan,
                           native_value));
+    assert(!table.ResolveAny(directory_scan_token, native_value));
     assert(table.Resolve(file_token, NativeHandleKind::kFile, native_value));
     assert(native_value == reinterpret_cast<uintptr_t>(&file_marker));
     assert(table.ActiveCount() == 1);
