@@ -220,6 +220,7 @@ size_t ScmNativeHandleTable::EraseNative(NativeHandleKind kind,
         }
 
         slot.native_value = 0;
+        slot.owner_native_value = 0;
         slot.kind = NativeHandleKind::kInvalid;
         --active_count_;
         ++invalidated;
@@ -294,6 +295,7 @@ size_t ScmNativeHandleTable::InvalidateKind(NativeHandleKind kind) {
         }
 
         slot.native_value = 0;
+        slot.owner_native_value = 0;
         slot.kind = NativeHandleKind::kInvalid;
         --active_count_;
         ++invalidated;
@@ -335,6 +337,7 @@ std::vector<uintptr_t> ScmNativeHandleTable::TakeKind(NativeHandleKind kind) {
 
         native_values.push_back(slot.native_value);
         slot.native_value = 0;
+        slot.owner_native_value = 0;
         slot.kind = NativeHandleKind::kInvalid;
         --active_count_;
 
