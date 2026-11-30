@@ -133,3 +133,17 @@ Until that acceptance suite is complete, keep the explicit ARM64 error in `Andro
 ## 9. Current status
 
 The SCM native-handle table, virtual-address space, typed file/library/script handles, pointer-width helper changes, integer-only call bridge, and isolated AArch64 hook/API probes are groundwork toward this contract. No inspected external candidate supplies a drop-in AArch64 build of the exact embedded CLEO runtime used here. The runtime interpreter, public AArch64 core API, target game layouts, and on-device script execution remain unimplemented.
+
+## Proposed C header
+
+A compile-only declaration of this boundary is now available at `runtime/arm64/cleo_arm64_runtime_api.h`. It defines:
+
+- A versioned runtime descriptor and the exact exported entry-point name `cleo_arm64_runtime_get_api_v1`.
+- A game/package descriptor with package identity, main-library build identifier, SCM word size, native pointer size, and script layout identifiers.
+- A fixed 32-bit SCM `data_v1` union and separate pointer-width native argument/result types.
+- Host callbacks for opcode registration, VM parameter/variable access, SCM-address translation, typed native-handle resolution, and typed AArch64 native calls.
+- Runtime lifecycle functions for descriptor lookup, initialization, opcode registration, self-test, and shutdown.
+
+`tests/arm64_runtime_api_probe.cpp` is compiled for `aarch64-linux-android21`. It checks the data-word and pointer widths, key structure offsets, callback types, and the presence of a relocation to the required export symbol. CI verifies the probe object is ELF64/AArch64 and checks its symbols.
+
+The header is a proposed contract, not a runtime implementation. No shared library currently exports this entry point; the Android ARM64 build guard remains active.
