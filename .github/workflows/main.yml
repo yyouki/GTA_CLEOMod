@@ -8,6 +8,41 @@ on:
   workflow_dispatch:
 
 jobs:
+  # Verifies that the CI runner can emit an ELF64/AArch64 object.
+  # This is deliberately not a CLEOMod build or runtime compatibility test.
+  arm64-toolchain-preflight:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Android NDK r24
+        uses: nttld/setup-ndk@v1.2.0
+        with:
+          ndk-version: r24
+          local-cache: true
+
+      - name: Compile AArch64 pointer ABI probe
+        shell: bash
+        run: |
+          set -euo pipefail
+          clang="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++"
+          "$clang" \\
+            --target=aarch64-linux-android21 \\
+            -std=c++17 -Wall -Wextra -Werror -fPIC \\
+            -c tests/arm64_abi_probe.cpp \\
+            -o /tmp/cleomod-arm64-abi-probe.o
+
+      - name: Verify AArch64 object architecture
+        shell: bash
+        run: |
+          set -euo pipefail
+          header="$(readelf -h /tmp/cleomod-arm64-abi-probe.o)"
+          grep -Eq 'Class:[[:space:]]+ELF64' <<< "$header"
+          grep -Eq 'Machine:[[:space:]]+AArch64' <<< "$header"
+          echo "Verified standalone ELF64/AArch64 compiler output."
+          echo "This does not mean CLEOMod or its embedded CLEO runtime is ARM64-ready."
+
   build-arm32-baseline:
     runs-on: ubuntu-latest
     steps:
