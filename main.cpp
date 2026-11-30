@@ -199,39 +199,58 @@ void RemoveScript(void* handle)
 }
 void NoneFunctionLogic(uintptr_t) { return; }
 
+#if defined(__aarch64__)
+#include "runtime/arm64/call_context_aarch64.h"
+
+// AArch64 compatibility bridge for legacy 32-bit SCM integer call contexts.
+// Floating-point signatures and native pointer return conversion are not
+// supported by this bridge and must remain disabled until ABI metadata exists.
+extern "C" void Opcode0DD2_inject(uint32_t* context_words,
+                                  uintptr_t function_address)
+{
+    if (!context_words || function_address == 0) {
+        return;
+    }
+
+    const uintptr_t result =
+        cleomod::arm64::CallLegacyIntegerContextA64(
+            context_words, function_address);
+    context_words[0] = static_cast<uint32_t>(result);
+}
+#else
 extern "C" __attribute__((target("thumb-mode"))) __attribute__((naked)) void Opcode0DD2_inject()
 {
-    //see https://github.com/XMDS/OP_0DD2FixAsm_call.git (cleo verison)
-
+    // see https://github.com/XMDS/OP_0DD2FixAsm_call.git (cleo version)
     __asm volatile(
     ".thumb\n"
         "PUSH {R4-R7, LR}\n"
-        "MOV R4, R0\n"          // R0 = pointers to the first 4 parameters of the function
-        "MOV R5, R1\n"          // R1 = function addr 
-        "MOVS R6, #0x10\n"      // It starts from R4
+        "MOV R4, R0\n"
+        "MOV R5, R1\n"
+        "MOVS R6, #0x10\n"
         "MOVS R7, #0\n"
-        "SUB SP, #0xB8\n"       // The maximum setting of the stack is 46 parameters
+        "SUB SP, #0xB8\n"
 
         "loc_1:\n"
         "CMP R7, #0xB8\n"
         "BEQ loc_2\n"
-        "LDR R1, [R0, R6]\n"    // Read parameters from reg in 0DD3 in cleo. It starts from R4
-        "STR.W R1, [SP, R7]\n"  // Write the extracted parameters to the stack
-        "ADDS R6, #4\n"         // Next parameter
-        "ADDS R7, #4\n"         // Stack +4 to save the next parameter
+        "LDR R1, [R0, R6]\n"
+        "STR.W R1, [SP, R7]\n"
+        "ADDS R6, #4\n"
+        "ADDS R7, #4\n"
         "B loc_1\n"
 
         "loc_2:\n"
-        "LDR R0, [R4]\n"        // 0DD3 context_set_reg 0
-        "LDR R1, [R4, #4]\n"    // 0DD3 context_set_reg 1
-        "LDR R2, [R4, #8]\n"    // 0DD3 context_set_reg 2
-        "LDR R3, [R4, #0xC]\n"  // 0DD3 context_set_reg 3
-        "BLX R5\n"              // 0DD2 call func
-        "STR R0, [R4]\n"        // 0DD4 return value 
+        "LDR R0, [R4]\n"
+        "LDR R1, [R4, #4]\n"
+        "LDR R2, [R4, #8]\n"
+        "LDR R3, [R4, #0xC]\n"
+        "BLX R5\n"
+        "STR R0, [R4]\n"
         "ADD SP, #0xB8\n"
         "POP {R4-R7, PC}\n"
     );
 }
+#endif
 
 DECL_HOOKb(CLEO_ExecuteCustomOpcode, void* handle, void** pcPointerPtr, uint16_t opcode)
 {
