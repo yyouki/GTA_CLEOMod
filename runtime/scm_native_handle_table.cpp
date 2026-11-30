@@ -6,7 +6,7 @@ namespace abi {
 bool ScmNativeHandleTable::IsValidKind(NativeHandleKind kind) {
     const uint8_t value = static_cast<uint8_t>(kind);
     return value >= static_cast<uint8_t>(NativeHandleKind::kFile) &&
-           value <= static_cast<uint8_t>(NativeHandleKind::kReserved);
+           value <= static_cast<uint8_t>(NativeHandleKind::kVariable);
 }
 
 int32_t ScmNativeHandleTable::Encode(NativeHandleKind kind,
