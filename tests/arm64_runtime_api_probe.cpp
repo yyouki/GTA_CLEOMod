@@ -18,6 +18,8 @@ static_assert(offsetof(cleo_arm64_runtime_api_v1, capability_flags) == 8,
 using ResolveScmAddressFn = decltype(cleo_arm64_host_api_v1::resolve_scm_address);
 using NativeCallFn = decltype(cleo_arm64_host_api_v1::call_native);
 using InitializeFn = decltype(cleo_arm64_runtime_api_v1::initialize);
+using LifecycleSubscribeFn =
+    decltype(cleo_arm64_runtime_api_v1::subscribe_script_lifecycle);
 
 static_assert(std::is_pointer<ResolveScmAddressFn>::value,
               "SCM address resolver must be a function pointer.");
@@ -25,6 +27,8 @@ static_assert(std::is_pointer<NativeCallFn>::value,
               "Typed native call must be a function pointer.");
 static_assert(std::is_pointer<InitializeFn>::value,
               "Runtime initialization must be a function pointer.");
+static_assert(std::is_pointer<LifecycleSubscribeFn>::value,
+              "Script lifecycle subscription must be a function pointer.");
 
 extern "C" cleo_arm64_runtime_get_api_v1_fn
 cleomod_arm64_runtime_api_symbol_probe() {
