@@ -160,7 +160,7 @@ The following pointer-valued opcode results now use the typed SCM handle registr
 
 The ARM32 helper path retains the previous pointer-as-32-bit-SCM representation. The host tests now exercise file, dynamic-library and function token separation, full-width pointer round-trips, stale-token rejection and generic token-kind resolution.
 
-**Integration is not complete:** the existing 0DD2 Thumb trampoline has not been replaced, and no AArch64 opcode dispatch path currently consumes these tokens in-game. Function tokens from a library are not yet tied to that library's lifetime; scripts must not call a function after freeing its library. Pointer-valued opcodes not listed here remain subject to the raw 32-bit SCM pointer limitation.
+**Integration is not complete:** the existing 0DD2 Thumb trampoline has not been replaced, and no AArch64 opcode dispatch path currently consumes these tokens in-game. Function tokens obtained from a dynamic library now record that library as their owner; `FREE_DYNAMIC_LIBRARY` invalidates the library's function tokens before `dlclose()`. Function tokens resolved from the main game library have no dynamic-library owner. Pointer-valued opcodes not listed here remain subject to the raw 32-bit SCM pointer limitation.
 
 ## Script-structure token migration
 
@@ -178,3 +178,9 @@ The script-reference opcodes now use the `kScript` handle kind rather than narro
 `RemoveScript` invalidates every token referring to the exact native script pointer before its script slot may be reused. Script reset invalidates all remaining `kScript` tokens. The registry tests exercise multiple tokens for one native script and verify they all become stale together.
 
 This covers the opaque-handle use of these opcodes only. It does not provide a 32-bit virtual address for scripts that inspect `GTAScript` fields, perform pointer arithmetic, or pass raw structure addresses to memory operations. The internal CLEO script-storage layout and offsets also remain tied to the legacy runtime and must be rebuilt for the AArch64 CLEO core.
+
+## Native handle ownership
+
+The native handle table now stores an optional owner pointer alongside each token. `GET_DYNAMIC_LIBRARY_PROCEDURE` associates each `kFunction` token with its `kDynamicLibrary` native pointer. `FREE_DYNAMIC_LIBRARY` consumes the library token, invalidates all `kFunction` tokens with that owner, and only then calls `dlclose()`.
+
+The unit test creates function handles owned by two different library objects plus an unowned main-library function. Removing one owner invalidates only its child function token; the other library's function and the unowned function remain resolvable. This is token-lifecycle validation only; it does not yet run an actual Android shared-library unload test.
