@@ -11,7 +11,7 @@ ScmNativeHandleTable& NativeHandles();
 }  // namespace abi
 }  // namespace cleo
 
-#include <cstdio>
+#include <stdio.h>
 #include <cstdint>
 
 namespace cleo {
@@ -19,7 +19,7 @@ namespace abi {
 
 // Resolve an opaque FILE* stored as a 32-bit SCM value. ARM32 retains its
 // historical pointer representation; AArch64 resolves a typed native token.
-inline FILE* ResolveScmFileHandle(int32_t scm_value) noexcept {
+inline FILE* ResolveScmFileHandle(int32_t scm_value) {
 #if defined(__aarch64__)
     uintptr_t native_value = 0;
     if (!NativeHandles().Resolve(
