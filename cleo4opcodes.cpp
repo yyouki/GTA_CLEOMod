@@ -1387,7 +1387,10 @@ CLEO_Fn(FIND_NEXT_FILE)
 
 CLEO_Fn(FIND_CLOSE)
 {
-    CLEO_DirScan *scan = (CLEO_DirScan*)cleo->ReadParam(handle)->i;
+    CLEO_DirScan *scan = reinterpret_cast<CLEO_DirScan*>(
+        cleomod::abi::TakeScmNativeHandle(
+            cleomod::abi::NativeHandleKind::kDirectoryScan,
+            cleo->ReadParam(handle)->i));
     if (scan) {
         if (scan->dir) closedir(scan->dir);
         delete scan;
