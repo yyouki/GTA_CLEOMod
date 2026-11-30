@@ -86,3 +86,16 @@ This job checks compiler/toolchain readiness only. It does not build `libCLEOMod
 ## Verified ARM32 baseline run
 
 GitHub Actions run [#1](https://github.com/yyouki/GTA_CLEOMod/actions/runs/46445353476) on `arm64-porting` completed successfully on 2026-11-30. All nine ARM32 baseline steps passed and the `cleomod-arm32-baseline` artifact was uploaded. This is a verified ARM32 baseline, not an ARM64 release.
+
+## Runtime source architecture audit
+
+The candidate CLEO-ANDROID 2.0.1 source tree was inspected beyond its Android.mk:
+
+- `src/common.h` defines the source's generic pointer alias, but the implementation still treats several address values as 32-bit.
+- `src/memutils.cpp` narrows code addresses to `uint32_t` for page alignment and relative branch calculations, and writes ARM/Thumb-specific instruction sequences.
+- `src/armhook.cpp` provides only Thumb and ARM hooks, with fixed trampoline sizes and ARM-state assumptions.
+- `src/core_asm.s` and `src/core_asm.h` implement a 32-bit ARM register-context call using R0-R7 and Thumb instructions.
+- `src/libres.cpp` parses only ELF32 headers/symbols and reads mapped address ranges with 32-bit `%x` fields.
+- `src/core.cpp` applies legacy per-game offsets and routes calls through the ARM/Thumb hook backend.
+
+This gives a concrete porting boundary: an AArch64 runtime needs a native ELF64 resolver, AArch64-safe memory patching/trampolines and call-context handling, plus independently validated offsets for the actual 64-bit game build. Merely changing the pointer alias or NDK ABI setting would leave the loader, symbol resolver and hook engine incorrect.
