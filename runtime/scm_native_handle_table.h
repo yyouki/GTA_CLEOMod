@@ -18,7 +18,7 @@ enum class NativeHandleKind : uint8_t {
     kAllocation = 4,
     kFunction = 5,
     kVariable = 6,
-    kReserved = 7
+    kDirectoryScan = 7
 };
 
 // Maps a positive 31-bit SCM token to a process-width native value.
@@ -52,6 +52,10 @@ public:
     // Invalidates every live token of one kind without destroying its resource.
     // The caller remains responsible for closing/freeing the native resources.
     size_t InvalidateKind(NativeHandleKind kind);
+
+    // Removes and returns all native resources of one kind. The caller owns
+    // the returned resources and must close/free them after this call.
+    std::vector<uintptr_t> TakeKind(NativeHandleKind kind);
 
     size_t ActiveCount() const;
 
