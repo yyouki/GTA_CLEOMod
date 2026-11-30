@@ -1,4 +1,5 @@
 #include "../runtime/scm_virtual_address_space.h"
+#include "../runtime/scm_native_handle_registry.h"
 
 #include <cassert>
 #include <cstdint>
@@ -65,5 +66,27 @@ int main() {
     assert(address_space.Unmap(second_base));
     assert(address_space.Unmap(third_base));
     assert(address_space.ActiveRegionCount() == 0);
+
+    // Exercise the shared registry helpers with the AArch64 code path enabled.
+    uint8_t shared_region[48] = {};
+    uint32_t shared_base = 0;
+    assert(cleomod::abi::MapScmVirtualAddress(
+        reinterpret_cast<uintptr_t>(shared_region),
+        sizeof(shared_region), shared_base));
+    assert(cleomod::abi::ResolveScmVirtualAddress(
+        shared_base + 12U, native, &remaining));
+    assert(native == reinterpret_cast<uintptr_t>(shared_region + 12));
+    assert(remaining == sizeof(shared_region) - 12U);
+    assert(cleomod::abi::ResolveScmVirtualAddressRange(
+        shared_base + 8U, 24U, native));
+    assert(native == reinterpret_cast<uintptr_t>(shared_region + 8));
+
+    uintptr_t unmapped_shared = 0;
+    size_t unmapped_shared_size = 0;
+    assert(cleomod::abi::UnmapScmVirtualAddress(
+        shared_base, unmapped_shared, &unmapped_shared_size));
+    assert(unmapped_shared == reinterpret_cast<uintptr_t>(shared_region));
+    assert(unmapped_shared_size == sizeof(shared_region));
+    assert(!cleomod::abi::ResolveScmVirtualAddress(shared_base, native));
     return 0;
 }
