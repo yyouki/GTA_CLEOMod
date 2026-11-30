@@ -49,6 +49,10 @@ public:
                NativeHandleKind expected_kind,
                uintptr_t* native_value = nullptr);
 
+    // Invalidates every live token of one kind without destroying its resource.
+    // The caller remains responsible for closing/freeing the native resources.
+    size_t InvalidateKind(NativeHandleKind kind);
+
     size_t ActiveCount() const;
 
 private:
