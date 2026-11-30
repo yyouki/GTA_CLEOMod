@@ -12,6 +12,7 @@
 
 // CLEO
 #include "cleo.h"
+#include "runtime/scm_native_handle_registry.h"
 
 // Class Declarations
 class GTAScript;
@@ -105,6 +106,38 @@ struct CLEO_DirScan
     DIR *dir;
     char path[256];
 };
+
+// File pointers are opaque SCM resources on AArch64. Keep the real FILE*
+// value in the process-width registry and expose only a typed 32-bit token.
+inline FILE* ResolveScriptFileHandle(int32_t scmValue)
+{
+#if defined(__aarch64__)
+    uintptr_t nativeValue = 0;
+    if (!cleo::abi::NativeHandles().Resolve(
+            scmValue, cleo::abi::NativeHandleKind::kFile, nativeValue)) {
+        return NULL;
+    }
+    return reinterpret_cast<FILE*>(nativeValue);
+#else
+    return reinterpret_cast<FILE*>(
+        static_cast<uintptr_t>(static_cast<uint32_t>(scmValue)));
+#endif
+}
+
+inline FILE* TakeScriptFileHandle(int32_t scmValue)
+{
+#if defined(__aarch64__)
+    uintptr_t nativeValue = 0;
+    if (!cleo::abi::NativeHandles().Erase(
+            scmValue, cleo::abi::NativeHandleKind::kFile, &nativeValue)) {
+        return NULL;
+    }
+    return reinterpret_cast<FILE*>(nativeValue);
+#else
+    return reinterpret_cast<FILE*>(
+        static_cast<uintptr_t>(static_cast<uint32_t>(scmValue)));
+#endif
+}
 
 // ----------------------------------- OPCODES!
 
@@ -246,19 +279,32 @@ CLEO_Fn(OPEN_FILE)
     }
     std::string str = ResolvePath(handle, filename);
     FILE* file = DoFile(str.c_str(), mode);
-    cleo->GetPointerToScriptVar(handle)->i = (int)file;
+#if defined(__aarch64__)
+    int32_t fileHandle = 0;
+    if (file && !cleo::abi::NativeHandles().Insert(
+            cleo::abi::NativeHandleKind::kFile,
+            reinterpret_cast<uintptr_t>(file),
+            fileHandle)) {
+        FreeFile(file);
+        file = NULL;
+    }
+    cleo->GetPointerToScriptVar(handle)->i = fileHandle;
+#else
+    cleo->GetPointerToScriptVar(handle)->i = static_cast<int32_t>(
+        reinterpret_cast<uintptr_t>(file));
+#endif
     UpdateCompareFlag(handle, file != NULL);
 }
 
 CLEO_Fn(CLOSE_FILE)
 {
-    FILE* file = (FILE*)cleo->ReadParam(handle)->i;
+    FILE* file = TakeScriptFileHandle(cleo->ReadParam(handle)->i);
     FreeFile(file);
 }
 
 CLEO_Fn(GET_FILE_SIZE)
 {
-    FILE* file = (FILE*)cleo->ReadParam(handle)->i;
+    FILE* file = ResolveScriptFileHandle(cleo->ReadParam(handle)->i);
     int filesize = 0;
     if(file)
     {
@@ -272,7 +318,7 @@ CLEO_Fn(GET_FILE_SIZE)
 
 CLEO_Fn(READ_FROM_FILE)
 {
-    FILE* file = (FILE*)cleo->ReadParam(handle)->i;
+    FILE* file = ResolveScriptFileHandle(cleo->ReadParam(handle)->i);
     int size = cleo->ReadParam(handle)->i;
     void* dst = (void*)(&cleo->GetPointerToScriptVar(handle)->i);
     
@@ -288,24 +334,24 @@ CLEO_Fn(READ_FROM_FILE)
 
 CLEO_Fn(WRITE_TO_FILE)
 {
-    FILE* file = (FILE*)cleo->ReadParam(handle)->i;
+    FILE* file = ResolveScriptFileHandle(cleo->ReadParam(handle)->i);
     int size = cleo->ReadParam(handle)->i;
     if(IsParamNum(handle))
     {
         int num = cleo->ReadParam(handle)->i;
         void* buf = (void*)(&num);
-        fwrite(buf, size, 1, file);
+        if (file) fwrite(buf, size, 1, file);
         return;
     }
     else if(IsParamVar(handle))
     {
         void* buf = (void*)(&cleo->GetPointerToScriptVar(handle)->i);
-        fwrite(buf, size, 1, file);
+        if (file) fwrite(buf, size, 1, file);
         return;
     }
     char buf[256];
     CLEO_ReadStringEx(handle, buf, sizeof(buf));
-    fwrite(buf, size, 1, file);
+    if (file) fwrite(buf, size, 1, file);
 }
 
 CLEO_Fn(GET_THIS_SCRIPT_STRUCT)
