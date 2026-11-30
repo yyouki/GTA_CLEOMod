@@ -30,28 +30,41 @@ jobs:
             https://raw.githubusercontent.com/AndroidModLoader/SAUtils/main/isautils.h \
             -o ./isautils.h
 
+      - name: Run SCM native handle table unit tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          c++ -std=c++17 -Wall -Wextra -Werror -pthread \\
+            runtime/scm_native_handle_table.cpp \\
+            tests/scm_native_handle_table_test.cpp \\
+            -o /tmp/scm-native-handle-table-test
+          /tmp/scm-native-handle-table-test
+
       - name: Install Android NDK r24
         uses: nttld/setup-ndk@v1.2.0
         with:
           ndk-version: r24
           local-cache: true
 
-      - name: Compile AArch64 pointer ABI preflight
+      - name: Compile SCM handle registry for AArch64
         shell: bash
         run: |
           set -euo pipefail
           clang="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++"
           "$clang" --target=aarch64-linux-android21 -std=c++17 -Wall -Wextra -Werror -fPIC -c tests/arm64_abi_probe.cpp -o /tmp/cleomod-arm64-abi-probe.o
+          "$clang" --target=aarch64-linux-android21 -std=c++17 -Wall -Wextra -Werror -fPIC -c runtime/scm_native_handle_table.cpp -o /tmp/cleomod-scm-handle-table-arm64.o
 
-      - name: Verify AArch64 preflight object architecture
+      - name: Verify AArch64 object architecture
         shell: bash
         run: |
           set -euo pipefail
-          header="$(readelf -h /tmp/cleomod-arm64-abi-probe.o)"
-          grep -Eq 'Class:[[:space:]]+ELF64' <<< "$header"
-          grep -Eq 'Machine:[[:space:]]+AArch64' <<< "$header"
-          echo "Verified standalone ELF64/AArch64 compiler output."
-          echo "This does not mean CLEOMod or its embedded CLEO runtime is ARM64-ready."
+          for file in /tmp/cleomod-arm64-abi-probe.o /tmp/cleomod-scm-handle-table-arm64.o; do
+            header="$(readelf -h "$file")"
+            grep -Eq 'Class:[[:space:]]+ELF64' <<< "$header"
+            grep -Eq 'Machine:[[:space:]]+AArch64' <<< "$header"
+            echo "Verified ELF64/AArch64 object: $file"
+          done
+          echo "These objects test ABI primitives only; CLEOMod runtime is not ARM64-ready."
 
       - name: Build existing ARM32 runtime
         run: |
