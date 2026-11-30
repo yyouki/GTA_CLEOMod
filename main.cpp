@@ -273,8 +273,8 @@ DECL_HOOKv(CLEO_StartScripts)
     }
     CLEO_StartScripts();
 }
-int g_pLastCustomScriptHandle = 0;
-DECL_HOOKb(CLEO_OnOpcodeCall, int self, uint16_t opcode)
+uintptr_t g_pLastCustomScriptHandle = 0;
+DECL_HOOKb(CLEO_OnOpcodeCall, uintptr_t self, uint16_t opcode)
 {
     g_pLastCustomScriptHandle = self;
     bool ret = CLEO_OnOpcodeCall(self, opcode);
