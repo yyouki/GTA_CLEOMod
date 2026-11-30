@@ -200,23 +200,8 @@ void RemoveScript(void* handle)
 void NoneFunctionLogic(uintptr_t) { return; }
 
 #if defined(__aarch64__)
-#include "runtime/arm64/call_context_aarch64.h"
-
-// AArch64 compatibility bridge for legacy 32-bit SCM integer call contexts.
-// Floating-point signatures and native pointer return conversion are not
-// supported by this bridge and must remain disabled until ABI metadata exists.
 extern "C" void Opcode0DD2_inject(uint32_t* context_words,
-                                  int32_t function_token)
-{
-    if (!context_words || function_token <= 0) {
-        return;
-    }
-
-    const uintptr_t result =
-        cleomod::arm64::CallLegacyIntegerFunctionTokenA64(
-            context_words, function_token);
-    context_words[0] = static_cast<uint32_t>(result);
-}
+                                  int32_t function_token);
 #else
 extern "C" __attribute__((target("thumb-mode"))) __attribute__((naked)) void Opcode0DD2_inject()
 {
