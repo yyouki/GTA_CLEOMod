@@ -13,7 +13,10 @@ ifeq ($(TARGET_ARCH_ABI),armeabi-v7a)
     LOCAL_CFLAGS += -mfloat-abi=softfp
     LOCAL_CXXFLAGS += -mfloat-abi=softfp
 else ifeq ($(TARGET_ARCH_ABI),arm64-v8a)
-    $(error ARM64 is not ready: libcleo.cpp embeds an ELF32/ARM runtime and main.cpp contains ARM32-only hooks)
+    # The AArch64 call adapter is staged here, but the old embedded CLEO core
+    # and its runtime offsets are still ELF32/ARM-specific. Keep the ABI blocked.
+    LOCAL_SRC_FILES += runtime/arm64/opcode0dd2_adapter.cpp runtime/arm64/call_context_aarch64.cpp runtime/arm64/call_context_aarch64.S
+    $(error ARM64 is not ready: libcleo.cpp embeds an ELF32/ARM runtime and the CLEO core layout/hook offsets have not been ported)
 else
     $(error Unsupported Android ABI: $(TARGET_ARCH_ABI))
 endif
