@@ -7,6 +7,10 @@ on:
     branches: [ "RUSJJ_CLEO_MOD" ]
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-arm32-baseline:
     runs-on: ubuntu-latest
