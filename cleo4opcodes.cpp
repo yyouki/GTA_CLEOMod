@@ -247,20 +247,12 @@ CLEO_Fn(OPEN_FILE)
     }
     std::string str = ResolvePath(handle, filename);
     FILE* file = DoFile(str.c_str(), mode);
-#if defined(__aarch64__)
     int32_t fileHandle = 0;
-    if (file && !cleomod::abi::NativeHandles().Insert(
-            cleomod::abi::NativeHandleKind::kFile,
-            reinterpret_cast<uintptr_t>(file),
-            fileHandle)) {
+    if (file && !cleomod::abi::StoreScmFileHandle(file, fileHandle)) {
         FreeFile(file);
         file = NULL;
     }
     cleo->GetPointerToScriptVar(handle)->i = fileHandle;
-#else
-    cleo->GetPointerToScriptVar(handle)->i = static_cast<int32_t>(
-        reinterpret_cast<uintptr_t>(file));
-#endif
     UpdateCompareFlag(handle, file != NULL);
 }
 
