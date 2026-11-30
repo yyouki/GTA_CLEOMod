@@ -106,9 +106,11 @@ A first reusable ABI component now exists in `runtime/scm_native_handle_table.h/
 
 The initial unit test uses native values wider than 32 bits and checks resolution, type separation, erase, stale-token rejection, slot reuse, and invalid inputs.
 
-**Integration status: not wired into CLEOMod opcodes yet.** This registry is suitable for opaque resources such as `FILE*` and `dlopen()` handles. It does not solve raw-address semantics such as function pointers, script-variable pointers, allocation pointers or address arithmetic in existing CLEO scripts. Those need a separate compatibility design before any ARM64 opcode can use the registry.
+**Integration status: the first resource family is wired in, with limitations.** The registry is now used by the file opcodes in both `cleo4opcodes.cpp` and `cleo5opcodes.cpp`. On AArch64, `OPEN_FILE` stores a typed 32-bit token for the native `FILE*`; close, seek, read, write, string, scan, file-position and block-file opcodes resolve the token before using the native file. ARM32 keeps the historical pointer-in-SCM representation.
 
-CI now runs the host unit test and separately compiles both the ABI probe and registry implementation as AArch64 objects. These tests validate the registry implementation and its target ABI; they are not a full CLEOMod ARM64 build.
+Before `CLEO_StartScripts` closes the open files, it invalidates all file tokens. A stale SCM value therefore cannot resolve to a closed `FILE*`. The host-side file-handle test exercises store, resolve, take, stale-token rejection and token generation using native pointers wider than 32 bits. The AArch64 toolchain probe also compiles the shared file-handle helpers and registry source as ELF64/AArch64 objects.
+
+This does **not** make all file-related pointer usage safe on AArch64: `READ_BLOCK_FROM_FILE` and `WRITE_BLOCK_TO_FILE` still accept a raw buffer address in a 32-bit SCM value, and that address model needs its own compatibility plan. Scripts that inspect or do arithmetic on a raw `FILE*` value will also need a migration path. The full CLEOMod ARM64 build remains blocked by the embedded ELF32 runtime, Thumb trampoline, game-specific offsets and other raw pointer-valued opcodes.
 
 ## Additional AArch64 hook backend research
 
