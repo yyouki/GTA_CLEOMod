@@ -1,0 +1,38 @@
+#include "../runtime/scm_native_handle_registry.h"
+
+#include <cassert>
+#include <cstdint>
+#include <cstdio>
+
+int main() {
+    FILE* first_file = std::tmpfile();
+    assert(first_file != nullptr);
+
+    int32_t first_token = 0;
+    assert(cleomod::abi::StoreScmFileHandle(first_file, first_token));
+    assert(first_token > 0);
+    assert(cleomod::abi::ResolveScmFileHandle(first_token) == first_file);
+
+    // Take consumes the token, but leaves native FILE ownership with the caller.
+    FILE* taken_file = cleomod::abi::TakeScmFileHandle(first_token);
+    assert(taken_file == first_file);
+    assert(cleomod::abi::ResolveScmFileHandle(first_token) == nullptr);
+    assert(std::fclose(taken_file) == 0);
+
+    FILE* second_file = std::tmpfile();
+    assert(second_file != nullptr);
+    int32_t second_token = 0;
+    assert(cleomod::abi::StoreScmFileHandle(second_file, second_token));
+    assert(second_token != first_token);  // Slot generation rejects stale tokens.
+    assert(cleomod::abi::ResolveScmFileHandle(first_token) == nullptr);
+    assert(cleomod::abi::ResolveScmFileHandle(second_token) == second_file);
+
+    assert(cleomod::abi::TakeScmFileHandle(second_token) == second_file);
+    assert(cleomod::abi::ResolveScmFileHandle(second_token) == nullptr);
+    assert(std::fclose(second_file) == 0);
+
+    int32_t null_token = 123;
+    assert(!cleomod::abi::StoreScmFileHandle(nullptr, null_token));
+    assert(null_token == 0);
+    return 0;
+}
