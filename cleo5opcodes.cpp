@@ -169,11 +169,21 @@ CLEO_Fn(GET_SCRIPT_STRUCT_JUST_CREATED)
     {
         head = head->prev;
     }
-    cleo->GetPointerToScriptVar(handle)->i = (int)head;
+    int32_t scriptToken = 0;
+    cleomod::abi::StoreScmNativeHandle(
+        cleomod::abi::NativeHandleKind::kScript, head, scriptToken);
+    cleo->GetPointerToScriptVar(handle)->i = scriptToken;
 }
 CLEO_Fn(IS_SCRIPT_RUNNING)
 {
-    GTAScript* scriptStruct = (GTAScript*)cleo->ReadParam(handle)->i;
+    GTAScript* scriptStruct = static_cast<GTAScript*>(
+        cleomod::abi::ResolveScmNativeHandle(
+            cleomod::abi::NativeHandleKind::kScript,
+            cleo->ReadParam(handle)->i));
+    if (!scriptStruct) {
+        UpdateCompareFlag(handle, false);
+        return;
+    }
     for (GTAScript* script = *pActiveScripts; script != NULL; script = script->next)
     {
         if(scriptStruct == script)
@@ -189,7 +199,13 @@ CLEO_Fn(GET_SCRIPT_STRUCT_FROM_FILENAME)
     char buf[MAX_STR_LEN];
     CLEO_ReadStringEx(handle, buf, sizeof(buf));
     void* script = CLEO_GetScriptFromFilename(buf);
-    cleo->GetPointerToScriptVar(handle)->i = (int)script;
+    int32_t scriptToken = 0;
+    if (script && !cleomod::abi::StoreScmNativeHandle(
+            cleomod::abi::NativeHandleKind::kScript,
+            script, scriptToken)) {
+        script = nullptr;
+    }
+    cleo->GetPointerToScriptVar(handle)->i = scriptToken;
     UpdateCompareFlag(handle, script != NULL);
 }
 CLEO_Fn(IS_MEMORY_EQUAL)
@@ -201,7 +217,12 @@ CLEO_Fn(IS_MEMORY_EQUAL)
 }
 CLEO_Fn(TERMINATE_SCRIPT)
 {
-    void* handleParam = (void*)cleo->ReadParam(handle)->u;
+    void* handleParam = cleomod::abi::ResolveScmNativeHandle(
+        cleomod::abi::NativeHandleKind::kScript,
+        static_cast<int32_t>(cleo->ReadParam(handle)->u));
+    if (!handleParam) {
+        return;
+    }
     RemoveScript(handleParam);
     if(handleParam == handle) g_pForceInterrupt = handle;
 }
