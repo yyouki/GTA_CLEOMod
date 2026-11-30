@@ -204,3 +204,15 @@ These memory opcodes validate that the complete requested range is inside a mapp
 ## Script-owned variable pointer aliases
 
 `GET_VAR_POINTER` now maps the returned `cleo->GetPointerToScriptVar(handle)` slot as a four-byte virtual region owned by that script. Its SCM value supports bounded access to that exact slot. `RemoveScript` unmaps aliases owned by the terminated script, and `CLEO_StartScripts` clears all virtual aliases before the old allocation set and script storage are reset. The virtual address allocator remains monotonic after clear, so stale values are not reissued.
+
+## CLEO script-buffer labels and string-pointer helpers
+
+During `CLEO_StartScripts`, the known 16 MiB `g_ScriptBytesBuffer` region is registered in the SCM virtual address space after old mappings are cleared. Both `GET_LABEL_POINTER` and `GET_LABEL_ADDR` now reverse-translate their native result into an SCM alias only when it falls inside an active mapped region. This supports labels into the CLEO-owned script buffer. Game-main-script label addresses are not mapped yet and currently produce zero on AArch64 rather than exposing a truncated native pointer.
+
+The numeric-pointer paths in `CLEO_ReadStringEx`, `CLEO_WriteStringEx`, and `CLEO_GetStringPtr` now resolve SCM virtual addresses before accessing string memory. ARM32 retains its original direct-address behavior through the compatibility helper. This prevents an AArch64 script string pointer from being sign-extended or dereferenced as a native address.
+
+## Conditional AArch64 0DD2 bridge
+
+`main.cpp` now defines an AArch64 C++ implementation of `Opcode0DD2_inject` that consumes a 32-bit `kFunction` token, resolves it, and calls the integer-only AArch64 context bridge. The ARM32 build keeps its original Thumb assembly trampoline.
+
+The AArch64 implementation is **not active in the plugin build**: `Android.mk` still rejects `arm64-v8a`, and the current redirect site uses a hardcoded offset into the old embedded ELF32 runtime. The bridge is limited to integer-word argument signatures and 32-bit-compatible integer return values. Floating-point argument registers, pointer return conversion, game-image label mapping, and an AArch64 CLEO core/dispatch path remain incomplete.
