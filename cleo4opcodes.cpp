@@ -720,8 +720,12 @@ CLEO_Fn(CLEO_SET_CAR_ENGINE_ON)
 // cleo201_refactor.cpp, GET_LABEL_ADDR
 CLEO_Fn(GET_LABEL_POINTER)
 {
-    int labelOffset = cleo->ReadParam(handle)->i;
-    cleo->GetPointerToScriptVar(handle)->u = GetLabelAddr(handle, labelOffset);
+    const int labelOffset = cleo->ReadParam(handle)->i;
+    const uintptr_t nativeLabelAddress = GetLabelAddr(handle, labelOffset);
+    uint32_t scmLabelAddress = 0;
+    cleomod::abi::EncodeNativePointerAsScmAddress(
+        nativeLabelAddress, scmLabelAddress);
+    cleo->GetPointerToScriptVar(handle)->u = scmLabelAddress;
 }
 
 CLEO_Fn(GET_VAR_POINTER)
