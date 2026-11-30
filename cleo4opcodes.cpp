@@ -1458,6 +1458,7 @@ CLEO_Fn(GET_RANDOM_OBJECT_IN_SPHERE_NO_SAVE_RECURSIVE)
     cleo->GetPointerToScriptVar(handle)->i = -1;
     UpdateCompareFlag(handle, false);
     lastFound = 0;
+#endif
 }
 
 CLEO_Fn(GET_PED_REF)
@@ -1503,7 +1504,6 @@ CLEO_Fn(CREATE_DIRECTORY)
 
     int result = mkdir(str.c_str(), 0777);
     UpdateCompareFlag(handle, result == 0);
-#endif
 }
 
 CLEO_Fn(FIND_FIRST_FILE)
