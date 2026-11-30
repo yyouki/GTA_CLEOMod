@@ -252,7 +252,7 @@ The host virtual-address unit test now exercises the shared map-or-encode helper
 The internal function-pointer declarations for the game pool APIs now reflect their native ABI:
 
 - `GetPedFromRef`, `GetVehicleFromRef`, and `GetObjectFromRef` return `uintptr_t`.
-- `GetPedRef`, `GetVehicleRef`, and `GetObjectRef` accept `uintptr_t) native object addresses and continue to return 32-bit pool references.
+- `GetPedRef`, `GetVehicleRef`, and `GetObjectRef` accept `uintptr_t` native object addresses and continue to return 32-bit pool references.
 - Internal locals receiving `GetPedFromRef` / `GetVehicleFromRef` results use `uintptr_t`, including the CLEO201 vehicle lookup helper.
 
 This does not make arbitrary game object addresses script-safe. The following legacy opcode paths now fail closed on AArch64 rather than returning or dereferencing a truncated pointer or an unverified 32-bit game layout:
