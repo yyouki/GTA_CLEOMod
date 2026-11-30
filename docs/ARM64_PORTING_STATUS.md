@@ -246,3 +246,20 @@ The SCM export/import opcodes now avoid writing raw native pointers into 32-bit 
 The CLEO4 `CLEO_CALL` implementation now maps pointer-bearing arguments before copying them into the callee's 32-bit local-variable slots. References to caller-local variables are redirected to the `ScmFunction::savedTls` snapshot; direct global/mission variable references are mapped as bounded 4-byte ranges. Temporary string parameters are copied into `ScmFunction::stringParams` and mapped as read/write byte ranges. Each mapping is owned by the active `ScmFunction` and is released by its destructor when the call returns or `ScmFunction::CleanAll` runs. An unmappable pointer argument aborts the call after restoring the caller state. The argument copy is also bounded by the number of local slots available, avoiding the previous copy of `nParams` words when `nParams` exceeded that local capacity.
 
 The host virtual-address unit test now exercises the shared map-or-encode helper and verifies that call-scoped aliases stop resolving after owner cleanup. These changes are source-level ABI preparation; they still depend on a new AArch64 CLEO core exposing the expected script VM interface.
+
+## Native game-pool pointer width and fail-closed opcodes
+
+The internal function-pointer declarations for the game pool APIs now reflect their native ABI:
+
+- `GetPedFromRef`, `GetVehicleFromRef`, and `GetObjectFromRef` return `uintptr_t`.
+- `GetPedRef`, `GetVehicleRef`, and `GetObjectRef` accept `uintptr_t) native object addresses and continue to return 32-bit pool references.
+- Internal locals receiving `GetPedFromRef` / `GetVehicleFromRef` results use `uintptr_t`, including the CLEO201 vehicle lookup helper.
+
+This does not make arbitrary game object addresses script-safe. The following legacy opcode paths now fail closed on AArch64 rather than returning or dereferencing a truncated pointer:
+
+- `GET_PED_POINTER`, `GET_VEHICLE_POINTER`, `GET_OBJECT_POINTER` write zero.
+- `STORE_CLOSEST_ENTITIES` returns the existing not-found values without reading the ARM32 pool table.
+- `GET_CHAR_PLAYER_IS_TARGETING` returns zero and a false compare flag rather than reading old player/target pointer offsets.
+- `HAS_VEHICLE_RADIO` and `HAS_VEHICLE_STRUCT_RADIO` return a false compare flag until the vehicle object layout and pointer range are mapped.
+
+ARM32 keeps its original code path. The game-pool pointer function signatures are now pointer-width-correct for future AArch64 integration, but direct pointer-valued script opcodes and memory offsets for CPed/CVehicle/CObject remain blocked until their exact structure sizes, pool-table strides, and field offsets are validated for the target game build.
