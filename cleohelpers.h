@@ -233,6 +233,32 @@ inline uint32_t AllocScmMem(size_t size)
     }
     return scmAddress;
 }
+
+inline void* ResolveScmMemoryPointer(int32_t scmAddress)
+{
+    uintptr_t nativeAddress = 0;
+    if (!cleomod::abi::ResolveScmVirtualAddress(
+            static_cast<uint32_t>(scmAddress), nativeAddress)) {
+        return nullptr;
+    }
+    return reinterpret_cast<void*>(nativeAddress);
+}
+
+inline bool IsScmMemoryAllocated(int32_t scmAddress)
+{
+    void* nativeMemory = ResolveScmMemoryPointer(scmAddress);
+    return nativeMemory != nullptr &&
+           gAllocationsMap.find(nativeMemory) != gAllocationsMap.end();
+}
+
+inline void FreeScmMemory(int32_t scmAddress)
+{
+    uintptr_t nativeAddress = 0;
+    if (cleomod::abi::UnmapScmVirtualAddress(
+            static_cast<uint32_t>(scmAddress), nativeAddress)) {
+        FreeMem(reinterpret_cast<void*>(nativeAddress));
+    }
+}
 inline FILE* DoFile(const char* filename, const char* mode)
 {
     char path[256];
@@ -501,10 +527,10 @@ inline bool IsParamString(void* handle, bool checkIfPointer = false)
     else if(checkIfPointer)
     {
         uint8_t* backupPC = GetPC(handle);
-        void* probMem = (void*)cleo->ReadParam(handle)->i;
+        const int32_t scmValue = cleo->ReadParam(handle)->i;
         GetPC(handle) = backupPC;
 
-        if(IsAlloced(probMem)) return true;
+        if(IsScmMemoryAllocated(scmValue)) return true;
     }
     return false;
 }
