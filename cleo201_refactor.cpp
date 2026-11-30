@@ -695,43 +695,57 @@ CLEO_Fn(GET_FREE_RAM_MEGABYTES)
 }
 CLEO_Fn(IMPORT_SCM_ADDR)
 {
-    uintptr_t ret = 0;
+    uint32_t scmValue = 0;
     char strImportName[256];
     CLEO_ReadStringEx(handle, strImportName, sizeof(strImportName));
 
     auto it = g_listExports.find(strImportName);
-    if(it != g_listExports.end()) ret = it->second;
+    if(it != g_listExports.end()) {
+        scmValue = static_cast<uint32_t>(it->second);
+    }
 
-    cleo->GetPointerToScriptVar(handle)->i = ret;
-    UpdateCompareFlag(handle, ret != 0);
+    cleo->GetPointerToScriptVar(handle)->u = scmValue;
+    UpdateCompareFlag(handle, scmValue != 0);
 }
 CLEO_Fn(EXPORT_SCM_LABEL)
 {
-    int labelOffset = cleo->ReadParam(handle)->i;
-    uint32_t label = GetLabelAddr(handle, labelOffset);
+    const int labelOffset = cleo->ReadParam(handle)->i;
+    const uintptr_t nativeLabel = GetLabelAddr(handle, labelOffset);
+    uint32_t scmLabel = 0;
+    cleomod::abi::EncodeNativePointerAsScmAddress(
+        nativeLabel, scmLabel);
 
     char strExportName[256];
     CLEO_ReadStringEx(handle, strExportName, sizeof(strExportName));
 
-    g_listExports.insert(std::pair<std::string, uintptr_t>(strExportName, label));
+    g_listExports.insert(
+        std::pair<std::string, uintptr_t>(strExportName, scmLabel));
 }
 CLEO_Fn(EXPORT_SCM_VALUE)
 {
-    uintptr_t value = (uintptr_t)cleo->ReadParam(handle)->i;
+    const uint32_t value = cleo->ReadParam(handle)->u;
 
     char strExportName[256];
     CLEO_ReadStringEx(handle, strExportName, sizeof(strExportName));
 
-    g_listExports.insert(std::pair<std::string, uintptr_t>(strExportName, value));
+    g_listExports.insert(
+        std::pair<std::string, uintptr_t>(strExportName, value));
 }
 CLEO_Fn(EXPORT_SCM_VAR)
 {
-    uintptr_t variableOffset = (uintptr_t)cleo->GetPointerToScriptVar(handle);
+    auto* variable = cleo->GetPointerToScriptVar(handle);
+    uint32_t scmAddress = 0;
+    cleomod::abi::MapScmVirtualAddress(
+        reinterpret_cast<uintptr_t>(variable),
+        sizeof(*variable),
+        scmAddress,
+        reinterpret_cast<uintptr_t>(handle));
 
     char strExportName[256];
     CLEO_ReadStringEx(handle, strExportName, sizeof(strExportName));
 
-    g_listExports.insert(std::pair<std::string, uintptr_t>(strExportName, variableOffset));
+    g_listExports.insert(
+        std::pair<std::string, uintptr_t>(strExportName, scmAddress));
 }
 CLEO_Fn(GET_LAST_MISSION_PASSED_TIME)
 {
