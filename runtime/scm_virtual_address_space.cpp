@@ -48,6 +48,36 @@ bool ScmVirtualAddressSpace::Map(uintptr_t native_base,
     return true;
 }
 
+bool ScmVirtualAddressSpace::Encode(uintptr_t native_address,
+                                     uint32_t& scm_address,
+                                     size_t* bytes_remaining) const {
+    scm_address = 0;
+    if (native_address == 0) {
+        return false;
+    }
+
+    std::lock_guard<std::mutex> lock(mutex_);
+    for (const auto& entry : regions_) {
+        const Region& region = entry.second;
+        if (native_address < region.native_base) {
+            continue;
+        }
+
+        const uintptr_t offset = native_address - region.native_base;
+        if (offset >= region.size) {
+            continue;
+        }
+
+        scm_address = entry.first + static_cast<uint32_t>(offset);
+        if (bytes_remaining != nullptr) {
+            *bytes_remaining = region.size - static_cast<size_t>(offset);
+        }
+        return true;
+    }
+
+    return false;
+}
+
 bool ScmVirtualAddressSpace::Resolve(uint32_t scm_address,
                                      uintptr_t& native_address,
                                      size_t* bytes_remaining) const {
