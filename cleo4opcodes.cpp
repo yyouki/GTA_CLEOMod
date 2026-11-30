@@ -333,7 +333,10 @@ CLEO_Fn(WRITE_TO_FILE)
 
 CLEO_Fn(GET_THIS_SCRIPT_STRUCT)
 {
-    cleo->GetPointerToScriptVar(handle)->i = (int)handle;
+    int32_t scriptToken = 0;
+    cleomod::abi::StoreScmNativeHandle(
+        cleomod::abi::NativeHandleKind::kScript, handle, scriptToken);
+    cleo->GetPointerToScriptVar(handle)->i = scriptToken;
 }
 
 CLEO_Fn(GOSUB_IF_FALSE)
@@ -416,8 +419,11 @@ CLEO_Fn(GET_SCRIPT_STRUCT_NAMED)
     {
         if (strcasecmp(threadName, script->name) == 0)
         {
-            cleo->GetPointerToScriptVar(handle)->i = (int)script;
-            UpdateCompareFlag(handle, true);
+            int32_t scriptToken = 0;
+            const bool stored = cleomod::abi::StoreScmNativeHandle(
+                cleomod::abi::NativeHandleKind::kScript, script, scriptToken);
+            cleo->GetPointerToScriptVar(handle)->i = scriptToken;
+            UpdateCompareFlag(handle, stored);
             return;
         }
     }
