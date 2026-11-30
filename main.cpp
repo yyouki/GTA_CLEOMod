@@ -145,6 +145,12 @@ void RemoveScript(void* handle)
 {
     if(!handle) return;
 
+    // Invalidate every SCM reference to this script before its native slot
+    // can be reused by a later script.
+    cleomod::abi::NativeHandles().EraseNative(
+        cleomod::abi::NativeHandleKind::kScript,
+        reinterpret_cast<uintptr_t>(handle));
+
     RemoveScriptFromList(handle, ppActiveScripts);
     if(GetAddonInfo(handle).parentThread)
     {
@@ -245,6 +251,10 @@ DECL_HOOKv(CLEO_StartScripts)
     } gAllocationsMap.clear();
     // Release directory scan objects before their SCM tokens are discarded.
     CleanupDirectoryScanHandles();
+
+    // Drop every script token before game script storage is reinitialized.
+    cleomod::abi::NativeHandles().InvalidateKind(
+        cleomod::abi::NativeHandleKind::kScript);
 
     // Invalidate 32-bit SCM tokens before the underlying native FILE* values
     // are closed, so a reused SCM value cannot resolve to a stale file pointer.
