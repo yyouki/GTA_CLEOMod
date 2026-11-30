@@ -232,6 +232,7 @@ DECL_HOOKb(CLEO_ExecuteCustomOpcode, void* handle, void** pcPointerPtr, uint16_t
 }
 extern int* ScriptParams;
 void ScmCleanup();
+void CleanupDirectoryScanHandles();
 DECL_HOOKv(CLEO_StartScripts)
 {
     // Reset a number of addons.
@@ -242,6 +243,9 @@ DECL_HOOKv(CLEO_StartScripts)
     {
         free(mem);
     } gAllocationsMap.clear();
+    // Release directory scan objects before their SCM tokens are discarded.
+    CleanupDirectoryScanHandles();
+
     // Invalidate 32-bit SCM tokens before the underlying native FILE* values
     // are closed, so a reused SCM value cannot resolve to a stale file pointer.
     cleomod::abi::NativeHandles().InvalidateKind(cleomod::abi::NativeHandleKind::kFile);
