@@ -28,7 +28,9 @@ uintptr_t CallLegacyIntegerContextA64(const uint32_t* context_words,
     for (size_t i = 0; i < kLegacyCallContextWordCount; ++i) {
         uintptr_t native_value = 0;
         const int32_t scm_value = static_cast<int32_t>(context_words[i]);
-        if (::cleomod::abi::ResolveScmNativeHandleAny(scm_value, native_value)) {
+        if (::cleomod::abi::ResolveScmNativeHandleAny(scm_value, native_value) ||
+            ::cleomod::abi::ResolveScmVirtualAddress(
+                context_words[i], native_value)) {
             widened_arguments[i] = native_value;
         } else {
             widened_arguments[i] = static_cast<uintptr_t>(context_words[i]);
