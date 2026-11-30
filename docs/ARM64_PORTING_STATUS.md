@@ -31,6 +31,19 @@ The preload path derives addresses from fixed offsets in the loaded CLEO runtime
 
 The public CLEO interface intentionally uses 32-bit script addresses and 32-bit SCM values in several places. Those data widths must remain 32-bit where specified, while native pointers, function addresses, containers and callback signatures must be pointer-width safe. Converting every `uint32_t` to `uintptr_t` would also be incorrect.
 
+
+### 5. The script API stores some native pointers in 32-bit values
+
+This is a separate compatibility problem from the C++ process pointer size. The CLEO script data union in `cleo.h` uses `int32_t`/`uint32_t` values. Several opcodes currently put native addresses or opaque handles into those 32-bit fields:
+
+- `cleo201_refactor.cpp:48` narrows the result of `GetMainLibrarySymbol()` to `uint32_t`.
+- `cleo201_refactor.cpp:131,243` store allocated memory addresses in `int` script values.
+- `cleo4opcodes.cpp:249,313,341,356,374` store file, script, library or symbol handles in `int` script values.
+- `cleo4opcodes.cpp:449-453,674,682` convert script-variable pointers or allocated-memory addresses to `int`.
+- `cleohelpers.h:26` exposes the last opcode-call handle as `int`, and several helpers read 32-bit script values as addresses.
+
+Changing these locals to `uintptr_t` alone would not solve the problem: the value is ultimately written to or read from a 32-bit SCM slot. A compatible AArch64 design needs a versioned pointer/handle strategy, including a decision for scripts that perform arithmetic on raw addresses. This is a separate API design and compatibility phase, not a mechanical type replacement.
+
 ## Porting sequence
 
 1. **Rebuildable runtime source:** establish a reproducible build of the original CLEO runtime source and verify that its ARM32 output matches the runtime embedded here. The separate `cleolibrary/CLEO-ANDROID` source tree identifies itself as CLEO Android 2.0.1 (April 2021), with game support documented through SA 2.00. It is a reference source, not proof of compatibility with current 64-bit game binaries.
