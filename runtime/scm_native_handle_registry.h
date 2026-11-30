@@ -68,6 +68,19 @@ inline void* TakeScmNativeHandle(NativeHandleKind kind, int32_t scm_value) {
 #endif
 }
 
+// Resolve a live SCM handle without an out-of-band kind value. The token's
+// encoded kind is still validated against the current slot and generation.
+inline bool ResolveScmNativeHandleAny(int32_t scm_value,
+                                      uintptr_t& native_value) {
+#if defined(__aarch64__) || defined(CLEOMOD_FORCE_NATIVE_SCM_HANDLES)
+    return NativeHandles().ResolveAny(scm_value, native_value);
+#else
+    (void)scm_value;
+    (void)native_value;
+    return false;
+#endif
+}
+
 inline bool StoreScmFileHandle(FILE* file, int32_t& scm_value) {
     return StoreScmNativeHandle(NativeHandleKind::kFile, file, scm_value);
 }
