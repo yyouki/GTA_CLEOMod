@@ -18,7 +18,10 @@ public:
 
     // Maps [native_base, native_base + size) to a fresh 32-bit SCM range.
     // A released virtual range is never reused during this process lifetime.
-    bool Map(uintptr_t native_base, size_t size, uint32_t& scm_base);
+    bool Map(uintptr_t native_base,
+             size_t size,
+             uint32_t& scm_base,
+             uintptr_t owner_native_value = 0);
 
     // Resolves an address or an in-range offset to its native 64-bit address.
     bool Resolve(uint32_t scm_address,
@@ -35,6 +38,12 @@ public:
                uintptr_t* native_base = nullptr,
                size_t* size = nullptr);
 
+    // Removes all virtual aliases associated with one native owner.
+    size_t UnmapOwned(uintptr_t owner_native_value);
+
+    // Invalidates all active mappings without resetting the monotonic address cursor.
+    size_t Clear();
+
     size_t ActiveRegionCount() const;
 
     // Negative signed SCM values are reserved for virtual addresses. Positive
@@ -46,6 +55,7 @@ private:
     struct Region {
         uintptr_t native_base = 0;
         size_t size = 0;
+        uintptr_t owner_native_value = 0;
     };
 
     static constexpr uint32_t kAddressAlignment = 16U;
