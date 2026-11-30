@@ -29,6 +29,29 @@ typedef void (*cleo_arm64_opcode_handler_v1)(
     uint16_t opcode,
     const char* opcode_name);
 
+typedef enum cleo_arm64_runtime_capability_v1 {
+    CLEO_ARM64_CAP_TYPED_NATIVE_HANDLES = 1ULL << 0,
+    CLEO_ARM64_CAP_SCM_VIRTUAL_ADDRESSES = 1ULL << 1,
+    CLEO_ARM64_CAP_SCRIPT_LIFECYCLE_EVENTS = 1ULL << 2,
+    CLEO_ARM64_CAP_AAPCS64_INTEGER_CALLS = 1ULL << 3,
+    CLEO_ARM64_CAP_AAPCS64_FLOAT_CALLS = 1ULL << 4,
+    CLEO_ARM64_CAP_GAME_LAYOUT_DESCRIPTOR = 1ULL << 5,
+    CLEO_ARM64_CAP_RUNTIME_SELF_TEST = 1ULL << 6
+} cleo_arm64_runtime_capability_v1;
+
+typedef enum cleo_arm64_script_lifecycle_event_v1 {
+    CLEO_ARM64_SCRIPT_CREATED = 1,
+    CLEO_ARM64_SCRIPT_STARTED = 2,
+    CLEO_ARM64_SCRIPT_TERMINATING = 3,
+    CLEO_ARM64_SCRIPT_TERMINATED = 4,
+    CLEO_ARM64_SCRIPTS_RESET = 5
+} cleo_arm64_script_lifecycle_event_v1;
+
+typedef void (*cleo_arm64_script_lifecycle_callback_v1)(
+    void* callback_context,
+    uintptr_t native_script_handle,
+    uint32_t lifecycle_event);
+
 typedef enum cleo_arm64_native_handle_kind_v1 {
     CLEO_ARM64_HANDLE_FILE = 1,
     CLEO_ARM64_HANDLE_DYNAMIC_LIBRARY = 2,
@@ -156,6 +179,14 @@ typedef struct cleo_arm64_runtime_api_v1 {
 
     /* Returns 0 only when opcode dispatch and script VM hooks are installed. */
     int32_t (*register_opcodes)(void* runtime_instance);
+
+    /* Subscribe to script lifecycle events. The native handle is valid only
+       for the documented event lifetime and must not be retained as an SCM
+       word without going through the host's handle/alias APIs. */
+    int32_t (*subscribe_script_lifecycle)(
+        void* runtime_instance,
+        cleo_arm64_script_lifecycle_callback_v1 callback,
+        void* callback_context);
 
     /* Optional deterministic self-test for the public ABI and VM adapter. */
     int32_t (*run_abi_self_test)(
