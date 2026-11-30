@@ -189,6 +189,49 @@ bool ScmNativeHandleTable::Erase(int32_t scm_value,
     return true;
 }
 
+size_t ScmNativeHandleTable::EraseNative(NativeHandleKind kind,
+                                                      uintptr_t native_value) {
+    if (!IsValidKind(kind) || native_value == 0) {
+        return 0;
+    }
+
+    std::lock_guard<std::mutex> lock(mutex_);
+    size_t matching_count = 0;
+    for (const Slot& slot : slots_) {
+        if (!slot.retired && slot.kind == kind &&
+            slot.native_value == native_value) {
+            ++matching_count;
+        }
+    }
+
+    // Reserve before invalidating slots so allocation failure leaves all
+    // handles intact rather than leaving an inconsistent free list.
+    free_slots_.reserve(free_slots_.size() + matching_count);
+    size_t invalidated = 0;
+
+    for (size_t i = 0; i < slots_.size(); ++i) {
+        Slot& slot = slots_[i];
+        if (slot.retired || slot.kind != kind ||
+            slot.native_value != native_value) {
+            continue;
+        }
+
+        slot.native_value = 0;
+        slot.kind = NativeHandleKind::kInvalid;
+        --active_count_;
+        ++invalidated;
+
+        if (slot.generation == kMaxGeneration) {
+            slot.retired = true;
+        } else {
+            ++slot.generation;
+            free_slots_.push_back(static_cast<uint16_t>(i));
+        }
+    }
+
+    return invalidated;
+}
+
 size_t ScmNativeHandleTable::InvalidateKind(NativeHandleKind kind) {
     if (!IsValidKind(kind)) {
         return 0;
