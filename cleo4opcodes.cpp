@@ -1273,6 +1273,17 @@ CLEO_Fn(REMOVE_TEXT_LABEL)
 
 CLEO_Fn(GET_RANDOM_CHAR_IN_SPHERE_NO_SAVE_RECURSIVE)
 {
+#if defined(__aarch64__)
+    (void)cleo->ReadParam(handle)->f;
+    (void)cleo->ReadParam(handle)->f;
+    (void)cleo->ReadParam(handle)->f;
+    (void)cleo->ReadParam(handle)->f;
+    (void)cleo->ReadParam(handle)->i;
+    (void)cleo->ReadParam(handle)->i;
+    cleo->GetPointerToScriptVar(handle)->i = -1;
+    UpdateCompareFlag(handle, false);
+#else
+
     GTAVector3D center;
     center.x = cleo->ReadParam(handle)->f;
     center.y = cleo->ReadParam(handle)->f;
@@ -1320,10 +1331,22 @@ CLEO_Fn(GET_RANDOM_CHAR_IN_SPHERE_NO_SAVE_RECURSIVE)
     cleo->GetPointerToScriptVar(handle)->i = -1;
     UpdateCompareFlag(handle, false);
     lastFound = 0;
+#endif
 }
 
 CLEO_Fn(GET_RANDOM_CAR_IN_SPHERE_NO_SAVE_RECURSIVE)
 {
+#if defined(__aarch64__)
+    (void)cleo->ReadParam(handle)->f;
+    (void)cleo->ReadParam(handle)->f;
+    (void)cleo->ReadParam(handle)->f;
+    (void)cleo->ReadParam(handle)->f;
+    (void)cleo->ReadParam(handle)->i;
+    (void)cleo->ReadParam(handle)->i;
+    cleo->GetPointerToScriptVar(handle)->i = -1;
+    UpdateCompareFlag(handle, false);
+#else
+
     GTAVector3D center;
     center.x = cleo->ReadParam(handle)->f;
     center.y = cleo->ReadParam(handle)->f;
@@ -1372,10 +1395,21 @@ CLEO_Fn(GET_RANDOM_CAR_IN_SPHERE_NO_SAVE_RECURSIVE)
     cleo->GetPointerToScriptVar(handle)->i = -1;
     UpdateCompareFlag(handle, false);
     lastFound = 0;
+#endif
 }
 
 CLEO_Fn(GET_RANDOM_OBJECT_IN_SPHERE_NO_SAVE_RECURSIVE)
 {
+#if defined(__aarch64__)
+    (void)cleo->ReadParam(handle)->f;
+    (void)cleo->ReadParam(handle)->f;
+    (void)cleo->ReadParam(handle)->f;
+    (void)cleo->ReadParam(handle)->f;
+    (void)cleo->ReadParam(handle)->i;
+    cleo->GetPointerToScriptVar(handle)->i = -1;
+    UpdateCompareFlag(handle, false);
+#else
+
     GTAVector3D center;
     center.x = cleo->ReadParam(handle)->f;
     center.y = cleo->ReadParam(handle)->f;
@@ -1428,8 +1462,14 @@ CLEO_Fn(GET_RANDOM_OBJECT_IN_SPHERE_NO_SAVE_RECURSIVE)
 
 CLEO_Fn(GET_PED_REF)
 {
+#if defined(__aarch64__)
+    (void)cleo->ReadParam(handle)->i;
+    cleo->GetPointerToScriptVar(handle)->i = 0;
+#else
+
     int ref = cleo->ReadParam(handle)->i;
     cleo->GetPointerToScriptVar(handle)->i = GetPedRef(ref);
+#endif
 }
 
 CLEO_Fn(DOES_DIRECTORY_EXIST)
@@ -1463,6 +1503,7 @@ CLEO_Fn(CREATE_DIRECTORY)
 
     int result = mkdir(str.c_str(), 0777);
     UpdateCompareFlag(handle, result == 0);
+#endif
 }
 
 CLEO_Fn(FIND_FIRST_FILE)
@@ -1570,14 +1611,26 @@ CLEO_Fn(POP_FLOAT)
 
 CLEO_Fn(GET_VEHICLE_REF)
 {
+#if defined(__aarch64__)
+    (void)cleo->ReadParam(handle)->i;
+    cleo->GetPointerToScriptVar(handle)->i = 0;
+#else
+
     int ref = cleo->ReadParam(handle)->i;
     cleo->GetPointerToScriptVar(handle)->i = GetVehicleRef(ref);
+#endif
 }
 
 CLEO_Fn(GET_OBJECT_REF)
 {
+#if defined(__aarch64__)
+    (void)cleo->ReadParam(handle)->i;
+    cleo->GetPointerToScriptVar(handle)->i = 0;
+#else
+
     int ref = cleo->ReadParam(handle)->i;
     cleo->GetPointerToScriptVar(handle)->i = GetObjectRef(ref);
+#endif
 }
 
 CLEO_Fn(STRING_FLOAT_FORMAT)
