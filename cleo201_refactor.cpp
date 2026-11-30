@@ -4,6 +4,7 @@
 #include <cleo4scmfunc.h>
 #include <sys/stat.h>
 #include <sys/system_properties.h>
+#include "runtime/scm_native_handle_registry.h"
 
 struct CLEOLocalVarSave
 {
@@ -45,7 +46,15 @@ CLEO_Fn(GET_FUNC_ADDR_BY_NAME)
     char funcName[MAX_STR_LEN];
     uint32_t* pFuncAddr = &cleo->GetPointerToScriptVar(handle)->u;
     CLEO_ReadStringEx(handle, funcName, sizeof(funcName));
-    *pFuncAddr = (uint32_t)cleo->GetMainLibrarySymbol(funcName);
+
+    void* symbol = cleo->GetMainLibrarySymbol(funcName);
+    int32_t functionToken = 0;
+    if (symbol && !cleomod::abi::StoreScmNativeHandle(
+            cleomod::abi::NativeHandleKind::kFunction,
+            symbol, functionToken)) {
+        symbol = nullptr;
+    }
+    *pFuncAddr = static_cast<uint32_t>(functionToken);
 }
 
 CLEO_Fn(CLEO_RETURN);
