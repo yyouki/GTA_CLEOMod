@@ -19,15 +19,18 @@ jobs:
       - name: Download AndroidModLoader mod template
         run: |
           curl -fL --retry 3 \
-            https://github.com/RusJJ/AndroidModLoader/archive/refs/heads/main.zip \
+            https://github.com/RusJJ/AndroidModLoader/archive/ff1cd71cff9b03660cc252413ac48bc97109c7f5.zip \
             -o AML_src.zip
-          unzip -q AML_src.zip
-          mv ./AndroidModLoader-main/mod ./mod
+          mkdir -p AML_src
+          unzip -q AML_src.zip -d AML_src
+          aml_dir="$(find AML_src -mindepth 1 -maxdepth 1 -type d -name 'AndroidModLoader-*' -print -quit)"
+          test -n "$aml_dir"
+          mv "$aml_dir/mod" ./mod
 
       - name: Download SAUtils interface header
         run: |
           curl -fL --retry 3 \
-            https://raw.githubusercontent.com/AndroidModLoader/SAUtils/main/isautils.h \
+            https://raw.githubusercontent.com/AndroidModLoader/SAUtils/ace8752de2d0fa502b027bd0a9c6ca2d3bcd04e8/isautils.h \
             -o ./isautils.h
 
       - name: Run SCM native handle table unit tests
@@ -53,6 +56,7 @@ jobs:
           set -euo pipefail
           clang="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++"
           "$clang" --target=aarch64-linux-android21 -std=c++17 -Wall -Wextra -Werror -fPIC -c tests/arm64_abi_probe.cpp -o /tmp/cleomod-arm64-abi-probe.o
+          "$clang" --target=aarch64-linux-android21 -std=c++17 -Wall -Wextra -Werror -fPIC -I. -c tests/aml_arm64_hook_api_probe.cpp -o /tmp/cleomod-aml-arm64-hook-api-probe.o
           "$clang" --target=aarch64-linux-android21 -std=c++17 -Wall -Wextra -Werror -fPIC -c runtime/scm_native_handle_table.cpp -o /tmp/cleomod-scm-handle-table-arm64.o
           "$clang" --target=aarch64-linux-android21 -std=c++17 -Wall -Wextra -Werror -fPIC -c runtime/scm_native_handle_registry.cpp -o /tmp/cleomod-scm-handle-registry-arm64.o
           "$clang" --target=aarch64-linux-android21 -std=c++17 -Wall -Wextra -Werror -fPIC -c runtime/scm_virtual_address_space.cpp -o /tmp/cleomod-scm-virtual-address-space-arm64.o
@@ -64,12 +68,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for file in /tmp/cleomod-arm64-abi-probe.o /tmp/cleomod-scm-handle-table-arm64.o /tmp/cleomod-scm-handle-registry-arm64.o /tmp/cleomod-scm-virtual-address-space-arm64.o /tmp/cleomod-arm64-call-context.o /tmp/cleomod-arm64-opcode0dd2-adapter.o /tmp/cleomod-arm64-call-context-asm.o; do
+          for file in /tmp/cleomod-arm64-abi-probe.o /tmp/cleomod-aml-arm64-hook-api-probe.o /tmp/cleomod-scm-handle-table-arm64.o /tmp/cleomod-scm-handle-registry-arm64.o /tmp/cleomod-scm-virtual-address-space-arm64.o /tmp/cleomod-arm64-call-context.o /tmp/cleomod-arm64-opcode0dd2-adapter.o /tmp/cleomod-arm64-call-context-asm.o; do
             header="$(readelf -h "$file")"
             grep -Eq 'Class:[[:space:]]+ELF64' <<< "$header"
             grep -Eq 'Machine:[[:space:]]+AArch64' <<< "$header"
             echo "Verified ELF64/AArch64 object: $file"
           done
+          "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" -g /tmp/cleomod-aml-arm64-hook-api-probe.o | grep -q "cleomod_aml_arm64_hook_api_probe"
+          "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" -g /tmp/cleomod-aml-arm64-hook-api-probe.o | grep -q "cleomod_aml_arm64_redirect_reg_probe"
           "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" -g /tmp/cleomod-arm64-call-context-asm.o | grep -q "cleomod_call_integer_context_a64"
           echo "Verified AArch64 call-context trampoline symbol."
           "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" -g /tmp/cleomod-arm64-opcode0dd2-adapter.o | grep -q "Opcode0DD2_inject"
