@@ -148,3 +148,16 @@ A separate AArch64 call bridge now exists under `runtime/arm64/`:
 - CI cross-compiles the C++ wrapper and assembly source for `aarch64-linux-android21`, verifies both objects are ELF64/AArch64, and checks that the trampoline symbol is present.
 
 **This primitive is not connected to the existing 0DD2 hook yet.** It supports integer-word arguments only. It does not translate 32-bit SCM values into native pointer arguments, does not populate floating-point argument registers, and cannot automatically preserve pointer-valued return values. The existing embedded runtime's hook offset and opcode dispatch path must be rebuilt and validated for AArch64 before this bridge can be called safely.
+
+## Dynamic-library and function-address token migration
+
+The following pointer-valued opcode results now use the typed SCM handle registry:
+
+- `LOAD_DYNAMIC_LIBRARY` stores a `kDynamicLibrary` token and closes the just-opened library if token allocation fails.
+- `FREE_DYNAMIC_LIBRARY` consumes the token before calling `dlclose()`.
+- `GET_DYNAMIC_LIBRARY_PROCEDURE` resolves the library token and stores the returned symbol address as a `kFunction` token.
+- `GET_FUNC_ADDR_BY_NAME` stores the main-game-library symbol as a `kFunction` token.
+
+The ARM32 helper path retains the previous pointer-as-32-bit-SCM representation. The host tests now exercise file, dynamic-library and function token separation, full-width pointer round-trips, stale-token rejection and generic token-kind resolution.
+
+**Integration is not complete:** the existing 0DD2 Thumb trampoline has not been replaced, and no AArch64 opcode dispatch path currently consumes these tokens in-game. Function tokens from a library are not yet tied to that library's lifetime; scripts must not call a function after freeing its library. Pointer-valued opcodes not listed here remain subject to the raw 32-bit SCM pointer limitation.
