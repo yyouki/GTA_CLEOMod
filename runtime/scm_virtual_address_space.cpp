@@ -23,13 +23,15 @@ bool ScmVirtualAddressSpace::Map(uintptr_t native_base,
     const uint64_t alignment_mask = kAddressAlignment - 1U;
     const uint64_t base =
         (next_address_ + alignment_mask) & ~alignment_mask;
-    const uint64_t end = base + static_cast<uint64_t>(size);
-    const uint64_t next = end + kGuardBytes;
-
-    if (base < kAddressBase || end > kAddressLimit ||
-        next > kAddressLimit || base > std::numeric_limits<uint32_t>::max()) {
+    if (base < kAddressBase ||
+        base >= kAddressLimit ||
+        size > kAddressLimit - base - kGuardBytes ||
+        base > std::numeric_limits<uint32_t>::max()) {
         return false;
     }
+
+    const uint64_t end = base + static_cast<uint64_t>(size);
+    const uint64_t next = end + kGuardBytes;
 
     const uint32_t virtual_base = static_cast<uint32_t>(base);
     const auto inserted = regions_.emplace(
