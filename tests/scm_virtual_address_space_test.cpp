@@ -119,6 +119,24 @@ int main() {
     assert(unmapped_shared_size == sizeof(shared_region));
     assert(!cleomod::abi::ResolveScmVirtualAddress(shared_base, native));
 
+    // A call-scoped pointer alias is created only when no existing mapping
+    // covers the native object, then invalidated with its owner.
+    int call_local_value = 42;
+    int call_owner = 0;
+    uint32_t call_local_alias = 0;
+    assert(cleomod::abi::MapOrEncodeScmVirtualAddress(
+        reinterpret_cast<uintptr_t>(&call_local_value),
+        sizeof(call_local_value),
+        call_local_alias,
+        reinterpret_cast<uintptr_t>(&call_owner)));
+    assert(cleomod::abi::ResolveScmVirtualAddress(
+        call_local_alias, native, &remaining));
+    assert(native == reinterpret_cast<uintptr_t>(&call_local_value));
+    assert(remaining >= sizeof(call_local_value));
+    assert(cleomod::abi::UnmapOwnedScmVirtualAddresses(
+        reinterpret_cast<uintptr_t>(&call_owner)) == 1);
+    assert(!cleomod::abi::ResolveScmVirtualAddress(call_local_alias, native));
+
     // Owner-scoped mappings are removed when their script owner is destroyed.
     uint8_t script_var_a[4] = {};
     uint8_t script_var_b[4] = {};
