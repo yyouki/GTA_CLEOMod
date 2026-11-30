@@ -731,6 +731,11 @@ CLEO_Fn(GET_TARGET_BLIP_COORDS)
 
 CLEO_Fn(GET_CAR_NUMBER_OF_GEARS)
 {
+#if defined(__aarch64__)
+    (void)cleo->ReadParam(handle)->i;
+    cleo->GetPointerToScriptVar(handle)->i = 0;
+#else
+
     int ref = cleo->ReadParam(handle)->i;
     uintptr_t vehiclePtr = GetVehicleFromRef(ref);
     if(*nGameIdent == GTASA)
@@ -741,13 +746,20 @@ CLEO_Fn(GET_CAR_NUMBER_OF_GEARS)
     {
         cleo->GetPointerToScriptVar(handle)->i = *(uint8_t*)(*(int*)(vehiclePtr + 292) + 126);
     }
+#endif
 }
 
 CLEO_Fn(GET_CAR_CURRENT_GEAR)
 {
+#if defined(__aarch64__)
+    (void)cleo->ReadParam(handle)->i;
+    cleo->GetPointerToScriptVar(handle)->i = 0;
+#else
+
     int ref = cleo->ReadParam(handle)->i;
     uintptr_t vehiclePtr = GetVehicleFromRef(ref);
     cleo->GetPointerToScriptVar(handle)->i = *(uint8_t*)(vehiclePtr + ValueForGame(0, 524, 1216));
+#endif
 }
 
 CLEO_Fn(TERMINATE_ALL_CUSTOM_SCRIPTS_WITH_THIS_NAME)
@@ -775,22 +787,39 @@ CLEO_Fn(TERMINATE_ALL_CUSTOM_SCRIPTS_WITH_THIS_NAME)
 
 CLEO_Fn(IS_CAR_SIREN_ON)
 {
+#if defined(__aarch64__)
+    (void)cleo->ReadParam(handle)->i;
+    UpdateCompareFlag(handle, false);
+#else
+
     int ref = cleo->ReadParam(handle)->i;
     uintptr_t vehiclePtr = GetVehicleFromRef(ref);
     if(*nGameIdent == GTASA) UpdateCompareFlag(handle, *(uint8_t*)(vehiclePtr + 1073) >> 7);
     else UpdateCompareFlag(handle, *(bool*)(vehiclePtr + 585));
+#endif
 }
 
 CLEO_Fn(IS_CAR_ENGINE_ON)
 {
+#if defined(__aarch64__)
+    (void)cleo->ReadParam(handle)->i;
+    UpdateCompareFlag(handle, false);
+#else
+
     int ref = cleo->ReadParam(handle)->i;
     uintptr_t vehiclePtr = GetVehicleFromRef(ref);
     if(*nGameIdent == GTASA) UpdateCompareFlag(handle, (*(uint8_t *)(vehiclePtr + 1068) >> 4) & 1);
     else UpdateCompareFlag(handle, *(uint8_t *)(vehiclePtr + 509) & 0x10);
+#endif
 }
 
 CLEO_Fn(CLEO_SET_CAR_ENGINE_ON)
 {
+#if defined(__aarch64__)
+    (void)cleo->ReadParam(handle)->i;
+    (void)cleo->ReadParam(handle)->i;
+#else
+
     uintptr_t vehiclePtr = GetVehicleFromRef(cleo->ReadParam(handle)->i);
     bool state = cleo->ReadParam(handle)->i != 0;
     if(*nGameIdent == GTASA) 
@@ -802,9 +831,9 @@ CLEO_Fn(CLEO_SET_CAR_ENGINE_ON)
         if(state) *(uint8_t *)(vehiclePtr + 509) |= 0x10;
         else      *(uint8_t *)(vehiclePtr + 509) &= ~0x10;
     }
+#endif
 }
 
-// cleo201_refactor.cpp, GET_LABEL_ADDR
 CLEO_Fn(GET_LABEL_POINTER)
 {
     const int labelOffset = cleo->ReadParam(handle)->i;
