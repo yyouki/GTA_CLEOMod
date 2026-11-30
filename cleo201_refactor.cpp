@@ -654,6 +654,7 @@ CLEO_Fn(HAS_VEHICLE_STRUCT_RADIO)
         }
     }
     UpdateCompareFlag(handle, false);
+#endif
 }
 CLEO_Fn(GET_RAM_MEGABYTES)
 {
@@ -996,7 +997,7 @@ void DrawSingleRect(void* handle, CustomScriptRect& rt)
 
         default: return;
     }
-#endif
+
 }
 
 CLEO_RegisterOpcode(0x0CD1, HAS_VEHICLE_STRUCT_RADIO); // 0CD1=1,has_vehicle_struct_radio %1d% // IF and SET
