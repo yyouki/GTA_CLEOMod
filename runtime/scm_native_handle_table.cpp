@@ -120,6 +120,31 @@ bool ScmNativeHandleTable::Resolve(int32_t scm_value,
     return true;
 }
 
+bool ScmNativeHandleTable::ResolveAny(int32_t scm_value,
+                                      uintptr_t& native_value) const {
+    NativeHandleKind kind = NativeHandleKind::kInvalid;
+    uint16_t generation = 0;
+    uint16_t index = 0;
+
+    if (!Decode(scm_value, kind, generation, index) || !IsValidKind(kind)) {
+        return false;
+    }
+
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (index >= slots_.size()) {
+        return false;
+    }
+
+    const Slot& slot = slots_[index];
+    if (slot.retired || slot.kind != kind ||
+        slot.generation != generation || slot.native_value == 0) {
+        return false;
+    }
+
+    native_value = slot.native_value;
+    return true;
+}
+
 bool ScmNativeHandleTable::Erase(int32_t scm_value,
                                  NativeHandleKind expected_kind,
                                  uintptr_t* native_value) {
