@@ -21,10 +21,18 @@ uintptr_t CallLegacyIntegerContextA64(const uint32_t* context_words,
 
     uintptr_t widened_arguments[kLegacyCallContextWordCount] = {};
 
-    // SCM stores each legacy argument as one 32-bit word. Widen values without
-    // guessing whether a word is a pointer, float bit pattern or integer.
+    // Widen ordinary SCM values. If a word is a live native handle token,
+    // replace it with the full-width native resource address before the call.
+    // Integer values that coincidentally equal a live token are therefore
+    // ambiguous; scripts must not use native-handle token values as numbers.
     for (size_t i = 0; i < kLegacyCallContextWordCount; ++i) {
-        widened_arguments[i] = static_cast<uintptr_t>(context_words[i]);
+        uintptr_t native_value = 0;
+        const int32_t scm_value = static_cast<int32_t>(context_words[i]);
+        if (::cleomod::abi::ResolveScmNativeHandleAny(scm_value, native_value)) {
+            widened_arguments[i] = native_value;
+        } else {
+            widened_arguments[i] = static_cast<uintptr_t>(context_words[i]);
+        }
     }
 
     return cleomod_call_integer_context_a64(
