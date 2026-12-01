@@ -1,0 +1,197 @@
+#include "../runtime/arm64/aapcs64_argument_marshalling.h"
+
+#include <cassert>
+#include <cstdint>
+#include <cstring>
+
+namespace {
+
+uint32_t FloatBits(float value) {
+    uint32_t bits = 0;
+    std::memcpy(&bits, &value, sizeof(bits));
+    return bits;
+}
+
+uint32_t Mix(uint32_t hash, uint32_t value) {
+    return (hash ^ value) * 16777619U;
+}
+
+cleo_arm64_native_argument_v1 MakeI32(int32_t value) {
+    cleo_arm64_native_argument_v1 argument = {};
+    argument.kind = CLEO_ARM64_ARGUMENT_I32;
+    argument.value.i32 = value;
+    return argument;
+}
+
+cleo_arm64_native_argument_v1 MakeF32(float value) {
+    cleo_arm64_native_argument_v1 argument = {};
+    argument.kind = CLEO_ARM64_ARGUMENT_F32;
+    argument.value.f32 = value;
+    return argument;
+}
+
+cleo_arm64_native_argument_v1 MakePointer(uintptr_t value) {
+    cleo_arm64_native_argument_v1 argument = {};
+    argument.kind = CLEO_ARM64_ARGUMENT_POINTER;
+    argument.value.pointer = value;
+    return argument;
+}
+
+}  // namespace
+
+/*
+ * Alternating arguments force the independent GPR and FP register banks to
+ * fill separately, then place spilled values in source order on the stack.
+ */
+extern "C" uint32_t Aapcs64MixedArgumentsTarget(
+    int32_t i0, float f0, int32_t i1, float f1,
+    int32_t i2, float f2, int32_t i3, float f3,
+    int32_t i4, float f4, int32_t i5, float f5,
+    int32_t i6, float f6, int32_t i7, float f7,
+    int32_t i8, float f8, int32_t i9, float f9) {
+    uint32_t hash = 2166136261U;
+#define MIX_PAIR(index)                         \
+    hash = Mix(hash, static_cast<uint32_t>(i##index)); \
+    hash = Mix(hash, FloatBits(f##index))
+    MIX_PAIR(0);
+    MIX_PAIR(1);
+    MIX_PAIR(2);
+    MIX_PAIR(3);
+    MIX_PAIR(4);
+    MIX_PAIR(5);
+    MIX_PAIR(6);
+    MIX_PAIR(7);
+    MIX_PAIR(8);
+    MIX_PAIR(9);
+#undef MIX_PAIR
+    return hash;
+}
+
+extern "C" float Aapcs64FloatStackTarget(
+    float f0, float f1, float f2, float f3, float f4,
+    float f5, float f6, float f7, float f8, float f9) {
+    return f0 + f1 + f2 + f3 + f4 + f5 + f6 + f7 + f8 + f9;
+}
+
+extern "C" const void* Aapcs64PointerIdentityTarget(const void* value) {
+    return value;
+}
+
+extern "C" int32_t Aapcs64NegativeResultTarget() {
+    return -123456789;
+}
+
+extern "C" uint32_t Aapcs64IgnoredResultTarget() {
+    return 0xA5B6C7D8U;
+}
+
+void TestMixedRegisterBanksAndStackArguments() {
+    cleo_arm64_native_argument_v1 arguments[20] = {};
+    uint32_t expected_hash = 2166136261U;
+
+    for (uint32_t index = 0; index < 10; ++index) {
+        const int32_t integer_value =
+            static_cast<int32_t>(0x10203040U + index * 17U);
+        const float float_value = static_cast<float>(index) + 0.25F;
+        arguments[index * 2] = MakeI32(integer_value);
+        arguments[index * 2 + 1] = MakeF32(float_value);
+
+        expected_hash = Mix(
+            expected_hash, static_cast<uint32_t>(integer_value));
+        expected_hash = Mix(expected_hash, FloatBits(float_value));
+    }
+
+    cleo_arm64_native_result_v1 result = {};
+    result.kind = CLEO_ARM64_ARGUMENT_U32;
+    const auto status = cleomod::arm64::CallAapcs64TypedNative(
+        reinterpret_cast<uintptr_t>(&Aapcs64MixedArgumentsTarget),
+        arguments, 20, &result);
+
+    assert(status == cleomod::arm64::Aapcs64CallStatus::kOk);
+    assert(result.value.u32 == expected_hash);
+}
+
+void TestFloatingPointStackArgumentsAndReturn() {
+    cleo_arm64_native_argument_v1 arguments[10] = {};
+    float expected_sum = 0.0F;
+
+    for (uint32_t index = 0; index < 10; ++index) {
+        const float value = static_cast<float>(index) + 0.25F;
+        arguments[index] = MakeF32(value);
+        expected_sum += value;
+    }
+
+    cleo_arm64_native_result_v1 result = {};
+    result.kind = CLEO_ARM64_ARGUMENT_F32;
+    const auto status = cleomod::arm64::CallAapcs64TypedNative(
+        reinterpret_cast<uintptr_t>(&Aapcs64FloatStackTarget),
+        arguments, 10, &result);
+
+    assert(status == cleomod::arm64::Aapcs64CallStatus::kOk);
+    assert(result.value.f32 == expected_sum);
+}
+
+void TestNativePointerRoundTrip() {
+    uint64_t payload[2] = {
+        0x1122334455667788ULL,
+        0x99AABBCCDDEEFF00ULL
+    };
+    const uintptr_t pointer = reinterpret_cast<uintptr_t>(payload);
+    assert(pointer > UINT32_MAX);
+
+    const auto argument = MakePointer(pointer);
+    cleo_arm64_native_result_v1 result = {};
+    result.kind = CLEO_ARM64_ARGUMENT_POINTER;
+    const auto status = cleomod::arm64::CallAapcs64TypedNative(
+        reinterpret_cast<uintptr_t>(&Aapcs64PointerIdentityTarget),
+        &argument, 1, &result);
+
+    assert(status == cleomod::arm64::Aapcs64CallStatus::kOk);
+    assert(result.value.pointer == pointer);
+}
+
+void TestIntegerReturnAndIgnoredReturn() {
+    cleo_arm64_native_result_v1 result = {};
+    result.kind = CLEO_ARM64_ARGUMENT_I32;
+    auto status = cleomod::arm64::CallAapcs64TypedNative(
+        reinterpret_cast<uintptr_t>(&Aapcs64NegativeResultTarget),
+        nullptr, 0, &result);
+    assert(status == cleomod::arm64::Aapcs64CallStatus::kOk);
+    assert(result.value.i32 == -123456789);
+
+    status = cleomod::arm64::CallAapcs64TypedNative(
+        reinterpret_cast<uintptr_t>(&Aapcs64IgnoredResultTarget),
+        nullptr, 0, nullptr);
+    assert(status == cleomod::arm64::Aapcs64CallStatus::kOk);
+}
+
+void TestRejectsInvalidCallsBeforeBranching() {
+    assert(cleomod::arm64::CallAapcs64TypedNative(
+               0, nullptr, 0, nullptr) ==
+           cleomod::arm64::Aapcs64CallStatus::kInvalidFunction);
+
+    auto argument = MakeI32(1);
+    argument.reserved = 1;
+    assert(cleomod::arm64::CallAapcs64TypedNative(
+               reinterpret_cast<uintptr_t>(&Aapcs64IgnoredResultTarget),
+               &argument, 1, nullptr) ==
+           cleomod::arm64::Aapcs64CallStatus::kInvalidArguments);
+
+    argument = MakeI32(1);
+    cleo_arm64_native_result_v1 invalid_result = {};
+    invalid_result.kind = 99;
+    assert(cleomod::arm64::CallAapcs64TypedNative(
+               reinterpret_cast<uintptr_t>(&Aapcs64IgnoredResultTarget),
+               &argument, 1, &invalid_result) ==
+           cleomod::arm64::Aapcs64CallStatus::kInvalidResultKind);
+}
+
+}  // namespace
+
+int main() {
+    TestMixedRegisterBanksAndStackArguments();
+    TestFloatingPointStackArgumentsAndReturn();
+    TestNativePointerRoundTrip();
+    TestIntegerReturnAndIgnoredReturn();
+    TestRejectsInvalidCallsBeforeBranching();
+}
