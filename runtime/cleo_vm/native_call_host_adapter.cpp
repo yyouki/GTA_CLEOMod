@@ -38,5 +38,25 @@ int32_t ReadNativeCallTokenFromHostApi(
     }
 }
 
+
+NativeCallScriptExecutionStatus ExecuteLegacyNativeCallOpcodeWithHostApi(
+    const uint8_t* bytecode,
+    std::size_t bytecode_size,
+    uint32_t* instruction_pointer,
+    const cleo_arm64_host_api_v1* host_api,
+    void* script_handle,
+    uintptr_t function_address,
+    NativeResultWritebackCallback writeback,
+    void* writeback_context) {
+    if (host_api == nullptr || script_handle == nullptr) {
+        return NativeCallScriptExecutionStatus::kInvalidInput;
+    }
+    NativeCallHostScriptContext context = {host_api, script_handle};
+    return ExecuteLegacyNativeCallOpcode(
+        bytecode, bytecode_size, instruction_pointer,
+        &ReadNativeCallTokenFromHostApi, &context,
+        host_api, function_address, writeback, writeback_context);
+}
+
 }  // namespace scm_vm
 }  // namespace cleomod
