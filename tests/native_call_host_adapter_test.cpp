@@ -11,6 +11,7 @@ struct HostScriptFixture {
     cleo_arm64_data_v1 variables[3] = {};
     uint32_t parameter_reads = 0U;
     uint32_t variable_reads = 0U;
+    uint32_t native_calls = 0U;
     bool fail_parameter = false;
     bool fail_variable = false;
 };
