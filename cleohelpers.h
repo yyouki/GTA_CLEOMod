@@ -914,6 +914,7 @@ inline uint16_t& GetAddonInfoId(void* handle)
 extern uint16_t FreeScriptAddonInfoId;
 extern ScriptAddonInfo ScriptAddonInfosStorage[ScriptAddonInfo::allocSize];
 extern char ScriptAddonVarStackStorage[ScriptAddonInfo::allocSize][ScriptAddonInfo::scriptStackSize];
+extern uint32_t ScriptAddonVarStackScmBases[ScriptAddonInfo::allocSize];
 inline ScriptAddonInfo& GetAddonInfo(void* handle)
 {
     return ScriptAddonInfosStorage[GetAddonInfoId(handle)];
