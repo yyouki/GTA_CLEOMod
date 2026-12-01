@@ -399,3 +399,14 @@ layout uses row id as storage and row id + 1 as its initial cursor. Cached
 aliases are unmapped before an ID is reused, on script removal, and when the
 script set is reset. This remains a source-level integration change; it does
 not supply the missing AArch64 CLEO runtime or game adapter.
+
+
+## Portable SCM parameter operand decoder
+
+Added `runtime/cleo_vm/scm_parameter_decoder.*` as a bounded grammar layer for the GTA SA SCM parameter tags already enumerated in `cleohelpers.h`. It decodes the fixed-width scalar forms, global/local variable indices, fixed 8-byte and 16-byte strings, signed-byte-length Pascal strings, and six-byte array descriptors.
+
+The array descriptor is preserved as metadata rather than dereferenced: base offset, index-variable location, declared array size, element type, and whether the index variable is global. Its element-type tag is checked against the SCM parameter kind. Variable and array operands are not resolved into native addresses; that still requires a game-specific VM adapter with verified ScriptSpace and local-variable layouts.
+
+Every decode runs against a cursor copy and commits the cursor/output only after the complete operand validates. Unknown tags, truncated payloads, invalid array tags, unexpected terminators, and Pascal lengths that would be negative under the legacy signed-byte interpretation leave both unchanged. Host tests, AArch64 QEMU tests, and an Android NDK ELF64/AArch64 object compile are included in CI.
+
+The parser is based on the parameter tag ordering in this repository's `eScriptParameterType` and the GTA SA `CRunningScript::CollectParameters` / `ArrayAccess` layouts. It is a grammar component only: it does not collect runtime values, execute standard game opcodes, implement thread scheduling, or make the old game adapter ABI-safe. The ARM64 plugin gate remains required.

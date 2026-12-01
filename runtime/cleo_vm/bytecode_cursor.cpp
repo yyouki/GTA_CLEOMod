@@ -70,6 +70,22 @@ BytecodeReadStatus BytecodeCursor::ReadU32(uint32_t* value) {
     return BytecodeReadStatus::kOk;
 }
 
+BytecodeReadStatus BytecodeCursor::ReadBytes(
+    uint8_t* destination,
+    std::size_t count) {
+    if (!valid_) return BytecodeReadStatus::kInvalidCursor;
+    if (count > 0U && destination == nullptr) {
+        return BytecodeReadStatus::kInvalidOutput;
+    }
+    if (!HasBytes(count)) return BytecodeReadStatus::kOutOfBounds;
+
+    if (count > 0U) {
+        std::memcpy(destination, data_ + offset_, count);
+    }
+    offset_ += count;
+    return BytecodeReadStatus::kOk;
+}
+
 BytecodeReadStatus BytecodeCursor::ReadI32(int32_t* value) {
     if (!valid_) return BytecodeReadStatus::kInvalidCursor;
     if (value == nullptr) return BytecodeReadStatus::kInvalidOutput;

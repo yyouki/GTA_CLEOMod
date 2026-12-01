@@ -32,6 +32,7 @@ public:
     BytecodeReadStatus ReadU16(uint16_t* value);
     BytecodeReadStatus ReadU32(uint32_t* value);
     BytecodeReadStatus ReadI32(int32_t* value);
+    BytecodeReadStatus ReadBytes(uint8_t* destination, std::size_t count);
 
     // Legacy CLEO fixed-string encoding: an 8-byte slot with a NUL terminator.
     BytecodeReadStatus ReadFixed8String(std::string* value);
