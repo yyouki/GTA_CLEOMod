@@ -6,10 +6,6 @@
 #include <cstring>
 #include <vector>
 
-#if defined(__aarch64__)
-#include "../runtime/arm64/aapcs64_argument_marshalling.h"
-#endif
-
 namespace {
 
 using cleomod::scm_vm::NativeCallReadKind;
@@ -107,7 +103,8 @@ void TestEndToEndOrderedScriptNativeCall() {
          NativeCallReadKind::kF32, NativeCallReadKind::kPointer},
         {5U, static_cast<uint64_t>(reinterpret_cast<uintptr_t>(&result)),
          FloatBits(1.5F),
-         static_cast<uint64_t>(reinterpret_cast<uintptr_t>(&pointed_value))}};
+         static_cast<uint64_t>(reinterpret_cast<uintptr_t>(&pointed_value))},
+        {}, 0U, false, false, 0U, 0U};
     auto api = MakeHostApi(&script);
 
     const auto status = cleomod::scm_vm::ExecuteLegacyNativeCallFromScript(
@@ -131,7 +128,8 @@ void TestReaderAndNativeFailuresSuppressLaterStages() {
     float result = 19.0F;
     MockScript script{
         {NativeCallReadKind::kI32, NativeCallReadKind::kResultF32},
-        {3U, static_cast<uint64_t>(reinterpret_cast<uintptr_t>(&result))}};
+        {3U, static_cast<uint64_t>(reinterpret_cast<uintptr_t>(&result))},
+        {}, 0U, false, false, 0U, 0U};
     auto api = MakeHostApi(&script);
     script.fail_read = true;
     assert(cleomod::scm_vm::ExecuteLegacyNativeCallFromScript(
