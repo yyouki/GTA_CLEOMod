@@ -71,6 +71,8 @@ void TestReadFailureAndMalformedStreamAreTransactional() {
     signature.tokens.push_back(cleomod::scm_vm::NativeCallTokenKind::kResultF32);
     signature.result_sink = cleomod::scm_vm::NativeResultSinkKind::kNone;
     state.fail_at = static_cast<std::size_t>(-1);
+    state.index = 0U;
+    state.observed.clear();
     state.expected.push_back(NativeCallReadKind::kResultF32);
     state.values.push_back(0x1000U);
     assert(cleomod::scm_vm::ReadAndPrepareLegacyNativeCall(
