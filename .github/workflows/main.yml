@@ -60,6 +60,8 @@ jobs:
           /tmp/cleomod-scm-control-flow-vm-test
           c++ -std=c++17 -Wall -Wextra -Werror runtime/cleo_vm/bytecode_cursor.cpp tests/bytecode_cursor_test.cpp -o /tmp/cleomod-bytecode-cursor-test
           /tmp/cleomod-bytecode-cursor-test
+          c++ -std=c++17 -Wall -Wextra -Werror runtime/cleo_vm/bytecode_cursor.cpp runtime/cleo_vm/native_call_signature.cpp tests/native_call_signature_test.cpp -o /tmp/cleomod-native-call-signature-test
+          /tmp/cleomod-native-call-signature-test
 
       - name: Execute AArch64 typed-call bridge under QEMU
         shell: bash
@@ -90,6 +92,14 @@ jobs:
             -o /tmp/cleomod-bytecode-cursor-qemu-test
           qemu-aarch64 -L /usr/aarch64-linux-gnu \
             /tmp/cleomod-bytecode-cursor-qemu-test
+          aarch64-linux-gnu-g++ \
+            -std=c++17 -O2 -Wall -Wextra -Werror \
+            runtime/cleo_vm/bytecode_cursor.cpp \
+            runtime/cleo_vm/native_call_signature.cpp \
+            tests/native_call_signature_test.cpp \
+            -o /tmp/cleomod-native-call-signature-qemu-test
+          qemu-aarch64 -L /usr/aarch64-linux-gnu \
+            /tmp/cleomod-native-call-signature-qemu-test
 
       - name: Install Android NDK r24
         uses: nttld/setup-ndk@v1.2.0
@@ -111,6 +121,7 @@ jobs:
           "$clang" --target=aarch64-linux-android21 -std=c++17 -Wall -Wextra -Werror -fPIC -I. -c runtime/arm64/typed_call_aarch64.cpp -o /tmp/cleomod-arm64-typed-call.o
           "$clang" --target=aarch64-linux-android21 -std=c++17 -Wall -Wextra -Werror -fPIC -c runtime/cleo_vm/scm_control_flow_vm.cpp -o /tmp/cleomod-scm-control-flow-vm-arm64.o
           "$clang" --target=aarch64-linux-android21 -std=c++17 -Wall -Wextra -Werror -fPIC -c runtime/cleo_vm/bytecode_cursor.cpp -o /tmp/cleomod-bytecode-cursor-arm64.o
+          "$clang" --target=aarch64-linux-android21 -std=c++17 -Wall -Wextra -Werror -fPIC -c runtime/cleo_vm/native_call_signature.cpp -o /tmp/cleomod-native-call-signature-arm64.o
           "$clang" --target=aarch64-linux-android21 -std=c++17 -Wall -Wextra -Werror -fPIC -I. -c tests/arm64_typed_call_probe.cpp -o /tmp/cleomod-arm64-typed-call-probe.o
           "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/clang" --target=aarch64-linux-android21 -c runtime/arm64/typed_call_aarch64.S -o /tmp/cleomod-arm64-typed-call-asm.o
           "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/clang" --target=aarch64-linux-android21 -std=c11 -Wall -Wextra -Werror -fPIC -I. -c tests/arm64_runtime_api_c_probe.c -o /tmp/cleomod-arm64-runtime-api-c-probe.o
@@ -125,7 +136,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for file in /tmp/cleomod-arm64-abi-probe.o /tmp/cleomod-aml-arm64-hook-api-probe.o /tmp/cleomod-arm64-runtime-api-probe.o /tmp/cleomod-arm64-runtime-api-c-probe.o /tmp/cleomod-arm64-runtime-api-validation.o /tmp/cleomod-arm64-runtime-api-bootstrap.o /tmp/cleomod-aapcs64-argument-marshalling.o /tmp/cleomod-arm64-typed-call.o /tmp/cleomod-scm-control-flow-vm-arm64.o /tmp/cleomod-bytecode-cursor-arm64.o /tmp/cleomod-arm64-typed-call-probe.o /tmp/cleomod-arm64-typed-call-asm.o /tmp/cleomod-scm-handle-table-arm64.o /tmp/cleomod-scm-handle-registry-arm64.o /tmp/cleomod-scm-virtual-address-space-arm64.o /tmp/cleomod-arm64-call-context.o /tmp/cleomod-arm64-opcode0dd2-adapter.o /tmp/cleomod-arm64-call-context-asm.o; do
+          for file in /tmp/cleomod-arm64-abi-probe.o /tmp/cleomod-aml-arm64-hook-api-probe.o /tmp/cleomod-arm64-runtime-api-probe.o /tmp/cleomod-arm64-runtime-api-c-probe.o /tmp/cleomod-arm64-runtime-api-validation.o /tmp/cleomod-arm64-runtime-api-bootstrap.o /tmp/cleomod-aapcs64-argument-marshalling.o /tmp/cleomod-arm64-typed-call.o /tmp/cleomod-scm-control-flow-vm-arm64.o /tmp/cleomod-bytecode-cursor-arm64.o /tmp/cleomod-native-call-signature-arm64.o /tmp/cleomod-arm64-typed-call-probe.o /tmp/cleomod-arm64-typed-call-asm.o /tmp/cleomod-scm-handle-table-arm64.o /tmp/cleomod-scm-handle-registry-arm64.o /tmp/cleomod-scm-virtual-address-space-arm64.o /tmp/cleomod-arm64-call-context.o /tmp/cleomod-arm64-opcode0dd2-adapter.o /tmp/cleomod-arm64-call-context-asm.o; do
             header="$(readelf -h "$file")"
             grep -Eq 'Class:[[:space:]]+ELF64' <<< "$header"
             grep -Eq 'Machine:[[:space:]]+AArch64' <<< "$header"
@@ -138,6 +149,8 @@ jobs:
           "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" -C -g /tmp/cleomod-scm-control-flow-vm-arm64.o | grep -q "cleomod::scm_vm::StepControlFlow"
           "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" -C -g /tmp/cleomod-bytecode-cursor-arm64.o > /tmp/cleomod-bytecode-cursor-arm64.symbols
           grep -q "BytecodeCursor::ReadLengthPrefixedString" /tmp/cleomod-bytecode-cursor-arm64.symbols
+          "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" -C -g /tmp/cleomod-native-call-signature-arm64.o > /tmp/cleomod-native-call-signature-arm64.symbols
+          grep -q "DecodeLegacyNativeCallSignature" /tmp/cleomod-native-call-signature-arm64.symbols
           "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" -g /tmp/cleomod-arm64-typed-call-asm.o | grep -q "cleomod_aapcs64_call_raw"
           "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" -g /tmp/cleomod-arm64-typed-call-probe.o | grep -q "cleomod_arm64_typed_call_probe"
           echo "Verified AArch64 runtime validator, bootstrap and typed-call bridge symbols."

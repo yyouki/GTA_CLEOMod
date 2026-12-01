@@ -41,3 +41,18 @@ This is the first portable interpreter component, not a complete CLEO runtime. I
 Unlike the old unbounded C-string read, the fixed-width reader requires a NUL within its eight-byte field. Length-prefixed strings preserve embedded NUL bytes. All reads leave both cursor and output unchanged on malformed/truncated data.
 
 Host and AArch64 QEMU tests cover byte order, both string formats, embedded NUL data, missing terminators, unexpected markers, truncated data, invalid cursors and unaligned input buffers.
+
+
+## 0DDE native-call signature metadata
+
+The upstream `OP_CALL_FUNCTION (0DDE)` reads a sequence of fixed 8-byte type strings until a single zero-byte parameter-list terminator. Source inspection confirms these tokens:
+
+- `i`: collect one 32-bit integer SCM parameter.
+- `f`: collect one 32-bit float SCM parameter.
+- `ref`: obtain a pointer to the current script variable.
+- `resi`: remember an integer result destination.
+- `resf`: remember a float result destination.
+
+`runtime/cleo_vm/native_call_signature.*` now parses this metadata without reading game memory. It preserves `ref` as a pointer-kind argument rather than narrowing it to an SCM word, and represents `resi`/`resf` as a single optional result sink. It rejects unknown tokens, duplicate result sinks, malformed/truncated 8-byte fields, missing terminators and more than the configured argument limit.
+
+This is a grammar decoder only. Runtime values, script-variable pointers, function address resolution and native invocation remain adapter responsibilities. In particular, this parser does not prove that a given native function's prototype matches its declared 0DDE tokens.

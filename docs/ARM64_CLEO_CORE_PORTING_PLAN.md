@@ -44,6 +44,7 @@ Exit criteria: independently tested AArch64 hook backend; no old Thumb/ARM emitt
 
 - A first portable control-flow subset has been extracted into `runtime/cleo_vm/scm_control_flow_vm.*`. It handles J/JT/JF/CALL/RET/thread termination and delegates unrecognized opcodes.
 - `runtime/cleo_vm/bytecode_cursor.*` implements bounded little-endian scalar, fixed-8, VCS marked-short and marker/length-prefixed string reads. It still does not decode every SCM parameter encoding or execute ordinary GTA opcodes. Neither module is connected to the game VM adapter.
+- `runtime/cleo_vm/native_call_signature.*` parses the verified `0DDE` token grammar (`i`, `f`, `ref`, `resi`, `resf`) and rejects malformed/incomplete declarations. It does not resolve game parameters or invoke functions.
 - Preserve SCM bytecode words and script variable values as 32-bit.
 - Keep native pointers/function addresses as `uintptr_t` internally.
 - Use typed native handles for opaque resources and bounded virtual addresses only for known, owned memory ranges.

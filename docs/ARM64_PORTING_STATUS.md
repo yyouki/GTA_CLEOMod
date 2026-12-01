@@ -327,3 +327,10 @@ The VM uses 32-bit bytecode offsets, performs bounded little-endian reads, suppo
 A portable bytecode cursor has also been added in `runtime/cleo_vm/bytecode_cursor.*`. It reads the legacy fixed-8, VCS marked-short, and marker/length-prefixed string forms with bounded reads. It does not decode all general SCM parameter types.
 
 This remains an early extraction. It does not execute ordinary GTA opcodes, load scripts, schedule threads, install game hooks, or connect to a verified AArch64 game layout. It is not wired into `main.cpp` or the runtime bootstrap. The ARM64 build gate remains mandatory.
+
+
+## CLEO 0DDE native-call signature grammar
+
+Added `runtime/cleo_vm/native_call_signature.*` for the five explicit token forms in CLEO Android 2.0.1's `OP_CALL_FUNCTION (0DDE)`: `i`, `f`, `ref`, `resi`, and `resf`. It preserves integer, float and native-pointer argument kinds independently, and records the optional integer/float result sink. Unknown tokens, duplicate result sinks, truncated fixed-width tokens, missing list terminators and argument-count overflow fail without committing partial output.
+
+This module parses signature metadata only. It does not read parameter values from a `CRunningScript`, resolve `ref`/result destinations, call a function, or integrate with the AAPCS64 bridge. Those actions require a verified AArch64 game adapter and runtime producer.
