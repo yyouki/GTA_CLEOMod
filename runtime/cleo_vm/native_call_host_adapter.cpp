@@ -1,5 +1,7 @@
 #include "native_call_host_adapter.h"
 
+#include <cstring>
+
 #include "../../runtime/scm_native_handle_registry.h"
 
 namespace cleomod {
@@ -31,8 +33,16 @@ int32_t ReadNativeCallTokenFromHostApi(
                 script->host_api->get_script_variable(
                     script->host_api->context, script->script_handle);
             if (variable == nullptr) return 1;
-            *value = static_cast<uint64_t>(
-                reinterpret_cast<uintptr_t>(variable));
+            const uintptr_t native_pointer =
+                reinterpret_cast<uintptr_t>(variable);
+            *value = static_cast<uint64_t>(native_pointer);
+            if (kind == NativeCallReadKind::kResultI32 ||
+                kind == NativeCallReadKind::kResultF32) {
+                script->pending_result_destination = native_pointer;
+                script->pending_result_kind =
+                    kind == NativeCallReadKind::kResultI32
+                        ? CLEO_ARM64_ARGUMENT_I32 : CLEO_ARM64_ARGUMENT_F32;
+            }
             return 0;
         }
         default:
@@ -40,6 +50,35 @@ int32_t ReadNativeCallTokenFromHostApi(
     }
 }
 
+
+
+int32_t WriteNativeCallResultToHostApi(
+    void* context,
+    uintptr_t native_destination,
+    uint32_t result_kind,
+    const cleo_arm64_native_argument_value_v1* result_value) {
+    if (context == nullptr || native_destination == 0U ||
+        result_value == nullptr) return 1;
+    auto* script = static_cast<NativeCallHostScriptContext*>(context);
+    if (script->pending_result_destination != native_destination ||
+        script->pending_result_kind != result_kind) return 1;
+
+    uint32_t bits = 0U;
+    if (result_kind == CLEO_ARM64_ARGUMENT_I32) {
+        std::memcpy(&bits, &result_value->i32, sizeof(bits));
+    } else if (result_kind == CLEO_ARM64_ARGUMENT_F32) {
+        std::memcpy(&bits, &result_value->f32, sizeof(bits));
+    } else {
+        return 1;
+    }
+
+    // This pointer was obtained from the host's current script-variable API
+    // and is consumed synchronously before the opcode handler returns.
+    std::memcpy(reinterpret_cast<void*>(native_destination), &bits, sizeof(bits));
+    script->pending_result_destination = 0U;
+    script->pending_result_kind = 0U;
+    return 0;
+}
 
 NativeCallScriptExecutionStatus ExecuteLegacyNativeCallOpcodeWithHostApi(
     const uint8_t* bytecode,
@@ -53,7 +92,13 @@ NativeCallScriptExecutionStatus ExecuteLegacyNativeCallOpcodeWithHostApi(
     if (host_api == nullptr || script_handle == nullptr) {
         return NativeCallScriptExecutionStatus::kInvalidInput;
     }
-    NativeCallHostScriptContext context = {host_api, script_handle};
+    NativeCallHostScriptContext context = {};
+    context.host_api = host_api;
+    context.script_handle = script_handle;
+    if (writeback == nullptr) {
+        writeback = &WriteNativeCallResultToHostApi;
+        writeback_context = &context;
+    }
     return ExecuteLegacyNativeCallOpcode(
         bytecode, bytecode_size, instruction_pointer,
         &ReadNativeCallTokenFromHostApi, &context,

@@ -14,6 +14,8 @@ struct HostScriptFixture {
     uint32_t variable_reads = 0U;
     uint32_t native_calls = 0U;
     uint32_t* instruction_pointer = nullptr;
+    uint32_t variable_advance = 0U;
+    uint32_t* instruction_pointer = nullptr;
     uint32_t parameter_advance = 0U;
     uintptr_t expected_native_address = static_cast<uintptr_t>(0x7777U);
     bool fail_parameter = false;
@@ -36,7 +38,12 @@ cleo_arm64_data_v1* GetScriptVariable(void* context, void* script_handle) {
     auto* fixture = static_cast<HostScriptFixture*>(context);
     if (script_handle != fixture->expected_script || fixture->fail_variable ||
         fixture->variable_reads >= 3U) return nullptr;
-    return &fixture->variables[fixture->variable_reads++];
+    cleo_arm64_data_v1* variable =
+        &fixture->variables[fixture->variable_reads++];
+    if (fixture->instruction_pointer != nullptr) {
+        *fixture->instruction_pointer += fixture->variable_advance;
+    }
+    return variable;
 }
 
 void TestTokenKindsUseTheCorrectHostCallbacks() {
@@ -85,6 +92,27 @@ int32_t CallNativeNoResult(void* context, uintptr_t function_address,
         arguments[0].kind != CLEO_ARM64_ARGUMENT_I32 ||
         arguments[0].value.i32 != 0x1234567) return 1;
     ++fixture->native_calls;
+    return 0;
+}
+
+
+int32_t CallNativeF32(void* context, uintptr_t function_address,
+                      const cleo_arm64_native_argument_v1* arguments,
+                      uint32_t argument_count,
+                      cleo_arm64_native_result_v1* result) {
+    auto* fixture = static_cast<HostScriptFixture*>(context);
+    if (function_address != fixture->expected_native_address ||
+        arguments == nullptr || argument_count != 3U || result == nullptr ||
+        result->kind != CLEO_ARM64_ARGUMENT_F32 ||
+        arguments[0].kind != CLEO_ARM64_ARGUMENT_I32 ||
+        arguments[0].value.i32 != 5 ||
+        arguments[1].kind != CLEO_ARM64_ARGUMENT_F32 ||
+        arguments[1].value.f32 != 1.5F ||
+        arguments[2].kind != CLEO_ARM64_ARGUMENT_POINTER ||
+        arguments[2].value.pointer !=
+            reinterpret_cast<uintptr_t>(&fixture->variables[1])) return 1;
+    ++fixture->native_calls;
+    result->value.f32 = 17.25F;
     return 0;
 }
 
@@ -159,6 +187,57 @@ void TestFullOpcodeConsumesFunctionTokenAndRejectsImageBaseMode() {
     assert(fixture.native_calls == 0U);
 }
 
+
+void TestHostOpcodeWritesTypedFloatResultToScriptVariable() {
+    HostScriptFixture fixture;
+    constexpr uintptr_t kNativeFunction =
+        static_cast<uintptr_t>(0x1234567887654321ULL);
+    int32_t function_token = 0;
+    assert(cleomod::abi::NativeHandles().Insert(
+        cleomod::abi::NativeHandleKind::kFunction,
+        kNativeFunction, function_token));
+    fixture.expected_native_address = kNativeFunction;
+    fixture.parameters[0].u = static_cast<uint32_t>(function_token);
+    fixture.parameters[1].u = 0U;
+    fixture.parameters[2].i = 5;
+    fixture.parameters[3].f = 1.5F;
+
+    uint32_t instruction_pointer = 0U;
+    fixture.instruction_pointer = &instruction_pointer;
+    fixture.parameter_advance = 4U;
+    fixture.variable_advance = 4U;
+    cleo_arm64_host_api_v1 api = {};
+    api.context = &fixture;
+    api.read_param = &ReadParam;
+    api.get_script_variable = &GetScriptVariable;
+    api.call_native = &CallNativeF32;
+
+    uint8_t bytecode[57] = {};
+    bytecode[8] = static_cast<uint8_t>('i');
+    bytecode[16] = static_cast<uint8_t>('r');
+    bytecode[17] = static_cast<uint8_t>('e');
+    bytecode[18] = static_cast<uint8_t>('s');
+    bytecode[19] = static_cast<uint8_t>('f');
+    bytecode[24] = static_cast<uint8_t>('f');
+    bytecode[32] = static_cast<uint8_t>('r');
+    bytecode[33] = static_cast<uint8_t>('e');
+    bytecode[34] = static_cast<uint8_t>('f');
+
+    const auto status =
+        cleomod::scm_vm::ExecuteLegacyNativeCallOpcodeFromHostScript(
+            bytecode, sizeof(bytecode), &instruction_pointer,
+            &api, fixture.expected_script, nullptr, nullptr);
+    assert(status == cleomod::scm_vm::NativeCallScriptExecutionStatus::kOk);
+    assert(instruction_pointer == sizeof(bytecode));
+    assert(fixture.parameter_reads == 4U);
+    assert(fixture.variable_reads == 2U);
+    assert(fixture.native_calls == 1U);
+    assert(fixture.variables[0].f == 17.25F);
+
+    assert(cleomod::abi::NativeHandles().Erase(
+        function_token, cleomod::abi::NativeHandleKind::kFunction));
+}
+
 void TestRejectsNullAndUnavailableHostCallbacks() {
     uint64_t value = 0U;
     HostScriptFixture fixture;
@@ -191,5 +270,6 @@ int main() {
     TestTokenKindsUseTheCorrectHostCallbacks();
     TestBytecodeOpcodeCanUseHostApiDirectly();
     TestFullOpcodeConsumesFunctionTokenAndRejectsImageBaseMode();
+    TestHostOpcodeWritesTypedFloatResultToScriptVariable();
     TestRejectsNullAndUnavailableHostCallbacks();
 }

@@ -11,6 +11,8 @@ namespace scm_vm {
 struct NativeCallHostScriptContext {
     const cleo_arm64_host_api_v1* host_api = nullptr;
     void* script_handle = nullptr;
+    uintptr_t pending_result_destination = 0U;
+    uint32_t pending_result_kind = 0U;
 };
 
 // i/f use read_param(); ref/resi/resf use get_script_variable().
@@ -19,9 +21,20 @@ int32_t ReadNativeCallTokenFromHostApi(
     void* context, NativeCallReadKind kind, uint64_t* value);
 
 /*
+ * Synchronous host adapter writeback. It accepts only the exact destination
+ * recorded for the current resi/resf token and copies one 32-bit scalar.
+ */
+int32_t WriteNativeCallResultToHostApi(
+    void* context,
+    uintptr_t native_destination,
+    uint32_t result_kind,
+    const cleo_arm64_native_argument_value_v1* result_value);
+
+/*
  * Convenience entry point that connects the bytecode opcode boundary to the
- * host API parameter/variable callbacks. The caller still supplies the
- * game/runtime-specific result writer.
+ * host API parameter/variable callbacks. A null result writer selects the
+ * synchronous host writeback implementation; a custom writer can be supplied
+ * by a game runtime that has stricter script-variable lifetime rules.
  */
 NativeCallScriptExecutionStatus ExecuteLegacyNativeCallOpcodeWithHostApi(
     const uint8_t* bytecode,

@@ -188,3 +188,22 @@ signature metadata and ordinary arguments, and confirms that image-base mode
 fails closed. The runtime producer must ensure `read_param` advances the same
 instruction-pointer field supplied to the opcode handler. This test still
 uses a mock host API and does not validate a real game build.
+
+
+## Host-side result-slot writeback
+
+The host adapter can now perform synchronous default writeback for `resi`
+and `resf`. When the token reader obtains a result slot through
+`get_script_variable`, it records that exact native pointer and its expected
+scalar kind in a call-scoped context. After a successful native call, the
+writer accepts only the same destination and kind, copies exactly one 32-bit
+SCM word with `memcpy`, then clears the pending destination. It does not
+dereference result slots on parse/read/native-call failures, and callers may
+still supply a stricter custom writer.
+
+A full mocked host-API test now runs function-token resolution, interleaved
+`resi/resf` metadata, integer/float/pointer argument reads, native F32 return,
+and script-variable writeback. The test verifies the cursor is advanced by
+the host read callbacks and the expected script slot receives the result.
+This validates the adapter contract only; pointer lifetime and cursor behavior
+must still be implemented by the real runtime producer.
