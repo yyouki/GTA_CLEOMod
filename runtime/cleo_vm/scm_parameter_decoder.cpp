@@ -51,11 +51,6 @@ bool IsArrayType(ScmParameterType type) {
     }
 }
 
-bool IsLiteralByteStringType(ScmParameterType type) {
-    return type == ScmParameterType::kStaticShortString ||
-           type == ScmParameterType::kStaticLongString;
-}
-
 ScmArrayElementType ExpectedArrayElementType(ScmParameterType type) {
     switch (type) {
         case ScmParameterType::kGlobalNumberArray:

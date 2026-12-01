@@ -137,6 +137,14 @@ jobs:
           aarch64-linux-gnu-g++ \
             -std=c++17 -O2 -Wall -Wextra -Werror \
             runtime/cleo_vm/bytecode_cursor.cpp \
+            runtime/cleo_vm/scm_parameter_decoder.cpp \
+            tests/scm_parameter_decoder_test.cpp \
+            -o /tmp/cleomod-scm-parameter-decoder-qemu-test
+          qemu-aarch64 -L /usr/aarch64-linux-gnu \
+            /tmp/cleomod-scm-parameter-decoder-qemu-test
+          aarch64-linux-gnu-g++ \
+            -std=c++17 -O2 -Wall -Wextra -Werror \
+            runtime/cleo_vm/bytecode_cursor.cpp \
             runtime/cleo_vm/native_call_signature.cpp \
             tests/native_call_signature_test.cpp \
             -o /tmp/cleomod-native-call-signature-qemu-test
