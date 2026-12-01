@@ -46,7 +46,8 @@ void TestPreservesInterleavedReadOrderAndWidePointers() {
     ReaderState state{
         {NativeCallReadKind::kI32, NativeCallReadKind::kResultI32,
          NativeCallReadKind::kF32, NativeCallReadKind::kPointer},
-        {17U, wide_result, 0x3FA00000U, wide_reference}};
+        {17U, wide_result, 0x3FA00000U, wide_reference}, {}, 0U,
+        static_cast<std::size_t>(-1)};
     cleomod::scm_vm::NativeCallPlan plan;
     assert(cleomod::scm_vm::ReadAndPrepareLegacyNativeCall(
         signature, &ReadToken, &state, &plan) == NativeCallAdapterStatus::kOk);
@@ -60,7 +61,8 @@ void TestReadFailureAndMalformedStreamAreTransactional() {
     cleomod::scm_vm::NativeCallSignature signature;
     signature.arguments = {cleomod::scm_vm::NativeArgumentKind::kI32};
     signature.tokens = {cleomod::scm_vm::NativeCallTokenKind::kI32};
-    ReaderState state{{NativeCallReadKind::kI32}, {8U}};
+    ReaderState state{{NativeCallReadKind::kI32}, {8U}, {}, 0U,
+                      static_cast<std::size_t>(-1)};
     state.fail_at = 0U;
     cleomod::scm_vm::NativeCallPlan plan;
     plan.arguments.resize(2U);
@@ -85,7 +87,8 @@ void TestRejectsNullPointerAndMissingReader() {
     cleomod::scm_vm::NativeCallSignature signature;
     signature.arguments = {cleomod::scm_vm::NativeArgumentKind::kPointer};
     signature.tokens = {cleomod::scm_vm::NativeCallTokenKind::kPointer};
-    ReaderState state{{NativeCallReadKind::kPointer}, {0U}};
+    ReaderState state{{NativeCallReadKind::kPointer}, {0U}, {}, 0U,
+                      static_cast<std::size_t>(-1)};
     cleomod::scm_vm::NativeCallPlan plan;
     assert(cleomod::scm_vm::ReadAndPrepareLegacyNativeCall(
         signature, &ReadToken, &state, &plan) == NativeCallAdapterStatus::kNullPointer);
