@@ -1,5 +1,9 @@
 #include "native_call_script_execution.h"
 
+#include "native_call_signature.h"
+
+#include <limits>
+
 namespace cleomod {
 namespace scm_vm {
 
@@ -52,6 +56,39 @@ NativeCallScriptExecutionStatus ExecuteLegacyNativeCallFromScript(
             return NativeCallScriptExecutionStatus::kResultWritebackFailed;
     }
     return NativeCallScriptExecutionStatus::kInvalidPlan;
+}
+
+NativeCallScriptExecutionStatus ExecuteLegacyNativeCallOpcode(
+    const uint8_t* bytecode,
+    std::size_t bytecode_size,
+    uint32_t* instruction_pointer,
+    NativeCallTokenReader reader,
+    void* reader_context,
+    const cleo_arm64_host_api_v1* host_api,
+    uintptr_t function_address,
+    NativeResultWritebackCallback writeback,
+    void* writeback_context) {
+    if (bytecode == nullptr || instruction_pointer == nullptr ||
+        reader == nullptr || host_api == nullptr ||
+        host_api->call_native == nullptr) {
+        return NativeCallScriptExecutionStatus::kInvalidInput;
+    }
+    if (function_address == 0U) {
+        return NativeCallScriptExecutionStatus::kInvalidFunction;
+    }
+
+    const SignatureDecodeResult decoded = DecodeLegacyNativeCallSignature(
+        bytecode, bytecode_size, static_cast<std::size_t>(*instruction_pointer));
+    if (decoded.status != SignatureDecodeStatus::kOk ||
+        decoded.next_offset > std::numeric_limits<uint32_t>::max()) {
+        return NativeCallScriptExecutionStatus::kMalformedTokenStream;
+    }
+
+    // Consume the token list before the adapter starts reading parameters.
+    *instruction_pointer = static_cast<uint32_t>(decoded.next_offset);
+    return ExecuteLegacyNativeCallFromScript(
+        decoded.signature, reader, reader_context, host_api,
+        function_address, writeback, writeback_context);
 }
 
 }  // namespace scm_vm

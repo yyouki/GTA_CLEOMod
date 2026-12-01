@@ -30,5 +30,24 @@ NativeCallScriptExecutionStatus ExecuteLegacyNativeCallFromScript(
     NativeResultWritebackCallback writeback,
     void* writeback_context);
 
+/*
+ * Parses the encoded 0DDE token list at *instruction_pointer, advances past
+ * its terminator, then consumes live parameter values through reader.
+ * The opcode handler remains responsible for decoding the function operand.
+ * On malformed metadata the instruction pointer is unchanged. Once token
+ * decoding succeeds the signature bytes are consumed even if a later reader
+ * or native-call operation fails.
+ */
+NativeCallScriptExecutionStatus ExecuteLegacyNativeCallOpcode(
+    const uint8_t* bytecode,
+    std::size_t bytecode_size,
+    uint32_t* instruction_pointer,
+    NativeCallTokenReader reader,
+    void* reader_context,
+    const cleo_arm64_host_api_v1* host_api,
+    uintptr_t function_address,
+    NativeResultWritebackCallback writeback,
+    void* writeback_context);
+
 }  // namespace scm_vm
 }  // namespace cleomod

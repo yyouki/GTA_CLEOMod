@@ -123,3 +123,23 @@ portable end-to-end boundary for opcode 0DDE, but it still receives abstract
 reader/writeback callbacks. It does not implement `CRunningScript`,
 `CollectParameters`, `GetPointerToScriptVariable`, function lookup or opcode
 registration in a live game.
+
+
+## Complete encoded 0DDE input-to-call path
+
+The `ExecuteLegacyNativeCallOpcode` boundary now starts from the actual
+fixed-width bytecode token list, decodes `i/f/ref/resi/resf`, advances the
+provided 32-bit instruction pointer past the zero-byte signature terminator,
+and then invokes the ordered script-reader/native-call/writeback pipeline.
+Malformed signature metadata leaves the instruction pointer unchanged.
+Once the signature is valid, its encoded bytes are consumed even if a later
+script read or native call fails; the actual runtime adapter must then apply
+its script-error policy rather than retrying the same opcode.
+
+The QEMU test feeds encoded bytes rather than a hand-built signature and
+verifies the instruction pointer has reached the first parameter before the
+reader callback runs, interleaved result-destination ordering, the AArch64
+native call and typed result writeback. A malformed-token test confirms that
+the pointer is not advanced. This still depends on a future opcode handler
+to decode the native function operand and supply callbacks backed by a
+verified game/runtime implementation.
