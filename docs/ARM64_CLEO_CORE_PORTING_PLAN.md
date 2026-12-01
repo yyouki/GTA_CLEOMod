@@ -55,6 +55,19 @@ Exit criteria: independently tested AArch64 hook backend; no old Thumb/ARM emitt
 
 Exit criteria: script-visible address compatibility and native calls pass host and AArch64-specific tests. Integer-only bridge tests are insufficient.
 
+
+
+### Phase C update — Encoded 0DDE native-call path
+
+A portable opcode-facing boundary now parses the actual 0DDE fixed-width
+token stream, advances a 32-bit instruction pointer beyond its terminator,
+replays parameter/pointer reads in token order, invokes the tested scalar
+AAPCS64 bridge and delegates typed return writeback. Host and QEMU tests cover
+encoded metadata, instruction-pointer sequencing, interleaved result slots,
+and failure suppression. It still depends on a game-specific reader,
+function resolver and result-slot implementation; it is not registered into
+the live interpreter.
+
 ### Phase D — Game runtime backend
 
 - Identify the exact target package, version code, `libGTASA.so`/main library build ID and game revision.

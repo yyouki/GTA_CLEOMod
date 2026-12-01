@@ -358,3 +358,27 @@ The QEMU integration test covers both I32 and F32 return paths end-to-end using 
 ## Native-call token ordering
 
 The `0DDE` parser now retains both the typed argument list and the original ordered token sequence, including `resi`/`resf`. This prevents a future adapter from incorrectly reordering script-stream consumption. It does not yet read values from a live game script.
+
+
+## Ordered 0DDE bytecode-to-native execution boundary
+
+The portable native-call pipeline now includes
+`runtime/cleo_vm/native_call_script_execution.*`. Its opcode-facing entry
+point parses the encoded 8-byte `i`, `f`, `ref`, `resi`, and `resf`
+tokens directly from the bounded bytecode buffer, advances the supplied
+32-bit instruction pointer beyond the zero-byte signature terminator, and
+then replays the tokens through the adapter callback in their original order.
+The typed AAPCS64 call bridge runs only after all reads and metadata checks
+succeed. Typed result writeback is requested only after the native call succeeds.
+
+CI's host and AArch64 QEMU tests now include an encoded-token end-to-end case:
+the reader verifies that the instruction pointer is already positioned after
+the token list, result-sink reads may be interleaved among arguments, a mixed
+I32/F32/pointer native call executes, and an F32 result is written through the
+adapter. A malformed token list leaves the instruction pointer unchanged.
+
+This is still a portable opcode boundary, not a live opcode registration:
+the function operand is decoded by its caller; the callback is not yet bound
+to a verified `CRunningScript`; function symbol lookup and real-game result
+slot lifetime remain unimplemented; and no compatible AArch64 CLEO producer
+runtime is available. The build gate remains enabled.

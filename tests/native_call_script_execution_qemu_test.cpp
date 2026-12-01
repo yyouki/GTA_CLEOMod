@@ -5,6 +5,10 @@
 #include <vector>
 #include <utility>
 
+#if defined(__aarch64__)
+#include "../runtime/arm64/aapcs64_argument_marshalling.h"
+#endif
+
 namespace {
 
 using cleomod::scm_vm::NativeCallReadKind;
