@@ -62,7 +62,7 @@ jobs:
           /tmp/cleomod-bytecode-cursor-test
           c++ -std=c++17 -Wall -Wextra -Werror runtime/cleo_vm/bytecode_cursor.cpp runtime/cleo_vm/scm_parameter_decoder.cpp tests/scm_parameter_decoder_test.cpp -o /tmp/cleomod-scm-parameter-decoder-test
           /tmp/cleomod-scm-parameter-decoder-test
-          c++ -std=c++17 -Wall -Wextra -Werror runtime/cleo_vm/scm_parameter_decoder.cpp runtime/cleo_vm/scm_parameter_reader.cpp tests/scm_parameter_reader_test.cpp -o /tmp/cleomod-scm-parameter-reader-test
+          c++ -std=c++17 -Wall -Wextra -Werror runtime/cleo_vm/bytecode_cursor.cpp runtime/cleo_vm/scm_parameter_decoder.cpp runtime/cleo_vm/scm_parameter_reader.cpp tests/scm_parameter_reader_test.cpp -o /tmp/cleomod-scm-parameter-reader-test
           /tmp/cleomod-scm-parameter-reader-test
           c++ -std=c++17 -Wall -Wextra -Werror runtime/cleo_vm/bytecode_cursor.cpp runtime/cleo_vm/native_call_signature.cpp tests/native_call_signature_test.cpp -o /tmp/cleomod-native-call-signature-test
           /tmp/cleomod-native-call-signature-test
@@ -146,6 +146,7 @@ jobs:
             /tmp/cleomod-scm-parameter-decoder-qemu-test
           aarch64-linux-gnu-g++ \\
             -std=c++17 -O2 -Wall -Wextra -Werror \\
+            runtime/cleo_vm/bytecode_cursor.cpp \\
             runtime/cleo_vm/scm_parameter_decoder.cpp \\
             runtime/cleo_vm/scm_parameter_reader.cpp \\
             tests/scm_parameter_reader_test.cpp \\

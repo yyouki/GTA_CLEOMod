@@ -74,6 +74,21 @@ ScmParameterReadAccess MakeAccess(Fake* f) {
     return a;
 }
 
+void TestDecodeThenResolveEndToEnd() {
+    const uint8_t bytecode[] = {1, 0x78, 0x56, 0x34, 0x12};
+    BytecodeCursor cursor(bytecode, sizeof(bytecode));
+    ScmParameterOperand operand;
+    ScmParameterValue value;
+
+    assert(ReadScmParameterOperand(&cursor, &operand) ==
+           ScmParameterDecodeStatus::kOk);
+    assert(cursor.position() == sizeof(bytecode));
+    assert(ResolveScmParameterOperand(&operand, nullptr, &value) ==
+           ScmParameterResolveStatus::kOk);
+    assert(value.kind == ScmParameterValueKind::kScalar32);
+    assert(value.scalar_bits == 0x12345678U);
+}
+
 void TestStaticValueWithoutAdapter() {
     ScmParameterOperand op;
     op.type = ScmParameterType::kStaticFloat;
@@ -187,6 +202,7 @@ void TestInvalidOperands() {
 }  // namespace
 
 int main() {
+    TestDecodeThenResolveEndToEnd();
     TestStaticValueWithoutAdapter();
     TestGlobalAndLocalVariables();
     TestStringVariable();
