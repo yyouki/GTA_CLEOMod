@@ -410,3 +410,14 @@ The array descriptor is preserved as metadata rather than dereferenced: base off
 Every decode runs against a cursor copy and commits the cursor/output only after the complete operand validates. Unknown tags, truncated payloads, invalid array tags, unexpected terminators, and Pascal lengths that would be negative under the legacy signed-byte interpretation leave both unchanged. Host tests, AArch64 QEMU tests, and an Android NDK ELF64/AArch64 object compile are included in CI.
 
 The parser is based on the parameter tag ordering in this repository's `eScriptParameterType` and the GTA SA `CRunningScript::CollectParameters` / `ArrayAccess` layouts. It is a grammar component only: it does not collect runtime values, execute standard game opcodes, implement thread scheduling, or make the old game adapter ABI-safe. The ARM64 plugin gate remains required.
+
+
+## SCM parameter-value adapter boundary
+
+Added `runtime/cleo_vm/scm_parameter_reader.*` on top of the operand decoder. It resolves scalar variables, string variables, numeric arrays, and short/long string arrays through explicit adapter callbacks. The callback contract separates global/local storage, carries array base/index/element metadata, and returns 32-bit values as raw bits so opcode code can choose integer or float interpretation without pointer casts.
+
+Array resolution reads the index variable through the same adapter, treats it as a signed 32-bit value, and rejects negative or out-of-declared-range indices before invoking an array-element callback. Static operands need no adapter. String reads return bounded byte vectors (8 or 16 bytes for variable/array strings); Pascal and static string literal bytes keep their encoded lengths.
+
+The reader never accesses `ScriptSpace`, a native script handle, or game object memory itself. A future per-game adapter must implement callbacks using verified game-specific layouts and bounded memory reads. Host tests and QEMU tests cover global/local variables, float number arrays, long-string arrays, range rejection before data access, missing callbacks, and transactional failure. Android NDK CI cross-compiles the resolver as an ELF64/AArch64 object.
+
+This is not yet connected to CLEO opcode dispatch or any real game adapter. Standard game opcode execution and the AArch64 build gate remain unresolved.

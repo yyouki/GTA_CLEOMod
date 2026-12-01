@@ -62,6 +62,8 @@ jobs:
           /tmp/cleomod-bytecode-cursor-test
           c++ -std=c++17 -Wall -Wextra -Werror runtime/cleo_vm/bytecode_cursor.cpp runtime/cleo_vm/scm_parameter_decoder.cpp tests/scm_parameter_decoder_test.cpp -o /tmp/cleomod-scm-parameter-decoder-test
           /tmp/cleomod-scm-parameter-decoder-test
+          c++ -std=c++17 -Wall -Wextra -Werror runtime/cleo_vm/scm_parameter_decoder.cpp runtime/cleo_vm/scm_parameter_reader.cpp tests/scm_parameter_reader_test.cpp -o /tmp/cleomod-scm-parameter-reader-test
+          /tmp/cleomod-scm-parameter-reader-test
           c++ -std=c++17 -Wall -Wextra -Werror runtime/cleo_vm/bytecode_cursor.cpp runtime/cleo_vm/native_call_signature.cpp tests/native_call_signature_test.cpp -o /tmp/cleomod-native-call-signature-test
           /tmp/cleomod-native-call-signature-test
           c++ -std=c++17 -Wall -Wextra -Werror \
@@ -142,6 +144,14 @@ jobs:
             -o /tmp/cleomod-scm-parameter-decoder-qemu-test
           qemu-aarch64 -L /usr/aarch64-linux-gnu \
             /tmp/cleomod-scm-parameter-decoder-qemu-test
+          aarch64-linux-gnu-g++ \\
+            -std=c++17 -O2 -Wall -Wextra -Werror \\
+            runtime/cleo_vm/scm_parameter_decoder.cpp \\
+            runtime/cleo_vm/scm_parameter_reader.cpp \\
+            tests/scm_parameter_reader_test.cpp \\
+            -o /tmp/cleomod-scm-parameter-reader-qemu-test
+          qemu-aarch64 -L /usr/aarch64-linux-gnu \\
+            /tmp/cleomod-scm-parameter-reader-qemu-test
           aarch64-linux-gnu-g++ \
             -std=c++17 -O2 -Wall -Wextra -Werror \
             runtime/cleo_vm/bytecode_cursor.cpp \
@@ -281,6 +291,10 @@ jobs:
           "$clang" --target=aarch64-linux-android21 -std=c++17 -Wall -Wextra -Werror -fPIC -c runtime/cleo_vm/bytecode_cursor.cpp -o /tmp/cleomod-bytecode-cursor-arm64.o
           "$clang" --target=aarch64-linux-android21 -std=c++17 -Wall -Wextra -Werror -fPIC -c runtime/cleo_vm/scm_parameter_decoder.cpp -o /tmp/cleomod-scm-parameter-decoder-arm64.o
           header="$(readelf -h /tmp/cleomod-scm-parameter-decoder-arm64.o)"
+          grep -Eq 'Class:[[:space:]]+ELF64' <<< "$header"
+          grep -Eq 'Machine:[[:space:]]+AArch64' <<< "$header"
+          "$clang" --target=aarch64-linux-android21 -std=c++17 -Wall -Wextra -Werror -fPIC -c runtime/cleo_vm/scm_parameter_reader.cpp -o /tmp/cleomod-scm-parameter-reader-arm64.o
+          header="$(readelf -h /tmp/cleomod-scm-parameter-reader-arm64.o)"
           grep -Eq 'Class:[[:space:]]+ELF64' <<< "$header"
           grep -Eq 'Machine:[[:space:]]+AArch64' <<< "$header"
           "$clang" --target=aarch64-linux-android21 -std=c++17 -Wall -Wextra -Werror -fPIC -c runtime/cleo_vm/native_call_signature.cpp -o /tmp/cleomod-native-call-signature-arm64.o
