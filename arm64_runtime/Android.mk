@@ -17,7 +17,7 @@ LOCAL_SRC_FILES := \
     main.cpp \
     ../runtime/arm64/aapcs64_argument_marshalling.cpp \
     ../runtime/arm64/typed_call_aarch64.cpp \
-    ../runtime/arm64/typed_call_aarch64.S \
+    typed_call_aarch64_bridge.S \
     ../runtime/arm64/gtasa210_psdk_script_access.cpp \
     ../runtime/arm64/gtasa210_process_one_command_hook.cpp \
     ../runtime/arm64/gtasa210_legacy_native_opcode_dispatcher.cpp \

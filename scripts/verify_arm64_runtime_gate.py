@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""Ensure the unported AArch64 runtime cannot be enabled by accident.
+"""Keep the full legacy AArch64 runtime gated while the embedded core is ELF32.
 
-The AArch64 object probes are independent compilation checks. This guard makes
-sure they are not mistaken for a usable CLEOMod ARM64 plugin while the
-embedded CLEO core is still ELF32/ARM.
+A separate partial ARM64 AML module handles only the audited 0DD1/0DDE path.
+This guard ensures that partial module is not mistaken for a full CLEOMod port.
 """
 
 from __future__ import annotations
@@ -76,7 +75,7 @@ def main() -> int:
     print("Verified ARM64 build gate:")
     print("  - Application.mk targets ARM32 only.")
     print("  - Android.mk rejects arm64-v8a until a matching CLEO core is supplied.")
-    print("  - Standalone AArch64 adapter sources remain available for compile-only CI.")
+    print("  - The separate 0DD1/0DDE ARM64 module does not replace the full CLEO core.")
     print("  - The embedded runtime verifier still requires ELF32/EM_ARM.")
     return 0
 

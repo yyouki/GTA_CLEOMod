@@ -163,8 +163,10 @@ The hook callback recognizes both legacy CLEO opcodes:
 - `0DDE`: uses the PSDK parameter readers, the bounded script cursor adapter,
   typed function-handle resolution, and the existing AAPCS64 call bridge.
 
-The 0DD1 adapter accepts number-variable destinations and fixed/variable
-short or long strings; unsupported operand forms yield a zero function token.
+The 0DD1 adapter accepts number-variable destinations and static fixed-short,
+fixed-long, or Pascal strings; unsupported operand forms yield a zero function
+token. String-variable pointer semantics remain gated until they are verified
+against the exact GTA SA 2.10 PSDK implementation.
 Malformed operands terminate the current script rather than leaving its cursor
 misaligned. 0DDE consumes the encoded argument stream for stale function
 handles without calling native code. Partial parameter reads and malformed

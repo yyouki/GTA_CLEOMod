@@ -22,40 +22,16 @@ bool IsNumberVariableDestination(scm_vm::ScmParameterType type) {
            type == scm_vm::ScmParameterType::kLocalNumberVariable;
 }
 
-bool IsStringVariable(scm_vm::ScmParameterType type) {
-    return type == scm_vm::ScmParameterType::kGlobalShortStringVariable ||
-           type == scm_vm::ScmParameterType::kLocalShortStringVariable ||
-           type == scm_vm::ScmParameterType::kGlobalLongStringVariable ||
-           type == scm_vm::ScmParameterType::kLocalLongStringVariable;
-}
-
-std::size_t StringVariableWidth(scm_vm::ScmParameterType type) {
-    switch (type) {
-        case scm_vm::ScmParameterType::kGlobalShortStringVariable:
-        case scm_vm::ScmParameterType::kLocalShortStringVariable:
-            return 8U;
-        case scm_vm::ScmParameterType::kGlobalLongStringVariable:
-        case scm_vm::ScmParameterType::kLocalLongStringVariable:
-            return 16U;
-        default:
-            return 0U;
-    }
-}
-
 bool CopySymbolName(
-    CRunningScript* script,
-    const scm_vm::ScmBytecodeView& view,
     const scm_vm::ScmParameterOperand& operand,
     char* output,
     std::size_t output_capacity) {
-    if (script == nullptr || output == nullptr || output_capacity < 2U) {
+    if (output == nullptr || output_capacity < 2U) {
         return false;
     }
 
     const uint8_t* source = nullptr;
     std::size_t source_size = 0U;
-    uint8_t variable_bytes[16] = {};
-
     switch (operand.type) {
         case scm_vm::ScmParameterType::kStaticShortString:
         case scm_vm::ScmParameterType::kStaticLongString:
@@ -64,21 +40,8 @@ bool CopySymbolName(
             source_size = operand.literal_bytes.size();
             break;
         default:
-            if (!IsStringVariable(operand.type)) {
-                return false;
-            }
-            source_size = StringVariableWidth(operand.type);
-            if (source_size == 0U) return false;
-            script->m_pCurrentIP = const_cast<unsigned char*>(
-                view.begin + operand.bytecode_begin);
-            tScriptParam* variable = script->GetPointerToScriptVariable(0);
-            if (variable == nullptr ||
-                script->m_pCurrentIP != view.begin + operand.bytecode_end) {
-                return false;
-            }
-            std::memcpy(variable_bytes, variable, source_size);
-            source = variable_bytes;
-            break;
+            // Do not guess how the PSDK stores string-variable memory.
+            return false;
     }
 
     if (source == nullptr || source_size == 0U ||
@@ -163,8 +126,7 @@ bool HandleGetFunctionAddress(
 
     char symbol_name[256] = {};
     const bool copied_symbol = CopySymbolName(
-        script, view, name_operand, symbol_name, sizeof(symbol_name));
-    // Restore the cursor even if a string-variable lookup failed midway.
+        name_operand, symbol_name, sizeof(symbol_name));
     script->m_pCurrentIP = const_cast<unsigned char*>(
         view.begin + cursor.position());
 
