@@ -1,0 +1,198 @@
+#include "gtasa210_cleo_script_loader.h"
+
+#include "gtasa210_external_script_regions.h"
+
+#include <aml-psdk/game_sa/engine/TheScripts.h>
+
+#include <algorithm>
+#include <cctype>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <dirent.h>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace cleomod {
+namespace arm64 {
+namespace gtasa210 {
+namespace {
+
+constexpr uint64_t kCleoScriptRegionOwner = 0x434C454F36345254ULL;
+
+bool HasCsaExtension(const std::string& filename) {
+    if (filename.size() < 4U) return false;
+    std::string extension = filename.substr(filename.size() - 4U);
+    std::transform(
+        extension.begin(), extension.end(), extension.begin(),
+        [](unsigned char character) {
+            return static_cast<char>(std::tolower(character));
+        });
+    return extension == ".csa";
+}
+
+bool ReadScriptFile(
+    const char* directory,
+    const std::string& filename,
+    uint8_t* destination,
+    std::size_t capacity,
+    std::size_t* bytes_read) {
+    if (directory == nullptr || destination == nullptr ||
+        bytes_read == nullptr) {
+        return false;
+    }
+
+    char path[1024] = {};
+    const int path_length = std::snprintf(
+        path, sizeof(path), "%s/%s", directory, filename.c_str());
+    if (path_length <= 0 ||
+        static_cast<std::size_t>(path_length) >= sizeof(path)) {
+        return false;
+    }
+
+    std::FILE* file = std::fopen(path, "rb");
+    if (file == nullptr) return false;
+
+    bool success = false;
+    if (std::fseek(file, 0, SEEK_END) == 0) {
+        const long file_size = std::ftell(file);
+        if (file_size > 0 &&
+            static_cast<unsigned long>(file_size) <= capacity &&
+            std::fseek(file, 0, SEEK_SET) == 0) {
+            const std::size_t requested =
+                static_cast<std::size_t>(file_size);
+            const std::size_t actual =
+                std::fread(destination, 1U, requested, file);
+            if (actual == requested) {
+                *bytes_read = actual;
+                success = true;
+            }
+        }
+    }
+
+    std::fclose(file);
+    return success;
+}
+
+}  // namespace
+
+bool Gtasa210CleoScriptLoader::PreloadFromExternalStorage() noexcept {
+    if (preloaded_) return true;
+
+    try {
+        const char* storage = std::getenv("EXTERNAL_STORAGE");
+        if (storage == nullptr || storage[0] == '\0') {
+            storage = "/sdcard";
+        }
+
+        char directory[512] = {};
+        const int path_length = std::snprintf(
+            directory, sizeof(directory), "%s/cleo/sa", storage);
+        if (path_length <= 0 ||
+            static_cast<std::size_t>(path_length) >= sizeof(directory)) {
+            return false;
+        }
+
+        DIR* directory_handle = opendir(directory);
+        if (directory_handle == nullptr) return false;
+
+        std::vector<std::string> filenames;
+        while (dirent* entry = readdir(directory_handle)) {
+            if (entry->d_name[0] == '.') continue;
+            std::string filename(entry->d_name);
+            if (HasCsaExtension(filename)) {
+                filenames.push_back(std::move(filename));
+            }
+        }
+        closedir(directory_handle);
+        std::sort(filenames.begin(), filenames.end());
+
+        for (const std::string& filename : filenames) {
+            if (script_count_ >= kMaxScripts) break;
+
+            const std::size_t aligned_offset =
+                (used_bytes_ + 3U) & ~static_cast<std::size_t>(3U);
+            if (aligned_offset > code_buffer_.size()) break;
+
+            std::size_t code_size = 0U;
+            if (!ReadScriptFile(
+                    directory, filename,
+                    code_buffer_.data() + aligned_offset,
+                    code_buffer_.size() - aligned_offset,
+                    &code_size)) {
+                continue;
+            }
+
+            ScriptRecord& record = scripts_[script_count_];
+            record.offset = aligned_offset;
+            record.size = code_size;
+            std::snprintf(
+                record.name, sizeof(record.name), "%s", filename.c_str());
+            used_bytes_ = aligned_offset + code_size;
+            ++script_count_;
+        }
+
+        if (script_count_ == 0U) {
+            preloaded_ = true;
+            return true;
+        }
+
+        // Register each script separately so bytecode reads are bounded to
+        // the exact file size rather than the full 2 MiB arena.
+        for (std::size_t index = 0U; index < script_count_; ++index) {
+            const ScriptRecord& record = scripts_[index];
+            if (!RegisterExternalScriptBytecodeRegion(
+                    code_buffer_.data() + record.offset,
+                    record.size, kCleoScriptRegionOwner)) {
+                (void)UnregisterExternalScriptBytecodeRegions(
+                    kCleoScriptRegionOwner);
+                scripts_ = {};
+                script_count_ = 0U;
+                used_bytes_ = 0U;
+                return false;
+            }
+        }
+
+        preloaded_ = true;
+        return true;
+    } catch (...) {
+        (void)UnregisterExternalScriptBytecodeRegions(
+            kCleoScriptRegionOwner);
+        scripts_ = {};
+        script_count_ = 0U;
+        used_bytes_ = 0U;
+        return false;
+    }
+}
+
+bool Gtasa210CleoScriptLoader::LaunchPendingScripts() noexcept {
+    if (!preloaded_ || script_count_ == 0U) return true;
+
+    bool all_started = true;
+    for (std::size_t index = 0U; index < script_count_; ++index) {
+        ScriptRecord& record = scripts_[index];
+        if (record.started) continue;
+
+        record.handle = CTheScripts::StartNewScript(
+            code_buffer_.data() + record.offset);
+        if (record.handle == nullptr) {
+            all_started = false;
+            continue;
+        }
+        record.started = true;
+    }
+    return all_started;
+}
+
+std::size_t Gtasa210CleoScriptLoader::started_count() const noexcept {
+    std::size_t count = 0U;
+    for (std::size_t index = 0U; index < script_count_; ++index) {
+        if (scripts_[index].started) ++count;
+    }
+    return count;
+}
+
+}  // namespace gtasa210
+}  // namespace arm64
+}  // namespace cleomod

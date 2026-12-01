@@ -302,6 +302,8 @@ jobs:
             -o /tmp/cleomod-gtasa210-psdk-script-access.o
           "$clang" "${common[@]}" -Wall -Wextra -Werror -c runtime/arm64/gtasa210_external_script_regions.cpp \
             -o /tmp/cleomod-gtasa210-external-script-regions.o
+          "$clang" "${common[@]}" -Wall -Wextra -Werror -c runtime/arm64/gtasa210_cleo_script_loader.cpp \
+            -o /tmp/cleomod-gtasa210-cleo-script-loader.o
           "$clang" "${common[@]}" -Wall -Wextra -Werror -c runtime/arm64/gtasa210_process_one_command_hook.cpp \
             -o /tmp/cleomod-gtasa210-process-one-command-hook.o
           "$clang" "${common[@]}" -Wall -Wextra -Werror -c runtime/arm64/gtasa210_legacy_native_opcode_dispatcher.cpp \
@@ -310,7 +312,7 @@ jobs:
             -o /tmp/cleomod-gtasa210-process-one-command-hook-probe.o
           "$clang" "${common[@]}" -Wall -Wextra -Werror -c tests/gtasa210_legacy_native_opcode_dispatcher_compile_test.cpp \
             -o /tmp/cleomod-gtasa210-legacy-native-opcode-dispatcher-probe.o
-          for object in /tmp/cleomod-gtasa210-psdk-abi-probe.o /tmp/cleomod-gtasa210-psdk-script-access.o /tmp/cleomod-gtasa210-external-script-regions.o /tmp/cleomod-gtasa210-process-one-command-hook.o /tmp/cleomod-gtasa210-legacy-native-opcode-dispatcher.o /tmp/cleomod-gtasa210-process-one-command-hook-probe.o /tmp/cleomod-gtasa210-legacy-native-opcode-dispatcher-probe.o; do
+          for object in /tmp/cleomod-gtasa210-psdk-abi-probe.o /tmp/cleomod-gtasa210-psdk-script-access.o /tmp/cleomod-gtasa210-external-script-regions.o /tmp/cleomod-gtasa210-cleo-script-loader.o /tmp/cleomod-gtasa210-process-one-command-hook.o /tmp/cleomod-gtasa210-legacy-native-opcode-dispatcher.o /tmp/cleomod-gtasa210-process-one-command-hook-probe.o /tmp/cleomod-gtasa210-legacy-native-opcode-dispatcher-probe.o; do
             header="$(readelf -h "$object")"
             grep -Eq 'Class:[[:space:]]+ELF64' <<< "$header"
             grep -Eq 'Machine:[[:space:]]+AArch64' <<< "$header"

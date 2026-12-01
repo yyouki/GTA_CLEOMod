@@ -140,6 +140,19 @@ the hook, register CLEO opcodes, or validate script execution on a device.
 The game package/version/build identity must still be checked before any live
 hook is enabled.
 
+## Minimal CLEO .csa script loader
+
+The standalone module now preloads raw GTA SA `.csa` files from
+`$EXTERNAL_STORAGE/cleo/sa/` into a process-lifetime 2 MiB arena, registers
+each script's exact bytecode range, and starts it through the pinned PSDK
+`CTheScripts::StartNewScript` API after the first `CGame::Process` event.
+The loader sorts filenames for deterministic order and caps the script count
+at 64. It does not yet load `.csi` invokable scripts or `.fxt` text files.
+
+This makes the two implemented CLEO opcodes reachable from loaded scripts,
+but scripts using other CLEO-specific opcodes are not yet supported. Script
+loading and execution still require device validation.
+
 ## External CLEO script-buffer registration
 
 The PSDK bytecode-view adapter can now include up to 64 externally owned
