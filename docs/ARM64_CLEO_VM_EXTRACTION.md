@@ -215,3 +215,9 @@ reused temporary parameter buffer; reading the image-base flag can overwrite
 the same storage. A regression test deliberately returns the same address for
 successive `read_param` calls and confirms the typed function token still
 resolves correctly.
+
+
+The host adapter also has direct `resi` coverage: an `I32` native return is
+copied back to the matching script variable, while a failed native call leaves
+the slot unchanged. Both `resi` and `resf` use the same synchronous,
+destination-matched writer and copy exactly one 32-bit SCM word.

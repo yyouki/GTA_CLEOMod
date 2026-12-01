@@ -16,7 +16,8 @@ struct NativeCallHostScriptContext {
 };
 
 // i/f use read_param(); ref/resi/resf use get_script_variable().
-// Returned pointers are kept full-width and are never dereferenced here.
+// Pointers remain full-width. Only the synchronous result writer dereferences
+// a destination, and only after matching it to the current resi/resf token.
 int32_t ReadNativeCallTokenFromHostApi(
     void* context, NativeCallReadKind kind, uint64_t* value);
 
