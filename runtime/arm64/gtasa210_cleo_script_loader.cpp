@@ -1,6 +1,7 @@
 #include "gtasa210_cleo_script_loader.h"
 
 #include "gtasa210_external_script_regions.h"
+#include "../scm_virtual_address_space.h"
 
 #include <aml-psdk/game_sa/engine/TheScripts.h>
 
@@ -138,15 +139,32 @@ bool Gtasa210CleoScriptLoader::PreloadFromExternalStorage() noexcept {
             return true;
         }
 
-        // Register each script separately so bytecode reads are bounded to
-        // the exact file size rather than the full 2 MiB arena.
+        // Register exact bytecode regions, then assign each one a stable
+        // 32-bit SCM alias for legacy label-address opcodes.
+        const uintptr_t virtual_owner =
+            reinterpret_cast<uintptr_t>(code_buffer_.data());
         for (std::size_t index = 0U; index < script_count_; ++index) {
-            const ScriptRecord& record = scripts_[index];
+            ScriptRecord& record = scripts_[index];
+            const uint8_t* script_begin =
+                code_buffer_.data() + record.offset;
             if (!RegisterExternalScriptBytecodeRegion(
-                    code_buffer_.data() + record.offset,
-                    record.size, kCleoScriptRegionOwner)) {
+                    script_begin, record.size, kCleoScriptRegionOwner)) {
                 (void)UnregisterExternalScriptBytecodeRegions(
                     kCleoScriptRegionOwner);
+                (void)::cleomod::abi::VirtualAddresses().UnmapOwned(
+                    virtual_owner);
+                scripts_ = {};
+                script_count_ = 0U;
+                used_bytes_ = 0U;
+                return false;
+            }
+            if (!::cleomod::abi::VirtualAddresses().Map(
+                    reinterpret_cast<uintptr_t>(script_begin),
+                    record.size, record.scm_base, virtual_owner)) {
+                (void)UnregisterExternalScriptBytecodeRegions(
+                    kCleoScriptRegionOwner);
+                (void)::cleomod::abi::VirtualAddresses().UnmapOwned(
+                    virtual_owner);
                 scripts_ = {};
                 script_count_ = 0U;
                 used_bytes_ = 0U;
@@ -159,6 +177,8 @@ bool Gtasa210CleoScriptLoader::PreloadFromExternalStorage() noexcept {
     } catch (...) {
         (void)UnregisterExternalScriptBytecodeRegions(
             kCleoScriptRegionOwner);
+        (void)::cleomod::abi::VirtualAddresses().UnmapOwned(
+            reinterpret_cast<uintptr_t>(code_buffer_.data()));
         scripts_ = {};
         script_count_ = 0U;
         used_bytes_ = 0U;
@@ -204,6 +224,34 @@ uint32_t* Gtasa210CleoScriptLoader::FindRegisterContext(
         }
     }
     return nullptr;
+}
+
+bool Gtasa210CleoScriptLoader::EncodeScriptOffset(
+    CRunningScript* script,
+    int32_t offset,
+    uint32_t* scm_address) const noexcept {
+    if (script == nullptr || scm_address == nullptr) return false;
+
+    // The legacy opcode treats a signed offset as its absolute magnitude.
+    const int64_t signed_offset = static_cast<int64_t>(offset);
+    const uint64_t relative_offset = static_cast<uint64_t>(
+        signed_offset >= 0 ? signed_offset : -signed_offset);
+
+    for (std::size_t index = 0U; index < script_count_; ++index) {
+        const ScriptRecord& record = scripts_[index];
+        if (!record.started || record.handle != script ||
+            script->m_pBaseIP != code_buffer_.data() + record.offset ||
+            relative_offset >= record.size || record.scm_base == 0U) {
+            continue;
+        }
+
+        const uint64_t encoded =
+            static_cast<uint64_t>(record.scm_base) + relative_offset;
+        if (encoded > UINT32_MAX) return false;
+        *scm_address = static_cast<uint32_t>(encoded);
+        return true;
+    }
+    return false;
 }
 
 }  // namespace gtasa210

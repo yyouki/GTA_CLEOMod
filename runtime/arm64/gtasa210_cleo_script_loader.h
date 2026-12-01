@@ -36,11 +36,14 @@ public:
     std::size_t loaded_count() const noexcept { return script_count_; }
     std::size_t started_count() const noexcept;
     uint32_t* FindRegisterContext(CRunningScript* script) noexcept;
+    bool EncodeScriptOffset(
+        CRunningScript* script, int32_t offset, uint32_t* scm_address) const noexcept;
 
 private:
     struct ScriptRecord {
         std::size_t offset = 0U;
         std::size_t size = 0U;
+        uint32_t scm_base = 0U;
         char name[128] = {};
         CRunningScript* handle = nullptr;
         std::array<uint32_t, kRegisterContextWords> register_context = {};
