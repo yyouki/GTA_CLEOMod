@@ -1,5 +1,6 @@
 #include <aml-psdk/game_sa/Events.h>
 #include <aml-psdk/game_sa/engine/RunningScript.h>
+#include "runtime/arm64/gtasa210_process_one_command_hook.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -29,5 +30,7 @@ cleomod_gtasa210_psdk_abi_probe(CRunningScript* script) {
 
     script->CollectParameters(1);
     tScriptParam* variable = script->GetPointerToScriptVariable(0);
+    cleomod::arm64::gtasa210::ProcessOneCommandHook hook;
+    (void)hook.installed();
     return reinterpret_cast<uintptr_t>(variable);
 }

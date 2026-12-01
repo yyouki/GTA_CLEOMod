@@ -140,6 +140,24 @@ the hook, register CLEO opcodes, or validate script execution on a device.
 The game package/version/build identity must still be checked before any live
 hook is enabled.
 
+## GTA SA 2.10 ProcessOneCommand interception adapter
+
+A new compile-checked adapter resolves the pinned PSDK symbol
+`_ZN14CRunningScript17ProcessOneCommandEv` from `libGTASA.so` and installs
+it through AML64's process-lifetime `AML::Hook` API. The replacement validates
+the current script cursor against the known main/streamed bytecode regions,
+reads the current 16-bit SCM opcode, and offers only legacy CLEO opcode
+`0DDE` to a supplied callback. If the opcode is not `0DDE`, the cursor is
+invalid, or the callback declines the command, the original GTA dispatcher is
+called unchanged.
+
+The callback contract deliberately leaves parameter parsing, native address
+validation, result writeback, and the exact `ProcessOneCommand` return value
+to the runtime producer. The hook installer is not yet called by the plugin
+entrypoint, and no live game callback has been tested. Because `AML::Hook`
+has no removal handle, installation is process-lifetime and must only occur
+after the runtime callback is ready.
+
 ## AML64 function-hook and GTA SA 2.10 method symbol surface
 
 The AML64 backend now exposes the pinned AML function-hook API
