@@ -85,18 +85,21 @@ SignatureDecodeResult DecodeLegacyNativeCallSignature(
                                initial_offset);
             }
             decoded.arguments.push_back(NativeArgumentKind::kI32);
+            decoded.tokens.push_back(NativeCallTokenKind::kI32);
         } else if (token == "f") {
             if (decoded.arguments.size() >= maximum_arguments) {
                 return Failure(SignatureDecodeStatus::kTooManyArguments,
                                initial_offset);
             }
             decoded.arguments.push_back(NativeArgumentKind::kF32);
+            decoded.tokens.push_back(NativeCallTokenKind::kF32);
         } else if (token == "ref") {
             if (decoded.arguments.size() >= maximum_arguments) {
                 return Failure(SignatureDecodeStatus::kTooManyArguments,
                                initial_offset);
             }
             decoded.arguments.push_back(NativeArgumentKind::kPointer);
+            decoded.tokens.push_back(NativeCallTokenKind::kPointer);
         } else if (token == "resi" || token == "resf") {
             if (decoded.result_sink != NativeResultSinkKind::kNone) {
                 return Failure(SignatureDecodeStatus::kDuplicateResultSink,
@@ -105,6 +108,9 @@ SignatureDecodeResult DecodeLegacyNativeCallSignature(
             decoded.result_sink =
                 token == "resi" ? NativeResultSinkKind::kI32
                                 : NativeResultSinkKind::kF32;
+            decoded.tokens.push_back(
+                token == "resi" ? NativeCallTokenKind::kResultI32
+                                  : NativeCallTokenKind::kResultF32);
         } else {
             return Failure(SignatureDecodeStatus::kInvalidToken,
                            initial_offset);

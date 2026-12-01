@@ -10,6 +10,7 @@ namespace {
 
 using cleomod::scm_vm::DecodeLegacyNativeCallSignature;
 using cleomod::scm_vm::NativeArgumentKind;
+using cleomod::scm_vm::NativeCallTokenKind;
 using cleomod::scm_vm::NativeResultSinkKind;
 using cleomod::scm_vm::SignatureDecodeStatus;
 
@@ -39,6 +40,11 @@ void TestMixedArgumentSignatureAndIntegerResultSink() {
 
     assert(result.status == SignatureDecodeStatus::kOk);
     assert(result.signature.arguments.size() == 3U);
+    assert(result.signature.tokens.size() == 4U);
+    assert(result.signature.tokens[0] == NativeCallTokenKind::kI32);
+    assert(result.signature.tokens[1] == NativeCallTokenKind::kF32);
+    assert(result.signature.tokens[2] == NativeCallTokenKind::kPointer);
+    assert(result.signature.tokens[3] == NativeCallTokenKind::kResultI32);
     assert(result.signature.arguments[0] == NativeArgumentKind::kI32);
     assert(result.signature.arguments[1] == NativeArgumentKind::kF32);
     assert(result.signature.arguments[2] == NativeArgumentKind::kPointer);
@@ -61,6 +67,18 @@ void TestCaseInsensitiveTokensAndFloatResultSink() {
     assert(result.status == SignatureDecodeStatus::kOk);
     assert(result.signature.arguments.size() == 3U);
     assert(result.signature.result_sink == NativeResultSinkKind::kF32);
+}
+
+void TestResultSinkTokenPositionIsPreserved() {
+    std::vector<uint8_t> bytecode;
+    AppendToken(&bytecode, "resi");
+    AppendToken(&bytecode, "i");
+    AppendToken(&bytecode, "resf");
+    AppendTerminator(&bytecode);
+
+    const auto result = DecodeLegacyNativeCallSignature(
+        bytecode.data(), bytecode.size(), 0U);
+    assert(result.status == SignatureDecodeStatus::kDuplicateResultSink);
 }
 
 void TestEmptySignature() {
@@ -168,6 +186,7 @@ void TestRejectsInvalidInput() {
 int main() {
     TestMixedArgumentSignatureAndIntegerResultSink();
     TestCaseInsensitiveTokensAndFloatResultSink();
+    TestResultSinkTokenPositionIsPreserved();
     TestEmptySignature();
     TestNonZeroInitialOffset();
     TestRejectsUnknownAndMalformedTokens();

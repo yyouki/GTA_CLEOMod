@@ -83,3 +83,7 @@ For `resi` and `resf`, a required adapter callback receives the native destinati
 The new AArch64 QEMU integration test runs a complete synthetic path: fixed-width signature decoding, typed value preparation, actual AAPCS64 function invocation with independent GPR/FPR registers and a 64-bit `ref` pointer, and callback-based I32/F32 result storage. It also verifies that failed native calls do not modify the result destination.
 
 This test exercises the reusable native-call pipeline but is not a live `0DDE` opcode handler. It does not know the game's `CRunningScript` layout, collect its parameters, locate its result variable or resolve the target function address. Those game-version-specific operations remain disabled until a verified adapter exists.
+
+## Ordered `0DDE` token stream
+
+`NativeCallSignature::tokens` preserves the original token order, including result-destination tokens. This matters because `CollectParameters` and `GetPointerToScriptVariable` consume the live script stream in sequence; separate argument/result collections cannot reconstruct that read order. A game adapter must replay the ordered tokens when extracting values.

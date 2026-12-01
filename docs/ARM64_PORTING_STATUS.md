@@ -354,3 +354,7 @@ For `resi`/`resf`, the module requires an adapter-provided typed writeback callb
 The QEMU integration test covers both I32 and F32 return paths end-to-end using test functions compiled for AArch64, mixed integer/FP/pointer parameters, a full-width native pointer and failure-without-writeback behavior. CI also compiles the new executor into an ELF64/AArch64 object and checks its symbol.
 
 **Still not a CLEO runtime integration:** the executor is not registered as opcode `0DDE`; it still needs a verified game adapter to collect `i`/`f` values, resolve `ref` and result-slot pointers, find native function addresses, and own pointer lifetimes. No game/device acceptance test exists, and the ARM64 build gate remains enabled.
+
+## Native-call token ordering
+
+The `0DDE` parser now retains both the typed argument list and the original ordered token sequence, including `resi`/`resf`. This prevents a future adapter from incorrectly reordering script-stream consumption. It does not yet read values from a live game script.

@@ -13,6 +13,15 @@ enum class NativeArgumentKind : uint8_t {
     kPointer
 };
 
+// Preserves the exact order in which 0DDE consumes script parameters.
+enum class NativeCallTokenKind : uint8_t {
+    kI32,
+    kF32,
+    kPointer,
+    kResultI32,
+    kResultF32
+};
+
 enum class NativeResultSinkKind : uint8_t {
     kNone,
     kI32,
@@ -21,6 +30,7 @@ enum class NativeResultSinkKind : uint8_t {
 
 struct NativeCallSignature {
     std::vector<NativeArgumentKind> arguments;
+    std::vector<NativeCallTokenKind> tokens;
     NativeResultSinkKind result_sink = NativeResultSinkKind::kNone;
     std::size_t encoded_size = 0;
 };

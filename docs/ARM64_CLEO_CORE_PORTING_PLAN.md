@@ -96,3 +96,7 @@ These are supporting components, not an interpreter, opcode engine, game-layout 
 - Do not claim support based only on an ELF64 wrapper that still embeds or calls an ELF32 runtime.
 
 The ARM64 build guard in `Android.mk` must remain until all phase exit criteria are met.
+
+## Native-call script input ordering
+
+`NativeCallSignature::tokens` preserves the original token order, including result-destination tokens. This matters because `CollectParameters` and `GetPointerToScriptVariable` consume the live script stream in sequence; separate argument/result collections cannot reconstruct that read order. A game adapter must replay the ordered tokens when extracting values. The ordered token representation is portable metadata only; no live `CRunningScript` layout or game-specific reader is implemented yet.
