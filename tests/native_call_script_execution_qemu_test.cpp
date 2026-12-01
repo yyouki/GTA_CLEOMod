@@ -112,7 +112,7 @@ void TestEndToEndOrderedScriptNativeCall() {
 
     uint32_t pointed_value = 7U;
     float result = 0.0F;
-    MockScript script{
+    MockScript script(
         {NativeCallReadKind::kI32, NativeCallReadKind::kResultF32,
          NativeCallReadKind::kF32, NativeCallReadKind::kPointer},
         {5U, static_cast<uint64_t>(reinterpret_cast<uintptr_t>(&result)),
@@ -139,7 +139,7 @@ void TestReaderAndNativeFailuresSuppressLaterStages() {
     signature.result_sink = cleomod::scm_vm::NativeResultSinkKind::kF32;
 
     float result = 19.0F;
-    MockScript script{
+    MockScript script(
         {NativeCallReadKind::kI32, NativeCallReadKind::kResultF32},
         {3U, static_cast<uint64_t>(reinterpret_cast<uintptr_t>(&result))});
     auto api = MakeHostApi(&script);
