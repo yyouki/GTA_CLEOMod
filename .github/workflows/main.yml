@@ -136,7 +136,8 @@ jobs:
           "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" -g /tmp/cleomod-arm64-runtime-api-bootstrap.o | grep -q "cleo_arm64_bootstrap_runtime_v1"
           "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" -g /tmp/cleomod-arm64-typed-call.o | grep -q "cleomod_arm64_host_call_native_aapcs64"
           "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" -C -g /tmp/cleomod-scm-control-flow-vm-arm64.o | grep -q "cleomod::scm_vm::StepControlFlow"
-          "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" -C -g /tmp/cleomod-bytecode-cursor-arm64.o | grep -q "BytecodeCursor::ReadLengthPrefixedString"
+          "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" -C -g /tmp/cleomod-bytecode-cursor-arm64.o > /tmp/cleomod-bytecode-cursor-arm64.symbols
+          grep -q "BytecodeCursor::ReadLengthPrefixedString" /tmp/cleomod-bytecode-cursor-arm64.symbols
           "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" -g /tmp/cleomod-arm64-typed-call-asm.o | grep -q "cleomod_aapcs64_call_raw"
           "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" -g /tmp/cleomod-arm64-typed-call-probe.o | grep -q "cleomod_arm64_typed_call_probe"
           echo "Verified AArch64 runtime validator, bootstrap and typed-call bridge symbols."
