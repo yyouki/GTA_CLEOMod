@@ -64,6 +64,43 @@ void TestTokenKindsUseTheCorrectHostCallbacks() {
     assert(value > UINT32_MAX);
 }
 
+
+int32_t CallNativeNoResult(void* context, uintptr_t function_address,
+                           const cleo_arm64_native_argument_v1* arguments,
+                           uint32_t argument_count,
+                           cleo_arm64_native_result_v1* result) {
+    auto* fixture = static_cast<HostScriptFixture*>(context);
+    if (function_address != static_cast<uintptr_t>(0x7777U) ||
+        arguments == nullptr || argument_count != 1U || result != nullptr ||
+        arguments[0].kind != CLEO_ARM64_ARGUMENT_I32 ||
+        arguments[0].value.i32 != 0x1234567) return 1;
+    ++fixture->native_calls;
+    return 0;
+}
+
+void TestBytecodeOpcodeCanUseHostApiDirectly() {
+    HostScriptFixture fixture;
+    fixture.parameters[0].i = 0x01234567;
+    cleo_arm64_host_api_v1 api = {};
+    api.context = &fixture;
+    api.read_param = &ReadParam;
+    api.get_script_variable = &GetScriptVariable;
+    api.call_native = &CallNativeNoResult;
+
+    const uint8_t bytecode[] = {
+        'i', 0U, 0U, 0U, 0U, 0U, 0U, 0U,
+        0U};
+    uint32_t instruction_pointer = 0U;
+    assert(cleomod::scm_vm::ExecuteLegacyNativeCallOpcodeWithHostApi(
+        bytecode, sizeof(bytecode), &instruction_pointer,
+        &api, fixture.expected_script, static_cast<uintptr_t>(0x7777U),
+        nullptr, nullptr) == cleomod::scm_vm::NativeCallScriptExecutionStatus::kOk);
+    assert(instruction_pointer == sizeof(bytecode));
+    assert(fixture.parameter_reads == 1U);
+    assert(fixture.variable_reads == 0U);
+    assert(fixture.native_calls == 1U);
+}
+
 void TestRejectsNullAndUnavailableHostCallbacks() {
     uint64_t value = 0U;
     HostScriptFixture fixture;
@@ -93,5 +130,6 @@ void TestRejectsNullAndUnavailableHostCallbacks() {
 
 int main() {
     TestTokenKindsUseTheCorrectHostCallbacks();
+    TestBytecodeOpcodeCanUseHostApiDirectly();
     TestRejectsNullAndUnavailableHostCallbacks();
 }

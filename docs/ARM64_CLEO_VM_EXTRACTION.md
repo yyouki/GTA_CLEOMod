@@ -161,3 +161,12 @@ to reimplement token-kind dispatch, but it does not supply the missing runtime
 producer or a real `CRunningScript` implementation. The native result
 writeback remains a separate caller-supplied callback so the runtime can
 validate the destination at write time.
+
+
+The host adapter also exposes `ExecuteLegacyNativeCallOpcodeWithHostApi`,
+which composes bytecode signature decoding, host-API parameter/variable
+reads, scalar native dispatch and caller-supplied result writeback. A smoke
+test exercises this entry point with a mock host API and confirms the script
+instruction pointer advances before parameter collection. This remains a
+contract-level integration: the mock host is not the GTA process or a CLEO
+runtime producer.
