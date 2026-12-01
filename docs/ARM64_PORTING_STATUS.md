@@ -2,7 +2,16 @@
 
 **Working branch:** `arm64-porting`  
 **Baseline branch:** `RUSJJ_CLEO_MOD`  
-**Status:** ARM64 port not implemented. The branch currently preserves and verifies the known-good ARM32 build; it deliberately rejects an ARM64 build instead of producing a misleading or unsafe library.
+**Status:** The full legacy CLEOMod ARM64 port is not complete. A separate AML64 module now builds as ELF64/AArch64, loads `.csa` scripts, and implements CLEO opcodes `0DD1`-`0DD6` and `0DDE`. The original embedded CLEO core and root ARM32 wrapper remain 32-bit, so the full-runtime ARM64 guard is intentionally retained.
+
+## Latest verified CI artifact
+
+Run [#46753535398](https://github.com/yyouki/GTA_CLEOMod/actions/runs/46753535398)
+completed successfully. It built and ELF-verified the standalone ARM64 module,
+passed the QEMU context-call test, completed the pinned ARMPatch audit, and
+rebuilt the ARM32 baseline. The uploaded artifact is named
+`cleomod-arm64-native-opcode-module`; download it from the run's **Artifacts**
+section. It is a test module, not a device-validated release.
 
 ## Confirmed blockers
 
@@ -21,7 +30,7 @@ The CI check in `scripts/verify_embedded_cleo_abi.py` extracts the byte array an
 
 ### 2. Wrapper contains ARM32-only code
 
-`main.cpp` contains `Opcode0DD2_inject()`, which is declared as Thumb-mode naked assembly and uses ARM registers/instructions. That routine needs a separately designed AArch64 implementation, not a compiler-flag change.
+The legacy root `main.cpp` still contains the Thumb-only `Opcode0DD2_inject()` trampoline and remains ARM32-only. The separate `arm64_runtime` target now has its own AArch64 context-call bridge; this does not make the embedded 32-bit core or root wrapper safe for ARM64.
 
 ### 3. Wrapper assumes old binary offsets
 
@@ -46,11 +55,11 @@ Changing these locals to `uintptr_t` alone would not solve the problem: the valu
 
 ## Porting sequence
 
-1. **Rebuildable runtime source:** establish a reproducible build of the original CLEO runtime source and verify that its ARM32 output matches the runtime embedded here. The separate `cleolibrary/CLEO-ANDROID` source tree identifies itself as CLEO Android 2.0.1 (April 2021), with game support documented through SA 2.00. It is a reference source, not proof of compatibility with current 64-bit game binaries.
-2. **AArch64 runtime backend:** port memory protection/writes, branch relocation, function hooks, context-call assembly and other architecture-dependent code. Build and verify a real ELF64/AArch64 runtime.
-3. **Game-version backend:** derive and validate AArch64 game symbols, offsets, structure layouts and supported package versions. Keep unverified game versions disabled.
-4. **AML wrapper backend:** replace the Thumb-only trampoline, remove assumptions about the old embedded runtime layout, and expose the CLEO interface only after its ABI and runtime version are validated.
-5. **Device acceptance tests:** verify loading, script startup, opcode dispatch, menu/input, memory operations, plugin interface compatibility and graceful failure on unsupported game versions.
+1. **Opcode coverage:** extend the standalone AArch64 module beyond `0DD1`-`0DD6` and `0DDE`; prioritize label addresses, memory access, mutex variables, invokable scripts and the remaining CLEO4 opcodes.
+2. **Script formats:** add `.csi` invokable scripts and `.fxt` text loading, plus restart/save-load lifecycle handling.
+3. **Memory/address API:** implement safe 64-bit image-base aliases and bounded memory operations without exposing truncated native pointers.
+4. **Legacy core replacement:** either port the remaining CLEO runtime or keep the standalone module as a separately versioned runtime; do not re-enable the old embedded ELF32 core in an ARM64 process.
+5. **Device acceptance tests:** validate AML loading, `.csa` startup, opcode behavior, script termination/restart, input/UI, memory operations and unsupported-version failure on an actual GTA SA 2.10 64-bit device.
 
 ## Acceptance criteria for enabling ARM64
 
@@ -66,7 +75,7 @@ ARM64 must not be added to `APP_ABI` until all of these are true:
 
 ## Current CI scope
 
-The workflow intentionally builds and verifies the existing ARM32 baseline only. An ARM64 request through NDK is rejected by `Android.mk` until the runtime and wrapper backends are ready. A green baseline workflow is not an ARM64 completion claim.
+The workflow now builds two separate outputs: the unchanged ARM32 baseline and a partial `libCLEOMod64.so` from `arm64_runtime/Android.mk`. The root `Android.mk` still rejects the full legacy ARM64 build because `libcleo.cpp` embeds an ELF32/EM_ARM core. A green partial-module CI run is not a full CLEOMod ARM64 completion claim.
 
 
 Workflow activation note: after enabling GitHub Actions, a new push is required to trigger the baseline job; enabling workflows does not replay earlier pushes.
@@ -79,9 +88,7 @@ The older [CLEO-ANDROID](https://github.com/cleolibrary/CLEO-ANDROID) source tre
 
 ## AArch64 CI preflight
 
-The workflow now has a separate `arm64-toolchain-preflight` job. It compiles `tests/arm64_abi_probe.cpp` with the NDK AArch64 target and verifies that the emitted object is ELF64/AArch64. The probe also asserts that native pointers and function pointers are 64-bit while SCM words remain 32-bit.
-
-This job checks compiler/toolchain readiness only. It does not build `libCLEOMod.so`, replace the embedded runtime, test hooks, or prove in-game compatibility. The independent `build-arm32-baseline` job remains the regression check for the existing ARM32 build.
+The workflow compiles the GTA SA 2.10 PSDK adapter and AML64 hook surface, executes host and QEMU AArch64 tests, builds the standalone `libCLEOMod64.so`, audits the pinned ARMPatch/Gloss backend, checks ELF64/AArch64 objects, and separately rebuilds/verifies the ARM32 baseline. These checks establish build and ABI consistency only; they do not prove that the game binary exposes the expected symbols or that scripts execute correctly on-device.
 
 ## Verified ARM32 baseline run
 
@@ -122,23 +129,14 @@ AArch64-specific `CRunningScript` layout (`CHECKSIZE(..., 0x100, 0x130)`),
 It declares `CollectParameters`, `GetPointerToScriptVariable`, and
 `ProcessOneCommand` through the target's C++ symbols.
 
-The PSDK's `Events.h` also declares a before-event for
-`CRunningScript::ProcessOneCommand`. The new
-`runtime/arm64/gtasa210_psdk_script_access.*` adapter calls the PSDK script
-methods to read one SCM parameter or obtain a variable destination. This is
-the concrete game-API access layer needed by the portable 0DDE native-call
-pipeline; its callbacks are not yet registered into a live opcode handler.
+The PSDK's `Events.h` and symbol declarations are now used by the separate AML64 module. `runtime/arm64/gtasa210_psdk_script_access.*` reads bounded script regions and delegates parameter/variable access to the PSDK. `ProcessOneCommand` is hooked through AML64, and the opcode dispatcher is wired to the script loader and native-call host adapter. The module is built, but the expected symbols and hook behavior still require device validation.
 
 CI downloads the PSDK at the exact pinned revision and cross-compiles both
 the ABI probe and script-access adapter for Android AArch64. The probe asserts
 the 64-bit pointer width, 32-bit SCM parameter width and 0x130-byte
 `CRunningScript` layout, and instantiates the PSDK before-event interface.
 
-This is stronger than the previous generic ABI probes, but it still does not
-prove the installed game's binary matches the PSDK's expected build, install
-the hook, register CLEO opcodes, or validate script execution on a device.
-The game package/version/build identity must still be checked before any live
-hook is enabled.
+This is stronger than a generic ABI probe, but it still does not prove the installed game's binary matches the PSDK's expected build or that the hook resolves the expected symbol at runtime. The module fails closed if required library/symbol lookups fail; live behavior still needs device validation.
 
 ## Minimal CLEO .csa script loader
 
@@ -186,12 +184,12 @@ CLEOMod's opcode set. CI builds the standalone ARM64 shared object and checks
 its ELF architecture and exported AML entrypoint. Device installation and
 in-game validation are still required.
 
-## Legacy 0DD1 / 0DDE opcode adapter
+## Legacy CLEO opcode adapter (0DD1-0DD6 and 0DDE)
 
 The hook callback recognizes these legacy CLEO opcodes:
-- `0DD1`: resolves a static or script string-variable symbol name from
-  `libGTASA.so`, stores the full native function address in the typed handle
-  registry, and writes only the 32-bit SCM handle to the destination variable.
+- `0DD1`: resolves a static fixed-short, fixed-long, or Pascal symbol name
+  from `libGTASA.so`, stores the full native function address in the typed
+  handle registry, and writes only the 32-bit SCM handle to the destination.
 - `0DD2`: calls a typed function handle using the per-script 50-word
   integer context and the AArch64 context-call bridge. The result is written
   back to context word zero, matching the legacy context adapter.
