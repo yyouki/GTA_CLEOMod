@@ -8,7 +8,7 @@ namespace {
 
 struct HostScriptFixture {
     void* expected_script = reinterpret_cast<void*>(static_cast<uintptr_t>(0x1234U));
-    cleo_arm64_data_v1 parameters[3] = {};
+    cleo_arm64_data_v1 parameters[4] = {};
     cleo_arm64_data_v1 variables[3] = {};
     uint32_t parameter_reads = 0U;
     uint32_t variable_reads = 0U;
@@ -25,7 +25,7 @@ struct HostScriptFixture {
 cleo_arm64_data_v1* ReadParam(void* context, void* script_handle) {
     auto* fixture = static_cast<HostScriptFixture*>(context);
     if (script_handle != fixture->expected_script || fixture->fail_parameter ||
-        fixture->parameter_reads >= 3U) return nullptr;
+        fixture->parameter_reads >= 4U) return nullptr;
     cleo_arm64_data_v1* parameter =
         &fixture->parameters[fixture->parameter_reads++];
     if (fixture->instruction_pointer != nullptr) {
