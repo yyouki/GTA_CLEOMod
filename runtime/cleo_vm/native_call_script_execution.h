@@ -32,9 +32,7 @@ NativeCallScriptExecutionStatus ExecuteLegacyNativeCallFromScript(
     const cleo_arm64_host_api_v1* host_api,
     uintptr_t function_address,
     NativeResultWritebackCallback writeback,
-    void* writeback_context,
-    NativeCallInstructionPointerCommitCallback commit_instruction_pointer = nullptr,
-    void* commit_context = nullptr);
+    void* writeback_context);
 
 /*
  * Parses the encoded 0DDE token list at *instruction_pointer, advances past
@@ -53,7 +51,9 @@ NativeCallScriptExecutionStatus ExecuteLegacyNativeCallOpcode(
     const cleo_arm64_host_api_v1* host_api,
     uintptr_t function_address,
     NativeResultWritebackCallback writeback,
-    void* writeback_context);
+    void* writeback_context,
+    NativeCallInstructionPointerCommitCallback commit_instruction_pointer = nullptr,
+    void* commit_context = nullptr);
 
 }  // namespace scm_vm
 }  // namespace cleomod
