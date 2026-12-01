@@ -5,7 +5,6 @@
 #include <cassert>
 #include <cstdint>
 #include <cstring>
-#include <cstdio>
 #include <vector>
 
 namespace {
@@ -38,23 +37,14 @@ int32_t TestCallNative(void* context, uintptr_t function_address,
     auto* state = static_cast<TestContext*>(context);
     ++state->native_calls;
     if (state->fail_native_call) return 1;
-    std::fprintf(stderr, "native callback enter argc=%u fn=%zx result=%p\\n",
-                 argument_count, static_cast<size_t>(function_address),
-                 static_cast<void*>(result));
-    const auto call_status = cleomod::arm64::CallAapcs64TypedNative(
-        function_address, arguments, argument_count, result);
-    std::fprintf(stderr, "native callback exit status=%d\\n",
-                 static_cast<int32_t>(call_status));
-    return static_cast<int32_t>(call_status);
+    return static_cast<int32_t>(cleomod::arm64::CallAapcs64TypedNative(
+        function_address, arguments, argument_count, result));
 }
 
 int32_t TestWriteback(void* context, uintptr_t destination, uint32_t result_kind,
     const cleo_arm64_native_argument_value_v1* result_value) {
     auto* state = static_cast<TestContext*>(context);
     ++state->writebacks;
-    std::fprintf(stderr, "writeback enter kind=%u destination=%zx value=%p\\n",
-                 result_kind, static_cast<size_t>(destination),
-                 static_cast<const void*>(result_value));
     if (state->fail_writeback || destination == 0U || result_value == nullptr) return 1;
     if (result_kind == CLEO_ARM64_ARGUMENT_I32) {
         *reinterpret_cast<int32_t*>(destination) = result_value->i32;
@@ -75,6 +65,10 @@ extern "C" float FloatNativeTarget(int32_t integer_value, float float_value,
 extern "C" int32_t IntegerNativeTarget(int32_t integer_value,
                                         const uint32_t* reference_value) {
     return integer_value + static_cast<int32_t>(*reference_value);
+}
+
+extern "C" int32_t IntegerOnlyNativeTarget(int32_t integer_value) {
+    return integer_value * 3;
 }
 
 cleo_arm64_host_api_v1 MakeHostApi(TestContext* context) {
@@ -155,6 +149,26 @@ void TestCallFailureSuppressesWriteback() {
     assert(context.native_calls == 1U && context.writebacks == 0U);
 }
 
+void TestWritebackFailureIsReported() {
+    std::vector<uint8_t> bytes;
+    AppendToken(&bytes, "i");
+    AppendToken(&bytes, "resi");
+    bytes.push_back(0U);
+    const uint64_t raw[] = {12U};
+    int32_t destination = 44;
+    auto plan = MakePlan(bytes, raw, 1U, reinterpret_cast<uintptr_t>(&destination));
+
+    TestContext context;
+    context.fail_writeback = true;
+    auto api = MakeHostApi(&context);
+    const auto status = cleomod::scm_vm::ExecuteLegacyNativeCall(
+        &api, reinterpret_cast<uintptr_t>(&IntegerOnlyNativeTarget), plan,
+        &TestWriteback, &context);
+    assert(status == cleomod::scm_vm::NativeCallExecutionStatus::kResultWritebackFailed);
+    assert(destination == 44);
+    assert(context.native_calls == 1U && context.writebacks == 1U);
+}
+
 void TestNoResultSinkAndMalformedInput() {
     std::vector<uint8_t> bytes;
     AppendToken(&bytes, "i"); bytes.push_back(0U);
@@ -163,33 +177,29 @@ void TestNoResultSinkAndMalformedInput() {
     TestContext context;
     auto api = MakeHostApi(&context);
     assert(cleomod::scm_vm::ExecuteLegacyNativeCall(
-        &api, reinterpret_cast<uintptr_t>(&IntegerNativeTarget), plan,
+        &api, reinterpret_cast<uintptr_t>(&IntegerOnlyNativeTarget), plan,
         nullptr, &context) == cleomod::scm_vm::NativeCallExecutionStatus::kOk);
 
     auto no_call = api;
     no_call.call_native = nullptr;
     assert(cleomod::scm_vm::ExecuteLegacyNativeCall(
-        &no_call, reinterpret_cast<uintptr_t>(&IntegerNativeTarget), plan,
+        &no_call, reinterpret_cast<uintptr_t>(&IntegerOnlyNativeTarget), plan,
         nullptr, &context) == cleomod::scm_vm::NativeCallExecutionStatus::kInvalidInput);
     assert(cleomod::scm_vm::ExecuteLegacyNativeCall(
         &api, 0U, plan, nullptr, &context) ==
         cleomod::scm_vm::NativeCallExecutionStatus::kInvalidFunction);
     plan.arguments[0].reserved = 1U;
     assert(cleomod::scm_vm::ExecuteLegacyNativeCall(
-        &api, reinterpret_cast<uintptr_t>(&IntegerNativeTarget), plan,
+        &api, reinterpret_cast<uintptr_t>(&IntegerOnlyNativeTarget), plan,
         nullptr, &context) == cleomod::scm_vm::NativeCallExecutionStatus::kInvalidPlan);
 }
 
 }  // namespace
 
 int main() {
-    std::fprintf(stderr, "test F32 begin\\n");
     TestEndToEndF32Result();
-    std::fprintf(stderr, "test I32 begin\\n");
     TestEndToEndI32ResultAndWideReference();
-    std::fprintf(stderr, "test failure-path begin\\n");
     TestCallFailureSuppressesWriteback();
-    std::fprintf(stderr, "test no-result begin\\n");
+    TestWritebackFailureIsReported();
     TestNoResultSinkAndMalformedInput();
-    std::fprintf(stderr, "all execution tests passed\\n");
 }
