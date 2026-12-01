@@ -5,6 +5,7 @@
 #include <cassert>
 #include <cstdint>
 #include <cstring>
+#include <cstdio>
 #include <vector>
 
 namespace {
@@ -37,14 +38,23 @@ int32_t TestCallNative(void* context, uintptr_t function_address,
     auto* state = static_cast<TestContext*>(context);
     ++state->native_calls;
     if (state->fail_native_call) return 1;
-    return static_cast<int32_t>(cleomod::arm64::CallAapcs64TypedNative(
-        function_address, arguments, argument_count, result));
+    std::fprintf(stderr, "native callback enter argc=%u fn=%zx result=%p\\n",
+                 argument_count, static_cast<size_t>(function_address),
+                 static_cast<void*>(result));
+    const auto call_status = cleomod::arm64::CallAapcs64TypedNative(
+        function_address, arguments, argument_count, result);
+    std::fprintf(stderr, "native callback exit status=%d\\n",
+                 static_cast<int32_t>(call_status));
+    return static_cast<int32_t>(call_status);
 }
 
 int32_t TestWriteback(void* context, uintptr_t destination, uint32_t result_kind,
     const cleo_arm64_native_argument_value_v1* result_value) {
     auto* state = static_cast<TestContext*>(context);
     ++state->writebacks;
+    std::fprintf(stderr, "writeback enter kind=%u destination=%zx value=%p\\n",
+                 result_kind, static_cast<size_t>(destination),
+                 static_cast<const void*>(result_value));
     if (state->fail_writeback || destination == 0U || result_value == nullptr) return 1;
     if (result_kind == CLEO_ARM64_ARGUMENT_I32) {
         *reinterpret_cast<int32_t*>(destination) = result_value->i32;
@@ -173,8 +183,13 @@ void TestNoResultSinkAndMalformedInput() {
 }  // namespace
 
 int main() {
+    std::fprintf(stderr, "test F32 begin\\n");
     TestEndToEndF32Result();
+    std::fprintf(stderr, "test I32 begin\\n");
     TestEndToEndI32ResultAndWideReference();
+    std::fprintf(stderr, "test failure-path begin\\n");
     TestCallFailureSuppressesWriteback();
+    std::fprintf(stderr, "test no-result begin\\n");
     TestNoResultSinkAndMalformedInput();
+    std::fprintf(stderr, "all execution tests passed\\n");
 }
