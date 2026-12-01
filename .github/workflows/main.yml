@@ -210,6 +210,51 @@ jobs:
           ndk-version: r24
           local-cache: true
 
+      - name: Compile existing CLEOMod sources for AArch64 (objects only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          clang="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++"
+          common=(--target=aarch64-linux-android21 -std=c++17 -O2 -DNDEBUG -DAML_CLEO -fPIC -I. -I./AArchASMHelper -I./mini-scanf-cleo)
+          sources=(
+            main.cpp
+            libcleo.cpp
+            cleo201_refactor.cpp
+            cleo4opcodes.cpp
+            cleo5opcodes.cpp
+            cleomath.cpp
+            mod/logger.cpp
+            mod/config.cpp
+            runtime/scm_native_handle_table.cpp
+            runtime/scm_native_handle_registry.cpp
+            runtime/scm_virtual_address_space.cpp
+            runtime/arm64/opcode0dd2_adapter.cpp
+            runtime/arm64/call_context_aarch64.cpp
+          )
+          for source in "${sources[@]}"; do
+            object="/tmp/cleomod-wrapper-arm64-$(printf '%s' "$source" | tr '/.' '__').o"
+            echo "Compile-only AArch64 source audit: $source"
+            "$clang" "${common[@]}" -c "$source" -o "$object"
+            header="$(readelf -h "$object")"
+            grep -Eq 'Class:[[:space:]]+ELF64' <<< "$header"
+            grep -Eq 'Machine:[[:space:]]+AArch64' <<< "$header"
+          done
+          "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/clang" \
+            --target=aarch64-linux-android21 -std=c11 -O2 -fPIC \
+            -I. -I./mini-scanf-cleo -c mini-scanf-cleo/c_scan.c \
+            -o /tmp/cleomod-wrapper-arm64-mini-scanf.o
+          header="$(readelf -h /tmp/cleomod-wrapper-arm64-mini-scanf.o)"
+          grep -Eq 'Class:[[:space:]]+ELF64' <<< "$header"
+          grep -Eq 'Machine:[[:space:]]+AArch64' <<< "$header"
+          "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/clang" \
+            --target=aarch64-linux-android21 -c runtime/arm64/call_context_aarch64.S \
+            -o /tmp/cleomod-wrapper-arm64-call-context-asm.o
+          header="$(readelf -h /tmp/cleomod-wrapper-arm64-call-context-asm.o)"
+          grep -Eq 'Class:[[:space:]]+ELF64' <<< "$header"
+          grep -Eq 'Machine:[[:space:]]+AArch64' <<< "$header"
+          echo "All selected wrapper translation units compile as ELF64/AArch64 objects."
+          echo "Object-only audit: no plugin was linked and no ARM64 install artifact was produced."
+
       - name: Compile SCM registry and call-context bridge for AArch64
         shell: bash
         run: |
@@ -269,6 +314,9 @@ jobs:
           grep -q "ExecuteLegacyNativeCallFromScript" /tmp/cleomod-native-call-script-execution-arm64.symbols
           "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" -C -g /tmp/cleomod-native-call-host-adapter-arm64.o > /tmp/cleomod-native-call-host-adapter-arm64.symbols
           grep -q "ReadNativeCallTokenFromHostApi" /tmp/cleomod-native-call-host-adapter-arm64.symbols
+          grep -q "WriteNativeCallResultToHostApi" /tmp/cleomod-native-call-host-adapter-arm64.symbols
+          grep -q "ExecuteLegacyNativeCallOpcodeWithHostApi" /tmp/cleomod-native-call-host-adapter-arm64.symbols
+          grep -q "ExecuteLegacyNativeCallOpcodeFromHostScript" /tmp/cleomod-native-call-host-adapter-arm64.symbols
           "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" -g /tmp/cleomod-arm64-typed-call-asm.o | grep "cleomod_aapcs64_call_raw" > /dev/null
           "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" -g /tmp/cleomod-arm64-typed-call-probe.o | grep "cleomod_arm64_typed_call_probe" > /dev/null
           echo "Verified AArch64 runtime validator, bootstrap and typed-call bridge symbols."
