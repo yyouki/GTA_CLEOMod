@@ -175,11 +175,11 @@ jobs:
             grep -Eq 'Machine:[[:space:]]+AArch64' <<< "$header"
             echo "Verified ELF64/AArch64 object: $file"
           done
-          "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" -g /tmp/cleomod-arm64-runtime-api-c-probe.o | grep -q "cleomod_arm64_runtime_api_c_probe"
-          "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" -g /tmp/cleomod-arm64-runtime-api-validation.o | grep -q "cleo_arm64_validate_runtime_v1"
-          "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" -g /tmp/cleomod-arm64-runtime-api-bootstrap.o | grep -q "cleo_arm64_bootstrap_runtime_v1"
-          "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" -g /tmp/cleomod-arm64-typed-call.o | grep -q "cleomod_arm64_host_call_native_aapcs64"
-          "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" -C -g /tmp/cleomod-scm-control-flow-vm-arm64.o | grep -q "cleomod::scm_vm::StepControlFlow"
+          "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" -g /tmp/cleomod-arm64-runtime-api-c-probe.o | grep "cleomod_arm64_runtime_api_c_probe" > /dev/null
+          "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" -g /tmp/cleomod-arm64-runtime-api-validation.o | grep "cleo_arm64_validate_runtime_v1" > /dev/null
+          "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" -g /tmp/cleomod-arm64-runtime-api-bootstrap.o | grep "cleo_arm64_bootstrap_runtime_v1" > /dev/null
+          "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" -g /tmp/cleomod-arm64-typed-call.o | grep "cleomod_arm64_host_call_native_aapcs64" > /dev/null
+          "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" -C -g /tmp/cleomod-scm-control-flow-vm-arm64.o | grep "cleomod::scm_vm::StepControlFlow" > /dev/null
           "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" -C -g /tmp/cleomod-bytecode-cursor-arm64.o > /tmp/cleomod-bytecode-cursor-arm64.symbols
           grep -q "BytecodeCursor::ReadLengthPrefixedString" /tmp/cleomod-bytecode-cursor-arm64.symbols
           "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" -C -g /tmp/cleomod-native-call-signature-arm64.o > /tmp/cleomod-native-call-signature-arm64.symbols
@@ -188,16 +188,16 @@ jobs:
           grep -q "PrepareLegacyNativeCall" /tmp/cleomod-native-call-marshalling-arm64.symbols
           "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" -C -g /tmp/cleomod-native-call-execution-arm64.o > /tmp/cleomod-native-call-execution-arm64.symbols
           grep -q "ExecuteLegacyNativeCall" /tmp/cleomod-native-call-execution-arm64.symbols
-          "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" -g /tmp/cleomod-arm64-typed-call-asm.o | grep -q "cleomod_aapcs64_call_raw"
-          "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" -g /tmp/cleomod-arm64-typed-call-probe.o | grep -q "cleomod_arm64_typed_call_probe"
+          "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" -g /tmp/cleomod-arm64-typed-call-asm.o | grep "cleomod_aapcs64_call_raw" > /dev/null
+          "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" -g /tmp/cleomod-arm64-typed-call-probe.o | grep "cleomod_arm64_typed_call_probe" > /dev/null
           echo "Verified AArch64 runtime validator, bootstrap and typed-call bridge symbols."
-          "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" -g /tmp/cleomod-arm64-runtime-api-probe.o | grep -q "cleomod_arm64_runtime_api_symbol_probe"
-          "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" -g /tmp/cleomod-arm64-runtime-api-probe.o | grep -q "cleo_arm64_runtime_get_api_v1"
-          "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" -g /tmp/cleomod-aml-arm64-hook-api-probe.o | grep -q "cleomod_aml_arm64_hook_api_probe"
-          "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" -g /tmp/cleomod-aml-arm64-hook-api-probe.o | grep -q "cleomod_aml_arm64_redirect_reg_probe"
-          "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" -g /tmp/cleomod-arm64-call-context-asm.o | grep -q "cleomod_call_integer_context_a64"
+          "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" -g /tmp/cleomod-arm64-runtime-api-probe.o | grep "cleomod_arm64_runtime_api_symbol_probe" > /dev/null
+          "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" -g /tmp/cleomod-arm64-runtime-api-probe.o | grep "cleo_arm64_runtime_get_api_v1" > /dev/null
+          "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" -g /tmp/cleomod-aml-arm64-hook-api-probe.o | grep "cleomod_aml_arm64_hook_api_probe" > /dev/null
+          "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" -g /tmp/cleomod-aml-arm64-hook-api-probe.o | grep "cleomod_aml_arm64_redirect_reg_probe" > /dev/null
+          "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" -g /tmp/cleomod-arm64-call-context-asm.o | grep "cleomod_call_integer_context_a64" > /dev/null
           echo "Verified AArch64 call-context trampoline symbol."
-          "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" -g /tmp/cleomod-arm64-opcode0dd2-adapter.o | grep -q "Opcode0DD2_inject"
+          "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" -g /tmp/cleomod-arm64-opcode0dd2-adapter.o | grep "Opcode0DD2_inject" > /dev/null
           echo "Verified AArch64 0DD2 adapter symbol."
           echo "These objects test ABI primitives only; CLEOMod runtime is not ARM64-ready."
 
