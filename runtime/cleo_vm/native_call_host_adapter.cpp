@@ -125,21 +125,24 @@ NativeCallScriptExecutionStatus ExecuteLegacyNativeCallOpcodeFromHostScript(
     if (function_parameter == nullptr) {
         return NativeCallScriptExecutionStatus::kReadFailed;
     }
+    // read_param may reuse its backing ScriptParams slot on the next call.
+    const uint32_t function_token = function_parameter->u;
+
     cleo_arm64_data_v1* image_base_parameter =
         host_api->read_param(host_api->context, script_handle);
     if (image_base_parameter == nullptr) {
         return NativeCallScriptExecutionStatus::kReadFailed;
     }
+    const uint32_t add_image_base = image_base_parameter->u;
 
-    if (image_base_parameter->u != 0U ||
-        function_parameter->u == 0U ||
-        function_parameter->u > static_cast<uint32_t>(INT32_MAX)) {
+    if (add_image_base != 0U || function_token == 0U ||
+        function_token > static_cast<uint32_t>(INT32_MAX)) {
         return NativeCallScriptExecutionStatus::kInvalidFunction;
     }
 
     void* function = ::cleomod::abi::ResolveScmNativeHandle(
         ::cleomod::abi::NativeHandleKind::kFunction,
-        static_cast<int32_t>(function_parameter->u));
+        static_cast<int32_t>(function_token));
     if (function == nullptr) {
         return NativeCallScriptExecutionStatus::kInvalidFunction;
     }

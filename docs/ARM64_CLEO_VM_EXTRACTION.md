@@ -207,3 +207,11 @@ and script-variable writeback. The test verifies the cursor is advanced by
 the host read callbacks and the expected script slot receives the result.
 This validates the adapter contract only; pointer lifetime and cursor behavior
 must still be implemented by the real runtime producer.
+
+
+The leading function operand is copied immediately after its first host
+parameter read. This is required because a runtime may return a pointer into a
+reused temporary parameter buffer; reading the image-base flag can overwrite
+the same storage. A regression test deliberately returns the same address for
+successive `read_param` calls and confirms the typed function token still
+resolves correctly.
