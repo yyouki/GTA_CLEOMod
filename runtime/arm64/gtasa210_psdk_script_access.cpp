@@ -1,4 +1,5 @@
 #include "gtasa210_psdk_script_access.h"
+#include "gtasa210_external_script_regions.h"
 
 #include <aml-psdk/game_sa/engine/TheScripts.h>
 #include <aml-psdk/game_sa/engine/StreamedScripts.h>
@@ -39,7 +40,8 @@ scm_vm::ScmBytecodeViewStatus ResolveScriptBytecodeView(
 
     // Main script and streamed script buffers are the only regions accepted
     // here. Arbitrary script pointers must be registered by a future loader.
-    scm_vm::ScmBytecodeRegion regions[83] = {};
+    scm_vm::ScmBytecodeRegion regions[
+        83U + kMaxExternalScriptBytecodeRegions] = {};
     size_t region_count = 0U;
 
     const uint8_t* script_space =
@@ -83,6 +85,50 @@ scm_vm::ScmBytecodeViewStatus ResolveScriptBytecodeView(
             regions[region_count++] = {
                 streamed.data, static_cast<size_t>(streamed.m_nsize)
             };
+        }
+    }
+
+    scm_vm::ScmBytecodeRegion external_regions[
+        kMaxExternalScriptBytecodeRegions] = {};
+    const size_t external_count = CopyExternalScriptBytecodeRegions(
+        external_regions, kMaxExternalScriptBytecodeRegions);
+    for (size_t index = 0U; index < external_count; ++index) {
+        const scm_vm::ScmBytecodeRegion& candidate = external_regions[index];
+        bool duplicate = false;
+        const uintptr_t candidate_begin =
+            reinterpret_cast<uintptr_t>(candidate.begin);
+        if (candidate.begin == nullptr || candidate.size == 0U ||
+            candidate.size > UINTPTR_MAX - candidate_begin) {
+            return scm_vm::ScmBytecodeViewStatus::kInvalidRegion;
+        }
+        const uintptr_t candidate_end = candidate_begin + candidate.size;
+
+        for (size_t existing = 0U; existing < region_count; ++existing) {
+            const uintptr_t existing_begin =
+                reinterpret_cast<uintptr_t>(regions[existing].begin);
+            if (regions[existing].size >
+                UINTPTR_MAX - existing_begin) {
+                return scm_vm::ScmBytecodeViewStatus::kInvalidRegion;
+            }
+            const uintptr_t existing_end =
+                existing_begin + regions[existing].size;
+            if (candidate.begin == regions[existing].begin &&
+                candidate.size == regions[existing].size) {
+                duplicate = true;
+                break;
+            }
+            if (candidate_begin < existing_end &&
+                existing_begin < candidate_end) {
+                return scm_vm::ScmBytecodeViewStatus::kInvalidRegion;
+            }
+        }
+
+        if (!duplicate) {
+            if (region_count >=
+                83U + kMaxExternalScriptBytecodeRegions) {
+                return scm_vm::ScmBytecodeViewStatus::kInvalidRegion;
+            }
+            regions[region_count++] = candidate;
         }
     }
 

@@ -140,6 +140,22 @@ the hook, register CLEO opcodes, or validate script execution on a device.
 The game package/version/build identity must still be checked before any live
 hook is enabled.
 
+## External CLEO script-buffer registration
+
+The PSDK bytecode-view adapter can now include up to 64 externally owned
+script regions in addition to the GTA main and streamed-script buffers.
+The exported C ABI functions
+`cleomod_arm64_register_external_script_region` and
+`cleomod_arm64_unregister_external_script_regions` let a future ARM64 CLEO
+loader register and release its bytecode buffers. Regions are bounded to
+16 MiB each, owner-scoped, overlap-checked, and copied under a mutex before
+cursor validation.
+
+The current standalone module does not yet contain the CLEO script loader, so
+no external CLEO buffer is registered automatically. This is an integration
+contract for the core port, not evidence that external CLEO scripts already
+execute.
+
 ## Standalone ARM64 module target
 
 A separate `arm64_runtime` NDK target packages the PSDK script adapter,
