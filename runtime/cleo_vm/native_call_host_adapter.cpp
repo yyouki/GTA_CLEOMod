@@ -6,6 +6,40 @@
 
 namespace cleomod {
 namespace scm_vm {
+namespace {
+
+bool IsCursorAccessValid(const NativeCallHostCursorAccess* access) {
+    return access == nullptr ||
+        (access->read_instruction_pointer != nullptr &&
+         access->write_instruction_pointer != nullptr);
+}
+
+int32_t CommitHostInstructionPointer(void* context, uint32_t offset) {
+    if (context == nullptr) return 1;
+    auto* script = static_cast<NativeCallHostScriptContext*>(context);
+    if (script->instruction_pointer == nullptr ||
+        script->cursor_access == nullptr ||
+        script->cursor_access->write_instruction_pointer == nullptr) {
+        return 1;
+    }
+    *script->instruction_pointer = offset;
+    return script->cursor_access->write_instruction_pointer(
+        script->cursor_access->context, script->script_handle, offset);
+}
+
+int32_t SyncHostInstructionPointerFromScript(
+    NativeCallHostScriptContext* script) {
+    if (script == nullptr || script->cursor_access == nullptr) return 0;
+    if (script->instruction_pointer == nullptr ||
+        script->cursor_access->read_instruction_pointer == nullptr) {
+        return 1;
+    }
+    return script->cursor_access->read_instruction_pointer(
+        script->cursor_access->context, script->script_handle,
+        script->instruction_pointer);
+}
+
+}  // namespace
 
 int32_t ReadNativeCallTokenFromHostApi(
     void* context, NativeCallReadKind kind, uint64_t* value) {
@@ -22,7 +56,10 @@ int32_t ReadNativeCallTokenFromHostApi(
             cleo_arm64_data_v1* parameter = script->host_api->read_param(
                 script->host_api->context, script->script_handle);
             if (parameter == nullptr) return 1;
-            *value = static_cast<uint64_t>(parameter->u);
+            const uint64_t parameter_value =
+                static_cast<uint64_t>(parameter->u);
+            if (SyncHostInstructionPointerFromScript(script) != 0) return 1;
+            *value = parameter_value;
             return 0;
         }
         case NativeCallReadKind::kPointer:
@@ -35,6 +72,7 @@ int32_t ReadNativeCallTokenFromHostApi(
             if (variable == nullptr) return 1;
             const uintptr_t native_pointer =
                 reinterpret_cast<uintptr_t>(variable);
+            if (SyncHostInstructionPointerFromScript(script) != 0) return 1;
             *value = static_cast<uint64_t>(native_pointer);
             if (kind == NativeCallReadKind::kResultI32 ||
                 kind == NativeCallReadKind::kResultF32) {
@@ -88,13 +126,18 @@ NativeCallScriptExecutionStatus ExecuteLegacyNativeCallOpcodeWithHostApi(
     void* script_handle,
     uintptr_t function_address,
     NativeResultWritebackCallback writeback,
-    void* writeback_context) {
-    if (host_api == nullptr || script_handle == nullptr) {
+    void* writeback_context,
+    const NativeCallHostCursorAccess* cursor_access) {
+    if (host_api == nullptr || script_handle == nullptr ||
+        !IsCursorAccessValid(cursor_access) ||
+        (cursor_access != nullptr && instruction_pointer == nullptr)) {
         return NativeCallScriptExecutionStatus::kInvalidInput;
     }
     NativeCallHostScriptContext context = {};
     context.host_api = host_api;
     context.script_handle = script_handle;
+    context.instruction_pointer = instruction_pointer;
+    context.cursor_access = cursor_access;
     if (writeback == nullptr) {
         writeback = &WriteNativeCallResultToHostApi;
         writeback_context = &context;
@@ -102,7 +145,9 @@ NativeCallScriptExecutionStatus ExecuteLegacyNativeCallOpcodeWithHostApi(
     return ExecuteLegacyNativeCallOpcode(
         bytecode, bytecode_size, instruction_pointer,
         &ReadNativeCallTokenFromHostApi, &context,
-        host_api, function_address, writeback, writeback_context);
+        host_api, function_address, writeback, writeback_context,
+        cursor_access == nullptr ? nullptr : &CommitHostInstructionPointer,
+        cursor_access == nullptr ? nullptr : &context);
 }
 
 
@@ -113,13 +158,20 @@ NativeCallScriptExecutionStatus ExecuteLegacyNativeCallOpcodeFromHostScript(
     const cleo_arm64_host_api_v1* host_api,
     void* script_handle,
     NativeResultWritebackCallback writeback,
-    void* writeback_context) {
+    void* writeback_context,
+    const NativeCallHostCursorAccess* cursor_access) {
     if (host_api == nullptr || script_handle == nullptr ||
-        instruction_pointer == nullptr || host_api->read_param == nullptr) {
+        instruction_pointer == nullptr || host_api->read_param == nullptr ||
+        !IsCursorAccessValid(cursor_access)) {
         return NativeCallScriptExecutionStatus::kInvalidInput;
     }
 
     // Legacy 0DDE begins with function-address/token and add-image-base params.
+    if (cursor_access != nullptr &&
+        cursor_access->write_instruction_pointer(
+            cursor_access->context, script_handle, *instruction_pointer) != 0) {
+        return NativeCallScriptExecutionStatus::kCursorSyncFailed;
+    }
     cleo_arm64_data_v1* function_parameter =
         host_api->read_param(host_api->context, script_handle);
     if (function_parameter == nullptr) {
@@ -127,6 +179,11 @@ NativeCallScriptExecutionStatus ExecuteLegacyNativeCallOpcodeFromHostScript(
     }
     // read_param may reuse its backing ScriptParams slot on the next call.
     const uint32_t function_token = function_parameter->u;
+    if (cursor_access != nullptr &&
+        cursor_access->read_instruction_pointer(
+            cursor_access->context, script_handle, instruction_pointer) != 0) {
+        return NativeCallScriptExecutionStatus::kCursorSyncFailed;
+    }
 
     cleo_arm64_data_v1* image_base_parameter =
         host_api->read_param(host_api->context, script_handle);
@@ -134,6 +191,11 @@ NativeCallScriptExecutionStatus ExecuteLegacyNativeCallOpcodeFromHostScript(
         return NativeCallScriptExecutionStatus::kReadFailed;
     }
     const uint32_t add_image_base = image_base_parameter->u;
+    if (cursor_access != nullptr &&
+        cursor_access->read_instruction_pointer(
+            cursor_access->context, script_handle, instruction_pointer) != 0) {
+        return NativeCallScriptExecutionStatus::kCursorSyncFailed;
+    }
 
     if (add_image_base != 0U || function_token == 0U ||
         function_token > static_cast<uint32_t>(INT32_MAX)) {
@@ -150,7 +212,7 @@ NativeCallScriptExecutionStatus ExecuteLegacyNativeCallOpcodeFromHostScript(
     return ExecuteLegacyNativeCallOpcodeWithHostApi(
         bytecode, bytecode_size, instruction_pointer,
         host_api, script_handle, reinterpret_cast<uintptr_t>(function),
-        writeback, writeback_context);
+        writeback, writeback_context, cursor_access);
 }
 
 }  // namespace scm_vm

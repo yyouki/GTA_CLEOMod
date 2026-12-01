@@ -14,6 +14,10 @@ struct HostScriptFixture {
     uint32_t variable_reads = 0U;
     uint32_t native_calls = 0U;
     uint32_t* instruction_pointer = nullptr;
+    uint32_t script_instruction_pointer = 0U;
+    bool use_script_instruction_pointer = false;
+    bool fail_cursor_read = false;
+    bool fail_cursor_write = false;
     uint32_t variable_advance = 0U;
     uint32_t parameter_advance = 0U;
     uintptr_t expected_native_address = static_cast<uintptr_t>(0x7777U);
@@ -29,7 +33,9 @@ cleo_arm64_data_v1* ReadParam(void* context, void* script_handle) {
         fixture->parameter_reads >= 4U) return nullptr;
     cleo_arm64_data_v1* parameter =
         &fixture->parameters[fixture->parameter_reads++];
-    if (fixture->instruction_pointer != nullptr) {
+    if (fixture->use_script_instruction_pointer) {
+        fixture->script_instruction_pointer += fixture->parameter_advance;
+    } else if (fixture->instruction_pointer != nullptr) {
         *fixture->instruction_pointer += fixture->parameter_advance;
     }
     if (fixture->reuse_parameter_storage) {
@@ -45,7 +51,9 @@ cleo_arm64_data_v1* GetScriptVariable(void* context, void* script_handle) {
         fixture->variable_reads >= 3U) return nullptr;
     cleo_arm64_data_v1* variable =
         &fixture->variables[fixture->variable_reads++];
-    if (fixture->instruction_pointer != nullptr) {
+    if (fixture->use_script_instruction_pointer) {
+        fixture->script_instruction_pointer += fixture->variable_advance;
+    } else if (fixture->instruction_pointer != nullptr) {
         *fixture->instruction_pointer += fixture->variable_advance;
     }
     return variable;
@@ -372,6 +380,94 @@ void TestHostOpcodeWritesI32AndSuppressesWritebackOnNativeFailure() {
 }
 
 
+int32_t ReadHostScriptInstructionPointer(
+    void* context, void* script_handle, uint32_t* instruction_pointer) {
+    auto* fixture = static_cast<HostScriptFixture*>(context);
+    if (script_handle != fixture->expected_script ||
+        instruction_pointer == nullptr || fixture->fail_cursor_read) {
+        return 1;
+    }
+    *instruction_pointer = fixture->script_instruction_pointer;
+    return 0;
+}
+
+int32_t WriteHostScriptInstructionPointer(
+    void* context, void* script_handle, uint32_t instruction_pointer) {
+    auto* fixture = static_cast<HostScriptFixture*>(context);
+    if (script_handle != fixture->expected_script ||
+        fixture->fail_cursor_write) {
+        return 1;
+    }
+    fixture->script_instruction_pointer = instruction_pointer;
+    return 0;
+}
+
+void TestHostAdapterSynchronizesNativeScriptCursor() {
+    HostScriptFixture fixture;
+    constexpr uintptr_t kNativeFunction =
+        static_cast<uintptr_t>(0x1234567887654321ULL);
+    int32_t function_token = 0;
+    assert(cleomod::abi::NativeHandles().Insert(
+        cleomod::abi::NativeHandleKind::kFunction,
+        kNativeFunction, function_token));
+
+    fixture.expected_native_address = kNativeFunction;
+    fixture.parameters[0].u = static_cast<uint32_t>(function_token);
+    fixture.parameters[1].u = 0U;
+    fixture.parameters[2].i = 9;
+    fixture.use_script_instruction_pointer = true;
+    fixture.parameter_advance = 4U;
+    fixture.variable_advance = 4U;
+
+    cleo_arm64_host_api_v1 api = {};
+    api.context = &fixture;
+    api.read_param = &ReadParam;
+    api.get_script_variable = &GetScriptVariable;
+    api.call_native = &CallNativeI32;
+
+    const cleomod::scm_vm::NativeCallHostCursorAccess cursor_access = {
+        &ReadHostScriptInstructionPointer,
+        &WriteHostScriptInstructionPointer,
+        &fixture
+    };
+
+    uint8_t bytecode[33] = {};
+    bytecode[8] = static_cast<uint8_t>('i');
+    bytecode[16] = static_cast<uint8_t>('r');
+    bytecode[17] = static_cast<uint8_t>('e');
+    bytecode[18] = static_cast<uint8_t>('s');
+    bytecode[19] = static_cast<uint8_t>('i');
+
+    uint32_t instruction_pointer = 0U;
+    fixture.variables[0].i = 101;
+    assert(cleomod::scm_vm::ExecuteLegacyNativeCallOpcodeFromHostScript(
+        bytecode, sizeof(bytecode), &instruction_pointer,
+        &api, fixture.expected_script, nullptr, nullptr, &cursor_access) ==
+        cleomod::scm_vm::NativeCallScriptExecutionStatus::kOk);
+
+    assert(fixture.script_instruction_pointer == sizeof(bytecode));
+    assert(instruction_pointer == sizeof(bytecode));
+    assert(fixture.variables[0].i == 0x76543210);
+    assert(fixture.parameter_reads == 3U);
+    assert(fixture.variable_reads == 1U);
+    assert(fixture.native_calls == 1U);
+
+    fixture.parameter_reads = 0U;
+    fixture.variable_reads = 0U;
+    fixture.native_calls = 0U;
+    fixture.script_instruction_pointer = 0U;
+    instruction_pointer = 0U;
+    fixture.fail_cursor_write = true;
+    assert(cleomod::scm_vm::ExecuteLegacyNativeCallOpcodeFromHostScript(
+        bytecode, sizeof(bytecode), &instruction_pointer,
+        &api, fixture.expected_script, nullptr, nullptr, &cursor_access) ==
+        cleomod::scm_vm::NativeCallScriptExecutionStatus::kCursorSyncFailed);
+    assert(fixture.native_calls == 0U);
+
+    assert(cleomod::abi::NativeHandles().Erase(
+        function_token, cleomod::abi::NativeHandleKind::kFunction));
+}
+
 void TestRejectsNullAndUnavailableHostCallbacks() {
     uint64_t value = 0U;
     HostScriptFixture fixture;
@@ -407,5 +503,6 @@ int main() {
     TestFunctionOperandSurvivesReusedReadParamStorage();
     TestHostOpcodeWritesTypedFloatResultToScriptVariable();
     TestHostOpcodeWritesI32AndSuppressesWritebackOnNativeFailure();
+    TestHostAdapterSynchronizesNativeScriptCursor();
     TestRejectsNullAndUnavailableHostCallbacks();
 }

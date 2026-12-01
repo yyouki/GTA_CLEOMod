@@ -67,7 +67,9 @@ NativeCallScriptExecutionStatus ExecuteLegacyNativeCallOpcode(
     const cleo_arm64_host_api_v1* host_api,
     uintptr_t function_address,
     NativeResultWritebackCallback writeback,
-    void* writeback_context) {
+    void* writeback_context,
+    NativeCallInstructionPointerCommitCallback commit_instruction_pointer,
+    void* commit_context) {
     if (bytecode == nullptr || instruction_pointer == nullptr ||
         reader == nullptr || host_api == nullptr ||
         host_api->call_native == nullptr) {
@@ -86,6 +88,10 @@ NativeCallScriptExecutionStatus ExecuteLegacyNativeCallOpcode(
 
     // Consume the token list before the adapter starts reading parameters.
     *instruction_pointer = static_cast<uint32_t>(decoded.next_offset);
+    if (commit_instruction_pointer != nullptr &&
+        commit_instruction_pointer(commit_context, *instruction_pointer) != 0) {
+        return NativeCallScriptExecutionStatus::kCursorSyncFailed;
+    }
     return ExecuteLegacyNativeCallFromScript(
         decoded.signature, reader, reader_context, host_api,
         function_address, writeback, writeback_context);

@@ -16,8 +16,12 @@ enum class NativeCallScriptExecutionStatus : uint8_t {
     kInvalidFunction,
     kInvalidPlan,
     kNativeCallFailed,
-    kResultWritebackFailed
+    kResultWritebackFailed,
+    kCursorSyncFailed
 };
+
+using NativeCallInstructionPointerCommitCallback = int32_t (*)(
+    void* context, uint32_t instruction_pointer);
 
 // Reads the live script stream in token order, invokes the scalar native
 // bridge, then delegates result storage to the same game-specific adapter.
@@ -28,7 +32,9 @@ NativeCallScriptExecutionStatus ExecuteLegacyNativeCallFromScript(
     const cleo_arm64_host_api_v1* host_api,
     uintptr_t function_address,
     NativeResultWritebackCallback writeback,
-    void* writeback_context);
+    void* writeback_context,
+    NativeCallInstructionPointerCommitCallback commit_instruction_pointer = nullptr,
+    void* commit_context = nullptr);
 
 /*
  * Parses the encoded 0DDE token list at *instruction_pointer, advances past

@@ -140,6 +140,28 @@ the hook, register CLEO opcodes, or validate script execution on a device.
 The game package/version/build identity must still be checked before any live
 hook is enabled.
 
+## Bounded GTA SA 2.10 script bytecode views and cursor synchronization
+
+The PSDK adapter now resolves a `CRunningScript` bytecode view only from
+known GTA SA memory regions: the main `ScriptSpace` range bounded by
+`MainScriptSize`, or one of the loaded streamed-script buffers bounded by
+its recorded `m_nsize`. Unknown script bases, out-of-range cursors,
+ambiguous overlapping regions, and offsets too large for the 32-bit SCM
+cursor are rejected. Opcode reads use explicit little-endian 16-bit decoding.
+
+The 0DDE host adapter supports an optional two-way cursor bridge. Before
+reading parameters it commits the decoded signature offset to the native
+script cursor; after every parameter or variable read it retrieves the native
+cursor and updates the portable offset. This addresses a real integration
+hazard: PSDK `CollectParameters` and `GetPointerToScriptVariable` advance
+`CRunningScript::m_pCurrentIP`, while the portable parser tracks a separate
+offset. Cursor synchronization failure stops execution before the native call.
+
+Host and QEMU tests cover bounded bytecode views and cursor synchronization.
+CI cross-compiles the PSDK adapter for Android AArch64. This is still not a
+live `ProcessOneCommand` hook, a full CLEO opcode dispatcher, a linked
+AArch64 plugin, or a device acceptance test.
+
 ## Additional AArch64 hook backend research
 
 The current AndroidModLoader interface is more capable than the legacy CLEO source:

@@ -6,11 +6,24 @@
 namespace cleomod {
 namespace scm_vm {
 
+using NativeCallHostCursorReadCallback = int32_t (*)(
+    void* context, void* script_handle, uint32_t* instruction_pointer);
+using NativeCallHostCursorWriteCallback = int32_t (*)(
+    void* context, void* script_handle, uint32_t instruction_pointer);
+
+struct NativeCallHostCursorAccess {
+    NativeCallHostCursorReadCallback read_instruction_pointer = nullptr;
+    NativeCallHostCursorWriteCallback write_instruction_pointer = nullptr;
+    void* context = nullptr;
+};
+
 // Binds portable 0DDE token reads to the runtime host API. script_handle is
 // opaque here; the runtime producer owns its layout and parameter semantics.
 struct NativeCallHostScriptContext {
     const cleo_arm64_host_api_v1* host_api = nullptr;
     void* script_handle = nullptr;
+    uint32_t* instruction_pointer = nullptr;
+    const NativeCallHostCursorAccess* cursor_access = nullptr;
     uintptr_t pending_result_destination = 0U;
     uint32_t pending_result_kind = 0U;
 };
@@ -45,7 +58,8 @@ NativeCallScriptExecutionStatus ExecuteLegacyNativeCallOpcodeWithHostApi(
     void* script_handle,
     uintptr_t function_address,
     NativeResultWritebackCallback writeback,
-    void* writeback_context);
+    void* writeback_context,
+    const NativeCallHostCursorAccess* cursor_access = nullptr);
 
 /*
  * Full opcode operand adapter: consumes the legacy address and image-base
@@ -62,7 +76,8 @@ NativeCallScriptExecutionStatus ExecuteLegacyNativeCallOpcodeFromHostScript(
     const cleo_arm64_host_api_v1* host_api,
     void* script_handle,
     NativeResultWritebackCallback writeback,
-    void* writeback_context);
+    void* writeback_context,
+    const NativeCallHostCursorAccess* cursor_access = nullptr);
 
 }  // namespace scm_vm
 }  // namespace cleomod
