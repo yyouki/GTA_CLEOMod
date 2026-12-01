@@ -72,3 +72,14 @@ The resulting `NativeCallPlan` keeps the native result destination separate from
 Host and AArch64 QEMU tests run the actual signature decoder into this marshaller, check high-bit 64-bit reference pointers, result-sink selection, invalid/null inputs and GPR/FPR classification. The Android NDK job also compiles the marshaller as an ELF64/AArch64 object and verifies its exported C++ symbol.
 
 This is a typed preparation layer, not an integrated `0DDE` opcode handler. The ARM64 runtime build gate remains enabled until the game adapter and compatible AArch64 CLEO core exist.
+
+
+## 0DDE native execution and result writeback boundary
+
+`runtime/cleo_vm/native_call_execution.*` connects a prepared `NativeCallPlan` to the runtime host API's `call_native` callback. It validates the function address, argument tags and result metadata before dispatch. When a native call fails, it never runs result writeback.
+
+For `resi` and `resf`, a required adapter callback receives the native destination pointer and typed return value only after `call_native` reports success. The executor does not dereference the script-variable pointer; the game adapter must validate that pointer and copy the matching I32/F32 value during its valid lifetime. Calls without a result sink do not require a writeback callback.
+
+The new AArch64 QEMU integration test runs a complete synthetic path: fixed-width signature decoding, typed value preparation, actual AAPCS64 function invocation with independent GPR/FPR registers and a 64-bit `ref` pointer, and callback-based I32/F32 result storage. It also verifies that failed native calls do not modify the result destination.
+
+This test exercises the reusable native-call pipeline but is not a live `0DDE` opcode handler. It does not know the game's `CRunningScript` layout, collect its parameters, locate its result variable or resolve the target function address. Those game-version-specific operations remain disabled until a verified adapter exists.

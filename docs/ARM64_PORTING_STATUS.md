@@ -343,3 +343,14 @@ The `runtime/cleo_vm/native_call_marshalling.*` component now bridges decoded `0
 The marshaller rejects argument-count mismatches, argument counts beyond the typed AAPCS64 bridge limit, null `ref` pointers, missing result destinations, unexpected result destinations and unknown signature kinds. Its output is built transactionally; failures leave the caller's plan empty. Tests run a decoded fixed-width `0DDE` signature through the marshaller and verify that integer/pointer values enter the GPR bank while F32 enters the independent FPR bank. CI runs this test natively and under AArch64 QEMU, and cross-compiles the new source with the Android NDK.
 
 **Not integrated:** the marshaller does not collect values from `CRunningScript`, call `GetPointerToScriptVariable`, resolve the target function, invoke it or dereference/write the result destination. Those remain game-adapter responsibilities. The result destination is borrowed and must not outlive the adapter's script-variable pointer lifetime. No live game or device test has been performed.
+
+
+## 0DDE native execution boundary
+
+The new `runtime/cleo_vm/native_call_execution.*` module joins the parsed signature and prepared ABI values to the runtime host API's `call_native` callback. It validates the function address, argument tags, pointer values and result metadata. If the native call returns a failure status, it deliberately skips result writeback.
+
+For `resi`/`resf`, the module requires an adapter-provided typed writeback callback; it never dereferences the script-variable destination itself. That keeps game memory access in the version-specific adapter, where pointer lifetime and script layout can be checked. A no-result signature does not require a writeback callback.
+
+The QEMU integration test covers both I32 and F32 return paths end-to-end using test functions compiled for AArch64, mixed integer/FP/pointer parameters, a full-width native pointer and failure-without-writeback behavior. CI also compiles the new executor into an ELF64/AArch64 object and checks its symbol.
+
+**Still not a CLEO runtime integration:** the executor is not registered as opcode `0DDE`; it still needs a verified game adapter to collect `i`/`f` values, resolve `ref` and result-slot pointers, find native function addresses, and own pointer lifetimes. No game/device acceptance test exists, and the ARM64 build gate remains enabled.
