@@ -140,6 +140,26 @@ the hook, register CLEO opcodes, or validate script execution on a device.
 The game package/version/build identity must still be checked before any live
 hook is enabled.
 
+## Legacy 0DD1 / 0DDE opcode adapter
+
+The hook callback recognizes both legacy CLEO opcodes:
+- `0DD1`: resolves a static or script string-variable symbol name from
+  `libGTASA.so`, stores the full native function address in the typed handle
+  registry, and writes only the 32-bit SCM handle to the destination variable.
+- `0DDE`: uses the PSDK parameter readers, the bounded script cursor adapter,
+  typed function-handle resolution, and the existing AAPCS64 call bridge.
+
+The 0DD1 adapter accepts number-variable destinations and fixed/variable
+short or long strings; unsupported operand forms yield a zero function token.
+Malformed operands terminate the current script rather than leaving its cursor
+misaligned. 0DDE consumes the encoded argument stream for stale function
+handles without calling native code. Partial parameter reads and malformed
+token streams terminate the script because safe resynchronization is not
+possible.
+
+These adapters are compile-gated and are not yet installed by a production
+entrypoint. They have not been exercised against a live GTA SA process.
+
 ## GTA SA 2.10 ProcessOneCommand interception adapter
 
 A new compile-checked adapter resolves the pinned PSDK symbol
