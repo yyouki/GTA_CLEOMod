@@ -441,3 +441,21 @@ Added `runtime/cleo_vm/scm_parameter_sequence.*` as the opcode-facing layer abov
 The collector uses a private cursor and temporary result vector. It commits neither if any operand is truncated, an input cannot be resolved, or an output is not a writable variable/array. This preserves bytecode position and caller output on failure, while retaining the exact output operand metadata for the later destination writer.
 
 Host and AArch64 QEMU tests cover mixed input/output order, variable resolution, truncated trailing operands, invalid literal output destinations, and missing adapters. Android NDK CI cross-compiles the collector to ELF64/AArch64. This still depends on a game-specific adapter for real global/local storage and does not register or execute a live CLEO opcode.
+
+
+## Transactional SCM multi-output writeback
+
+Added the SCM multi-output transaction module. It prevalidates output counts,
+destination kinds, scalar versus byte-string values, fixed string widths, and
+array element descriptors before opening an adapter transaction. Outputs are
+then staged in original bytecode order and committed once. A failed stage or
+commit triggers rollback. The adapter contract requires staging to remain
+invisible and a failed commit to publish no writes.
+
+Host and AArch64 QEMU tests cover ordered success, second-output staging
+failure, commit failure, preflight rejection without starting a transaction,
+array descriptor mismatch, and zero-output calls. Android NDK CI compiles the
+module as an ELF64/AArch64 object. This transaction adapter is still a
+contract, not a live GTA memory implementation; integration remains blocked
+on a verified game-specific ScriptSpace/local-variable adapter and compatible
+CLEO runtime.
