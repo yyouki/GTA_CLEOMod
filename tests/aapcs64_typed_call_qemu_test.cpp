@@ -77,6 +77,16 @@ extern "C" const void* Aapcs64PointerIdentityTarget(const void* value) {
     return value;
 }
 
+extern "C" uint32_t Aapcs64SingleStackSlotTarget(
+    uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3, uint32_t a4,
+    uint32_t a5, uint32_t a6, uint32_t a7, uint32_t a8) {
+    uintptr_t stack_pointer = 0;
+    asm volatile("mov %0, sp" : "=r"(stack_pointer));
+    const uint32_t sum =
+        a0 + a1 + a2 + a3 + a4 + a5 + a6 + a7 + a8;
+    return (stack_pointer & 0x0FU) == 0U ? sum : 0U;
+}
+
 extern "C" int32_t Aapcs64NegativeResultTarget() {
     return -123456789;
 }
@@ -129,6 +139,26 @@ void TestFloatingPointStackArgumentsAndReturn() {
 
     assert(status == cleomod::arm64::Aapcs64CallStatus::kOk);
     assert(result.value.f32 == expected_sum);
+}
+
+void TestSingleOverflowSlotKeepsStackAligned() {
+    cleo_arm64_native_argument_v1 arguments[9] = {};
+    uint32_t expected_sum = 0;
+
+    for (uint32_t index = 0; index < 9; ++index) {
+        const uint32_t value = index + 1U;
+        arguments[index] = MakeI32(static_cast<int32_t>(value));
+        expected_sum += value;
+    }
+
+    cleo_arm64_native_result_v1 result = {};
+    result.kind = CLEO_ARM64_ARGUMENT_U32;
+    const auto status = cleomod::arm64::CallAapcs64TypedNative(
+        reinterpret_cast<uintptr_t>(&Aapcs64SingleStackSlotTarget),
+        arguments, 9, &result);
+
+    assert(status == cleomod::arm64::Aapcs64CallStatus::kOk);
+    assert(result.value.u32 == expected_sum);
 }
 
 void TestNativePointerRoundTrip() {
@@ -186,11 +216,10 @@ void TestRejectsInvalidCallsBeforeBranching() {
            cleomod::arm64::Aapcs64CallStatus::kInvalidResultKind);
 }
 
-}  // namespace
-
 int main() {
     TestMixedRegisterBanksAndStackArguments();
     TestFloatingPointStackArgumentsAndReturn();
+    TestSingleOverflowSlotKeepsStackAligned();
     TestNativePointerRoundTrip();
     TestIntegerReturnAndIgnoredReturn();
     TestRejectsInvalidCallsBeforeBranching();
