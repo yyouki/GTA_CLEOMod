@@ -311,8 +311,8 @@ jobs:
           header="$(readelf -h /tmp/cleomod-scm-parameter-reader-arm64.o)"
           grep -Eq 'Class:[[:space:]]+ELF64' <<< "$header"
           grep -Eq 'Machine:[[:space:]]+AArch64' <<< "$header"
-          "$clang" --target=aarch64-linux-android21 -std=c++17 -Wall -Wextra -Werror -fPIC -c runtime/cleo_vm/scm_parameter_writer.cpp -o /tmp/cleomod-scm-parameter-writer-arm64.o /tmp/cleomod-scm-parameter-sequence-arm64.o
           "$clang" --target=aarch64-linux-android21 -std=c++17 -Wall -Wextra -Werror -fPIC -c runtime/cleo_vm/scm_parameter_sequence.cpp -o /tmp/cleomod-scm-parameter-sequence-arm64.o
+          "$clang" --target=aarch64-linux-android21 -std=c++17 -Wall -Wextra -Werror -fPIC -c runtime/cleo_vm/scm_parameter_writer.cpp -o /tmp/cleomod-scm-parameter-writer-arm64.o
           header="$(readelf -h /tmp/cleomod-scm-parameter-sequence-arm64.o)"
           grep -Eq 'Class:[[:space:]]+ELF64' <<< "$header"
           grep -Eq 'Machine:[[:space:]]+AArch64' <<< "$header"
