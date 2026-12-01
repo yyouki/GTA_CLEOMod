@@ -283,7 +283,9 @@ jobs:
         run: |
           set -euo pipefail
           clang="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++"
-          common=(--target=aarch64-linux-android24 -std=c++17 -O2 -fPIC -I"$AML_PSDK_ROOT" -I"$GITHUB_WORKSPACE")
+          aml_dir="$(find AML_src -mindepth 1 -maxdepth 1 -type d -name 'AndroidModLoader-*' -print -quit)"
+          test -n "$aml_dir"
+          common=(--target=aarch64-linux-android24 -std=c++17 -O2 -fPIC -I"$aml_dir/include" -I"$aml_dir" -I"$AML_PSDK_ROOT" -I"$GITHUB_WORKSPACE")
           "$clang" "${common[@]}" -c tests/gtasa210_psdk_abi_probe.cpp \
             -o /tmp/cleomod-gtasa210-psdk-abi-probe.o
           "$clang" "${common[@]}" -c runtime/arm64/gtasa210_psdk_script_access.cpp \
