@@ -15,7 +15,6 @@ struct HostScriptFixture {
     uint32_t native_calls = 0U;
     uint32_t* instruction_pointer = nullptr;
     uint32_t variable_advance = 0U;
-    uint32_t* instruction_pointer = nullptr;
     uint32_t parameter_advance = 0U;
     uintptr_t expected_native_address = static_cast<uintptr_t>(0x7777U);
     bool fail_parameter = false;
