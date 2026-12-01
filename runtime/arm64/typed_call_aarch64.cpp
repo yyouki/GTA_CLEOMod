@@ -91,6 +91,6 @@ extern "C" int32_t cleomod_arm64_host_call_native_aapcs64(
     uint32_t argument_count,
     cleo_arm64_native_result_v1* result) {
     (void)context;
-    return static_cast<int32_t>(cleo::arm64::CallAapcs64TypedNative(
+    return static_cast<int32_t>(cleomod::arm64::CallAapcs64TypedNative(
         function_address, arguments, argument_count, result));
 }
