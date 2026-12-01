@@ -46,16 +46,18 @@ void TestRejectsUnknownAndAmbiguousRegions() {
 }
 
 void TestRejectsInstructionPointerOutsideRegion() {
-    uint8_t bytes[16] = {};
+    // Keep the test pointer inside the actual array object while outside the
+    // smaller registered region, avoiding an out-of-object C++ pointer.
+    uint8_t bytes[32] = {};
     const cleomod::scm_vm::ScmBytecodeRegion regions[] = {
-        {bytes, sizeof(bytes)}
+        {bytes, 16U}
     };
     cleomod::scm_vm::ScmBytecodeView view;
     assert(cleomod::scm_vm::ResolveScmBytecodeView(
         bytes + 4, bytes + 3, regions, 1U, &view) ==
         cleomod::scm_vm::ScmBytecodeViewStatus::kInstructionPointerOutOfRange);
     assert(cleomod::scm_vm::ResolveScmBytecodeView(
-        bytes + 4, bytes + sizeof(bytes) + 1, regions, 1U, &view) ==
+        bytes + 4, bytes + 17, regions, 1U, &view) ==
         cleomod::scm_vm::ScmBytecodeViewStatus::kInstructionPointerOutOfRange);
 }
 
