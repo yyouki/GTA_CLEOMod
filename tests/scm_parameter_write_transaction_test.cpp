@@ -197,6 +197,7 @@ void TestNoOutputNeedsNoTransaction() {
 int main() {
     TestSuccessfulOrderedCommit();
     TestStageFailureRollsBackWholeBatch();
+    TestBeginFailureCleansUpTransactionState();
     TestCommitFailureRollsBackWholeBatch();
     TestPreflightRejectsWithoutStartingTransaction();
     TestCountAndDescriptorValidation();
