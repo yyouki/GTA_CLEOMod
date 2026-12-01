@@ -56,3 +56,19 @@ The upstream `OP_CALL_FUNCTION (0DDE)` reads a sequence of fixed 8-byte type str
 `runtime/cleo_vm/native_call_signature.*` now parses this metadata without reading game memory. It preserves `ref` as a pointer-kind argument rather than narrowing it to an SCM word, and represents `resi`/`resf` as a single optional result sink. It rejects unknown tokens, duplicate result sinks, malformed/truncated 8-byte fields, missing terminators and more than the configured argument limit.
 
 This is a grammar decoder only. Runtime values, script-variable pointers, function address resolution and native invocation remain adapter responsibilities. In particular, this parser does not prove that a given native function's prototype matches its declared 0DDE tokens.
+
+
+## 0DDE typed argument preparation
+
+`runtime/cleo_vm/native_call_marshalling.*` now converts a decoded `NativeCallSignature` into the versioned native-call ABI argument array:
+
+- `i` copies the low 32-bit SCM payload into an I32 value without changing its bit pattern.
+- `f` interprets the low 32 bits as an F32 value. The AAPCS64 classifier places it in the independent FP/SIMD register bank, not the integer bank.
+- `ref` carries the full-width native pointer supplied by the game adapter. A null reference is rejected; it is never narrowed to an SCM word.
+- `resi` and `resf` select the native scalar return type and require a non-null native script-variable destination supplied by the adapter.
+
+The resulting `NativeCallPlan` keeps the native result destination separate from the result value. The marshaller does not dereference that destination, read `CRunningScript`, collect parameters, resolve function symbols or invoke native code. The game-specific adapter must provide values and valid, correctly-lived pointers, perform the native call, and copy the returned I32/F32 value to the destination only after the call succeeds.
+
+Host and AArch64 QEMU tests run the actual signature decoder into this marshaller, check high-bit 64-bit reference pointers, result-sink selection, invalid/null inputs and GPR/FPR classification. The Android NDK job also compiles the marshaller as an ELF64/AArch64 object and verifies its exported C++ symbol.
+
+This is a typed preparation layer, not an integrated `0DDE` opcode handler. The ARM64 runtime build gate remains enabled until the game adapter and compatible AArch64 CLEO core exist.

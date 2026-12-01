@@ -334,3 +334,12 @@ This remains an early extraction. It does not execute ordinary GTA opcodes, load
 Added `runtime/cleo_vm/native_call_signature.*` for the five explicit token forms in CLEO Android 2.0.1's `OP_CALL_FUNCTION (0DDE)`: `i`, `f`, `ref`, `resi`, and `resf`. It preserves integer, float and native-pointer argument kinds independently, and records the optional integer/float result sink. Unknown tokens, duplicate result sinks, truncated fixed-width tokens, missing list terminators and argument-count overflow fail without committing partial output.
 
 This module parses signature metadata only. It does not read parameter values from a `CRunningScript`, resolve `ref`/result destinations, call a function, or integrate with the AAPCS64 bridge. Those actions require a verified AArch64 game adapter and runtime producer.
+
+
+## 0DDE typed native-call preparation
+
+The `runtime/cleo_vm/native_call_marshalling.*` component now bridges decoded `0DDE` metadata into the proposed AArch64 native-call ABI. It copies `i` payloads as I32 bit patterns, decodes `f` payloads as F32 values, preserves `ref` as a native-width pointer and maps `resi`/`resf` to an expected scalar return kind plus a separate borrowed script-variable destination pointer.
+
+The marshaller rejects argument-count mismatches, argument counts beyond the typed AAPCS64 bridge limit, null `ref` pointers, missing result destinations, unexpected result destinations and unknown signature kinds. Its output is built transactionally; failures leave the caller's plan empty. Tests run a decoded fixed-width `0DDE` signature through the marshaller and verify that integer/pointer values enter the GPR bank while F32 enters the independent FPR bank. CI runs this test natively and under AArch64 QEMU, and cross-compiles the new source with the Android NDK.
+
+**Not integrated:** the marshaller does not collect values from `CRunningScript`, call `GetPointerToScriptVariable`, resolve the target function, invoke it or dereference/write the result destination. Those remain game-adapter responsibilities. The result destination is borrowed and must not outlive the adapter's script-variable pointer lifetime. No live game or device test has been performed.
