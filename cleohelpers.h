@@ -921,10 +921,21 @@ inline ScriptAddonInfo& GetAddonInfo(void* handle)
 inline void AssignAddonInfo(void* handle)
 {
     uint16_t newAddonId = FreeScriptAddonInfoId;
-    if(newAddonId >= ScriptAddonInfo::allocSize)
+    // Row newAddonId is the stack allocation; row newAddonId + 1 is
+    // its initial one-past-end cursor. Keep both indices in bounds.
+    if(newAddonId >= ScriptAddonInfo::allocSize - 1)
     {
         FreeScriptAddonInfoId = newAddonId = 1;
     }
+
+    uint32_t& oldScmBase = ScriptAddonVarStackScmBases[newAddonId];
+    if(oldScmBase != 0)
+    {
+        uintptr_t ignoredNativeBase = 0;
+        cleomod::abi::UnmapScmVirtualAddress(oldScmBase, ignoredNativeBase);
+        oldScmBase = 0;
+    }
+
     GetAddonInfoId(handle) = newAddonId;
     GetAddonInfo(handle).Reset(ScriptAddonVarStackStorage[newAddonId + 1]);
     ++FreeScriptAddonInfoId;

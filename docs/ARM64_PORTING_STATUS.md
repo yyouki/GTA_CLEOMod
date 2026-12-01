@@ -382,3 +382,20 @@ the function operand is decoded by its caller; the callback is not yet bound
 to a verified `CRunningScript`; function symbol lookup and real-game result
 slot lifetime remain unimplemented; and no compatible AArch64 CLEO producer
 runtime is available. The build gate remains enabled.
+
+
+### Custom script stack pointer aliases
+
+The AML_GET_STACK_POINTER and AML_STACK_ALLOC opcodes no longer truncate
+native stack pointers into 32-bit integers on AArch64. Each add-on ID maps its
+own 512-byte backing stack row into the SCM virtual-address space; the
+downward-growing cursor is encoded as a 32-bit SCM alias. The legal
+one-past-end initial cursor is represented as the end of that alias without
+mapping an extra byte into the next script's row. Allocation failures roll
+back the stack cursor and leave the output unset.
+
+The add-on ID allocator now reserves the final row because the existing stack
+layout uses row id as storage and row id + 1 as its initial cursor. Cached
+aliases are unmapped before an ID is reused, on script removal, and when the
+script set is reset. This remains a source-level integration change; it does
+not supply the missing AArch64 CLEO runtime or game adapter.

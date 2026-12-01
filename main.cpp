@@ -20,6 +20,56 @@ cleo_addon_ifs_t cleo_addon_ifs;
 uint16_t FreeScriptAddonInfoId = 1; // 0 is "not assigned" (used for dumbo scripts without that info)
 ScriptAddonInfo ScriptAddonInfosStorage[ScriptAddonInfo::allocSize];
 char ScriptAddonVarStackStorage[ScriptAddonInfo::allocSize][ScriptAddonInfo::scriptStackSize] { 0 };
+// Cache one SCM alias per addon ID; aliases are invalidated before an ID is reused.
+uint32_t ScriptAddonVarStackScmBases[ScriptAddonInfo::allocSize] { 0 };
+
+bool EncodeAddonStackPointer(void* handle, int32_t& scm_value)
+{
+    scm_value = 0;
+    if(handle == nullptr) return false;
+
+    const uint16_t addonId = GetAddonInfoId(handle);
+    if(addonId == 0 || addonId >= ScriptAddonInfo::allocSize - 1) return false;
+
+    uint32_t& scmBase = ScriptAddonVarStackScmBases[addonId];
+    if(scmBase == 0)
+    {
+        // The stack grows downward from the start of row addonId + 1,
+        // so its backing allocation is row addonId.
+        char* nativeBase = ScriptAddonVarStackStorage[addonId];
+        if(!cleomod::abi::MapScmVirtualAddress(
+            reinterpret_cast<uintptr_t>(nativeBase),
+            ScriptAddonInfo::scriptStackSize,
+            scmBase,
+            reinterpret_cast<uintptr_t>(handle)))
+            return false;
+    }
+
+    const uintptr_t nativeBase = reinterpret_cast<uintptr_t>(
+        ScriptAddonVarStackStorage[addonId]);
+    const uintptr_t nativePointer = reinterpret_cast<uintptr_t>(
+        GetAddonInfo(handle).GetVarStack());
+    const uintptr_t nativeEnd =
+        nativeBase + ScriptAddonInfo::scriptStackSize;
+    if(nativePointer < nativeBase || nativePointer > nativeEnd) return false;
+
+    uint32_t scmAddress = 0;
+    if(nativePointer == nativeEnd)
+    {
+        // Preserve the legal one-past-end stack cursor without mapping
+        // an extra byte that could expose the next script's storage.
+        scmAddress = scmBase + ScriptAddonInfo::scriptStackSize;
+    }
+    else if(!cleomod::abi::EncodeNativePointerAsScmAddress(
+                nativePointer, scmAddress))
+    {
+        return false;
+    }
+
+    scm_value = static_cast<int32_t>(scmAddress);
+    return true;
+}
+
 std::map<std::string, uintptr_t> g_listExports;
 
 char g_szSavesPath[256] { 0 };
@@ -152,6 +202,9 @@ void RemoveScript(void* handle)
         reinterpret_cast<uintptr_t>(handle));
     cleomod::abi::UnmapOwnedScmVirtualAddresses(
         reinterpret_cast<uintptr_t>(handle));
+    const uint16_t addonId = GetAddonInfoId(handle);
+    if(addonId < ScriptAddonInfo::allocSize)
+        ScriptAddonVarStackScmBases[addonId] = 0;
 
     RemoveScriptFromList(handle, ppActiveScripts);
     if(GetAddonInfo(handle).parentThread)
@@ -255,6 +308,7 @@ DECL_HOOKv(CLEO_StartScripts)
     // Invalidate all old aliases before releasing their backing native
     // allocations or reinitializing script storage.
     cleomod::abi::ClearScmVirtualAddresses();
+    memset(ScriptAddonVarStackScmBases, 0, sizeof(ScriptAddonVarStackScmBases));
 
     // The CLEO core's custom-script storage was redirected to this dedicated
     // 16 MiB buffer during module initialization. Mapping the complete known
@@ -851,7 +905,13 @@ CLEO_Fn(AML_GET_PRIVATE_VAR)
 }
 CLEO_Fn(AML_GET_STACK_POINTER)
 {
-    cleo->GetPointerToScriptVar(handle)->i = (int)( GetAddonInfo(handle).GetVarStack() );
+    int32_t scmStackPointer = 0;
+    if(!EncodeAddonStackPointer(handle, scmStackPointer))
+    {
+        logger->Error("Unable to encode script stack pointer into SCM address space");
+        return;
+    }
+    cleo->GetPointerToScriptVar(handle)->i = scmStackPointer;
 }
 CLEO_Fn(AML_STACK_PUSH)
 {
@@ -868,7 +928,16 @@ CLEO_Fn(AML_STACK_ONLYPOP)
 CLEO_Fn(AML_STACK_ALLOC)
 {
     int bytes = cleo->ReadParam(handle)->i;
-    cleo->GetPointerToScriptVar(handle)->i = (int)( GetAddonInfo(handle).AllocateFromStack(bytes) );
+    GetAddonInfo(handle).AllocateFromStack(bytes);
+    int32_t scmStackPointer = 0;
+    if(!EncodeAddonStackPointer(handle, scmStackPointer))
+    {
+        // Roll back the allocation when it cannot be represented in SCM.
+        GetAddonInfo(handle).DeallocateFromStack(bytes);
+        logger->Error("Unable to encode allocated script stack pointer into SCM address space");
+        return;
+    }
+    cleo->GetPointerToScriptVar(handle)->i = scmStackPointer;
 }
 CLEO_Fn(AML_STACK_DEALLOC)
 {
