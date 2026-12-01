@@ -149,9 +149,10 @@ each script's exact bytecode range, and starts it through the pinned PSDK
 The loader sorts filenames for deterministic order and caps the script count
 at 64. It does not yet load `.csi` invokable scripts or `.fxt` text files.
 
-This makes the two implemented CLEO opcodes reachable from loaded scripts,
-but scripts using other CLEO-specific opcodes are not yet supported. Script
-loading and execution still require device validation.
+The loader now makes the implemented CLEO opcode handlers reachable from
+loaded scripts. At this stage it supports 0DD1-0DD6 and 0DDE; other
+CLEO-specific opcodes remain unsupported. Script loading and execution still
+require device validation.
 
 ## External CLEO script-buffer registration
 
@@ -164,10 +165,11 @@ loader register and release its bytecode buffers. Regions are bounded to
 16 MiB each, owner-scoped, overlap-checked, and copied under a mutex before
 cursor validation.
 
-The current standalone module does not yet contain the CLEO script loader, so
-no external CLEO buffer is registered automatically. This is an integration
-contract for the core port, not evidence that external CLEO scripts already
-execute.
+The standalone .csa loader now registers its external script buffers through
+this registry. The C ABI remains available for any additional future loader.
+The caller must keep each registered buffer alive until all scripts using it
+have stopped; unregistering is not a synchronization barrier for in-flight
+script execution.
 
 ## Standalone ARM64 module target
 
@@ -177,7 +179,8 @@ native-call bridge as `libCLEOMod64.so`. It is intentionally separate from
 the existing root `Android.mk`: the ARM32 build remains unchanged and the
 full legacy ARM64 build guard remains in place.
 
-This module currently covers only CLEO opcodes `0DD1` and `0DDE`; it is not
+This module currently covers CLEO opcodes `0DD1`, `0DD2`-`0DD6`, and
+`0DDE`; it is not
 a complete replacement for the embedded CLEO interpreter or the rest of
 CLEOMod's opcode set. CI builds the standalone ARM64 shared object and checks
 its ELF architecture and exported AML entrypoint. Device installation and
@@ -185,10 +188,18 @@ in-game validation are still required.
 
 ## Legacy 0DD1 / 0DDE opcode adapter
 
-The hook callback recognizes both legacy CLEO opcodes:
+The hook callback recognizes these legacy CLEO opcodes:
 - `0DD1`: resolves a static or script string-variable symbol name from
   `libGTASA.so`, stores the full native function address in the typed handle
   registry, and writes only the 32-bit SCM handle to the destination variable.
+- `0DD2`: calls a typed function handle using the per-script 50-word
+  integer context and the AArch64 context-call bridge. The result is written
+  back to context word zero, matching the legacy context adapter.
+- `0DD3` / `0DD4`: set and read one of the per-script integer context words.
+  Register indices outside 0-49 terminate the script safely.
+- `0DD5`: reports Android platform value 1.
+- `0DD6`: reports CLEO's `VER_GTASA_2_00_OR_HIGHER` value 17 for the pinned
+  GTA SA 2.10 target.
 - `0DDE`: uses the PSDK parameter readers, the bounded script cursor adapter,
   typed function-handle resolution, and the existing AAPCS64 call bridge.
 

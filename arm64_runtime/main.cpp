@@ -58,7 +58,8 @@ void LaunchPreloadedScripts() {
 ON_MOD_LOAD() {
     if (!cleomod::arm64::gtasa210::
             InitializeLegacyNativeOpcodeDispatchContext(
-                &g_hook_backend, &g_opcode_dispatch_context)) {
+                &g_hook_backend, &g_script_loader,
+                &g_opcode_dispatch_context)) {
         LogError("AML64 opcode dispatch context initialization failed");
         return;
     }
@@ -83,6 +84,6 @@ ON_MOD_LOAD() {
 
     __android_log_print(
         ANDROID_LOG_INFO, "CLEOMod64",
-        "ARM64 CLEO runtime loaded: %zu .csa scripts, opcodes 0DD1/0DDE",
+        "ARM64 CLEO runtime loaded: %zu .csa scripts, opcodes 0DD1-0DD6/0DDE",
         g_script_loader.loaded_count());
 }

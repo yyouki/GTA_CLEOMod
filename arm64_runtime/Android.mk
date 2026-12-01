@@ -23,6 +23,9 @@ LOCAL_SRC_FILES := \
     ../runtime/arm64/gtasa210_process_one_command_hook.cpp \
     ../runtime/arm64/gtasa210_legacy_native_opcode_dispatcher.cpp \
     ../runtime/arm64/gtasa210_cleo_script_loader.cpp \
+    ../runtime/arm64/opcode0dd2_adapter.cpp \
+    ../runtime/arm64/call_context_aarch64.cpp \
+    ../runtime/arm64/call_context_aarch64.S \
     ../runtime/cleo_vm/bytecode_cursor.cpp \
     ../runtime/cleo_vm/scm_bytecode_view.cpp \
     ../runtime/cleo_vm/scm_parameter_decoder.cpp \

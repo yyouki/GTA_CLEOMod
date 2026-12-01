@@ -162,6 +162,17 @@ jobs:
             -o /tmp/cleomod-aapcs64-typed-call-qemu-test
           qemu-aarch64 -L /usr/aarch64-linux-gnu \
             /tmp/cleomod-aapcs64-typed-call-qemu-test
+          aarch64-linux-gnu-g++ -std=c++17 -O2 -Wall -Wextra -Werror -pthread \
+            runtime/arm64/call_context_aarch64.cpp \
+            runtime/arm64/call_context_aarch64.S \
+            runtime/arm64/opcode0dd2_adapter.cpp \
+            runtime/scm_native_handle_table.cpp \
+            runtime/scm_native_handle_registry.cpp \
+            runtime/scm_virtual_address_space.cpp \
+            tests/call_context_aarch64_qemu_test.cpp \
+            -o /tmp/cleomod-call-context-qemu-test
+          qemu-aarch64 -L /usr/aarch64-linux-gnu \
+            /tmp/cleomod-call-context-qemu-test
           aarch64-linux-gnu-g++ \
             -std=c++17 -O2 -Wall -Wextra -Werror \
             runtime/cleo_vm/scm_control_flow_vm.cpp \
