@@ -31,6 +31,20 @@ jobs:
           test -n "$aml_dir"
           mv "$aml_dir/mod" ./mod
 
+      - name: Download pinned AndroidModLoader PSDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p PSDK_src
+          curl --fail --location --retry 3 --silent --show-error \
+            https://github.com/AndroidModLoader/aml-psdk/archive/6dd5c931d74050802b6f3b5b60aab6922edcb0f7.zip \
+            --output PSDK_src/aml-psdk.zip
+          unzip -q PSDK_src/aml-psdk.zip -d PSDK_src
+          psdk_dir="$(find PSDK_src -mindepth 1 -maxdepth 1 -type d -name 'aml-psdk-*' -print -quit)"
+          test -n "$psdk_dir"
+          test -s "$psdk_dir/aml-psdk/game_sa/engine/RunningScript.h"
+          echo "AML_PSDK_ROOT=$GITHUB_WORKSPACE/$psdk_dir" >> "$GITHUB_ENV"
+
       - name: Download SAUtils interface header
         run: |
           curl -fL --retry 3 \
@@ -248,6 +262,24 @@ jobs:
           ndk-version: r24
           local-cache: true
 
+      - name: Compile GTA SA 2.10 PSDK script ABI adapter
+        shell: bash
+        run: |
+          set -euo pipefail
+          clang="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++"
+          common=(--target=aarch64-linux-android24 -std=c++17 -O2 -fPIC -I"$AML_PSDK_ROOT" -I"$GITHUB_WORKSPACE")
+          "$clang" "${common[@]}" -c tests/gtasa210_psdk_abi_probe.cpp \
+            -o /tmp/cleomod-gtasa210-psdk-abi-probe.o
+          "$clang" "${common[@]}" -c runtime/arm64/gtasa210_psdk_script_access.cpp \
+            -o /tmp/cleomod-gtasa210-psdk-script-access.o
+          for object in /tmp/cleomod-gtasa210-psdk-abi-probe.o /tmp/cleomod-gtasa210-psdk-script-access.o; do
+            header="$(readelf -h "$object")"
+            grep -Eq 'Class:[[:space:]]+ELF64' <<< "$header"
+            grep -Eq 'Machine:[[:space:]]+AArch64' <<< "$header"
+            echo "Verified PSDK adapter object: $object"
+          done
+          echo "This verifies the pinned PSDK header contract, not a live game build or hook."
+
       - name: Audit pinned ARMPatch AArch64 implementation
         shell: bash
         run: |
@@ -423,7 +455,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for file in /tmp/cleomod-arm64-abi-probe.o /tmp/cleomod-aml-arm64-hook-api-probe.o /tmp/cleomod-arm64-runtime-api-probe.o /tmp/cleomod-arm64-runtime-api-c-probe.o /tmp/cleomod-arm64-runtime-api-validation.o /tmp/cleomod-arm64-runtime-api-bootstrap.o /tmp/cleomod-aapcs64-argument-marshalling.o /tmp/cleomod-arm64-typed-call.o /tmp/cleomod-scm-control-flow-vm-arm64.o /tmp/cleomod-bytecode-cursor-arm64.o /tmp/cleomod-native-call-signature-arm64.o /tmp/cleomod-native-call-marshalling-arm64.o /tmp/cleomod-native-call-script-adapter-arm64.o /tmp/cleomod-native-call-execution-arm64.o /tmp/cleomod-native-call-script-execution-arm64.o /tmp/cleomod-native-call-host-adapter-arm64.o /tmp/cleomod-arm64-typed-call-probe.o /tmp/cleomod-arm64-typed-call-asm.o /tmp/cleomod-scm-handle-table-arm64.o /tmp/cleomod-scm-handle-registry-arm64.o /tmp/cleomod-scm-virtual-address-space-arm64.o /tmp/cleomod-scm-parameter-write-transaction-arm64.o /tmp/cleomod-arm64-call-context.o /tmp/cleomod-arm64-opcode0dd2-adapter.o /tmp/cleomod-arm64-call-context-asm.o; do
+          for file in /tmp/cleomod-arm64-abi-probe.o /tmp/cleomod-aml-arm64-hook-api-probe.o /tmp/cleomod-arm64-runtime-api-probe.o /tmp/cleomod-arm64-runtime-api-c-probe.o /tmp/cleomod-arm64-runtime-api-validation.o /tmp/cleomod-arm64-runtime-api-bootstrap.o /tmp/cleomod-aapcs64-argument-marshalling.o /tmp/cleomod-arm64-typed-call.o /tmp/cleomod-scm-control-flow-vm-arm64.o /tmp/cleomod-bytecode-cursor-arm64.o /tmp/cleomod-native-call-signature-arm64.o /tmp/cleomod-native-call-marshalling-arm64.o /tmp/cleomod-native-call-script-adapter-arm64.o /tmp/cleomod-native-call-execution-arm64.o /tmp/cleomod-native-call-script-execution-arm64.o /tmp/cleomod-native-call-host-adapter-arm64.o /tmp/cleomod-arm64-typed-call-probe.o /tmp/cleomod-arm64-typed-call-asm.o /tmp/cleomod-scm-handle-table-arm64.o /tmp/cleomod-scm-handle-registry-arm64.o /tmp/cleomod-scm-virtual-address-space-arm64.o /tmp/cleomod-scm-parameter-write-transaction-arm64.o /tmp/cleomod-arm64-call-context.o /tmp/cleomod-arm64-opcode0dd2-adapter.o /tmp/cleomod-arm64-call-context-asm.o /tmp/cleomod-gtasa210-psdk-abi-probe.o /tmp/cleomod-gtasa210-psdk-script-access.o; do
             header="$(readelf -h "$file")"
             grep -Eq 'Class:[[:space:]]+ELF64' <<< "$header"
             grep -Eq 'Machine:[[:space:]]+AArch64' <<< "$header"

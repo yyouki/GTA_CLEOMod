@@ -112,6 +112,34 @@ Before `CLEO_StartScripts` closes the open files, it invalidates all file tokens
 
 This does **not** make all file-related pointer usage safe on AArch64: `READ_BLOCK_FROM_FILE` and `WRITE_BLOCK_TO_FILE` still accept a raw buffer address in a 32-bit SCM value, and that address model needs its own compatibility plan. Scripts that inspect or do arithmetic on a raw `FILE*` value will also need a migration path. The full CLEOMod ARM64 build remains blocked by the embedded ELF32 runtime, Thumb trampoline, game-specific offsets and other raw pointer-valued opcodes.
 
+## GTA SA 2.10 AArch64 script API candidate
+
+The pinned AndroidModLoader PSDK revision
+`6dd5c931d74050802b6f3b5b60aab6922edcb0f7` explicitly lists GTA SA v2.10
+(64-bit) as a supported target. Its `RunningScript.h` provides an
+AArch64-specific `CRunningScript` layout (`CHECKSIZE(..., 0x100, 0x130)`),
+32-bit `tScriptParam` SCM words, and native-pointer script bytecode cursors.
+It declares `CollectParameters`, `GetPointerToScriptVariable`, and
+`ProcessOneCommand` through the target's C++ symbols.
+
+The PSDK's `Events.h` also declares a before-event for
+`CRunningScript::ProcessOneCommand`. The new
+`runtime/arm64/gtasa210_psdk_script_access.*` adapter calls the PSDK script
+methods to read one SCM parameter or obtain a variable destination. This is
+the concrete game-API access layer needed by the portable 0DDE native-call
+pipeline; its callbacks are not yet registered into a live opcode handler.
+
+CI downloads the PSDK at the exact pinned revision and cross-compiles both
+the ABI probe and script-access adapter for Android AArch64. The probe asserts
+the 64-bit pointer width, 32-bit SCM parameter width and 0x130-byte
+`CRunningScript` layout, and instantiates the PSDK before-event interface.
+
+This is stronger than the previous generic ABI probes, but it still does not
+prove the installed game's binary matches the PSDK's expected build, install
+the hook, register CLEO opcodes, or validate script execution on a device.
+The game package/version/build identity must still be checked before any live
+hook is enabled.
+
 ## Additional AArch64 hook backend research
 
 The current AndroidModLoader interface is more capable than the legacy CLEO source:
