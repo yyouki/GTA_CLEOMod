@@ -42,7 +42,8 @@ Exit criteria: independently tested AArch64 hook backend; no old Thumb/ARM emitt
 
 ### Phase C — Calling convention and script address compatibility
 
-- A first portable control-flow subset has been extracted into `runtime/cleo_vm/scm_control_flow_vm.*`. It handles J/JT/JF/CALL/RET/thread termination and delegates unrecognized opcodes. It is not a full SCM interpreter and is not connected to the game VM adapter.
+- A first portable control-flow subset has been extracted into `runtime/cleo_vm/scm_control_flow_vm.*`. It handles J/JT/JF/CALL/RET/thread termination and delegates unrecognized opcodes.
+- `runtime/cleo_vm/bytecode_cursor.*` implements bounded little-endian scalar, fixed-8, VCS marked-short and marker/length-prefixed string reads. It still does not decode every SCM parameter encoding or execute ordinary GTA opcodes. Neither module is connected to the game VM adapter.
 - Preserve SCM bytecode words and script variable values as 32-bit.
 - Keep native pointers/function addresses as `uintptr_t` internally.
 - Use typed native handles for opaque resources and bounded virtual addresses only for known, owned memory ranges.
@@ -80,6 +81,7 @@ Exit criteria: a real ELF64/AArch64 core plus wrapper, no embedded ELF32 runtime
 - `runtime/arm64/aapcs64_argument_marshalling.*` and `runtime/arm64/typed_call_aarch64.*`: separate typed scalar bridge for I32/U32/F32/pointer arguments and scalar returns. It is not a runtime integration or on-device acceptance test.
 - `runtime/arm64/cleo_arm64_runtime_api.h` and `runtime/arm64/runtime_api_bootstrap.*`: proposed versioned C ABI and fail-closed startup sequence.
 - `runtime/cleo_vm/scm_control_flow_vm.*`: a host-tested and QEMU-tested portable control-flow subset, not the complete CLEO interpreter.
+- `runtime/cleo_vm/bytecode_cursor.*`: bounded bytecode scalar/string readers with host and QEMU tests.
 - `scripts/verify_embedded_cleo_abi.py` and `scripts/verify_arm64_runtime_gate.py`: architecture and build-gate checks.
 
 These are supporting components, not an interpreter, opcode engine, game-layout backend or complete hook runtime.

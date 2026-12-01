@@ -32,3 +32,12 @@ Host tests cover jumps, conditional branches, calls/returns, type-6 labels, the 
 ## Explicit limitations
 
 This is the first portable interpreter component, not a complete CLEO runtime. It does not parse full SCM parameter types, execute ordinary GTA opcodes, schedule scripts, load CSA/CSI files, map game structures, hook `ProcessOneCommand`, handle menus/input, or load native plugins. It is not wired into `main.cpp` or the proposed runtime producer API. The game-specific adapter and exact AArch64 game layout are still required. The ARM64 build gate therefore remains enabled.
+
+
+## Portable bytecode cursor
+
+`runtime/cleo_vm/bytecode_cursor.*` extracts the bounded read behavior used by the upstream `read_str_8byte` and `read_str_long` helpers. It supports little-endian U8/U16/U32/I32 values, fixed 8-byte NUL-terminated strings, the VCS `0x0A` marker plus NUL-terminated short string, and marker/length-prefixed strings. GTA3/VC/SA use marker `0x0E` for long strings; LCS/VCS use `0x6B`.
+
+Unlike the old unbounded C-string read, the fixed-width reader requires a NUL within its eight-byte field. Length-prefixed strings preserve embedded NUL bytes. All reads leave both cursor and output unchanged on malformed/truncated data.
+
+Host and AArch64 QEMU tests cover byte order, both string formats, embedded NUL data, missing terminators, unexpected markers, truncated data, invalid cursors and unaligned input buffers.

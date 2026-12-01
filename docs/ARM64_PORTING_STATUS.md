@@ -324,4 +324,6 @@ The first interpreter component has been separated from the game-specific hook l
 
 The VM uses 32-bit bytecode offsets, performs bounded little-endian reads, supports the LCS/VCS label parameter type behind an explicit configuration flag, maintains a separate bounded return stack, and delegates unknown opcodes without mutating the state. Host tests and AArch64 QEMU tests cover branches, calls/returns, malformed operands, label bounds, end-thread handling and delegation; NDK CI also cross-compiles the module as ELF64/AArch64.
 
-This is only a portable control-flow component. It does not decode all SCM parameter types, execute ordinary GTA opcodes, load scripts, schedule threads, install game hooks, or connect to a verified AArch64 game layout. It is not wired into `main.cpp` or the runtime bootstrap. The ARM64 build gate remains mandatory.
+A portable bytecode cursor has also been added in `runtime/cleo_vm/bytecode_cursor.*`. It reads the legacy fixed-8, VCS marked-short, and marker/length-prefixed string forms with bounded reads. It does not decode all general SCM parameter types.
+
+This remains an early extraction. It does not execute ordinary GTA opcodes, load scripts, schedule threads, install game hooks, or connect to a verified AArch64 game layout. It is not wired into `main.cpp` or the runtime bootstrap. The ARM64 build gate remains mandatory.
