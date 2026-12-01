@@ -79,6 +79,8 @@ jobs:
           /tmp/cleomod-native-call-script-adapter-test
           c++ -std=c++17 -Wall -Wextra -Werror \
             runtime/arm64/aapcs64_argument_marshalling.cpp \
+            runtime/cleo_vm/bytecode_cursor.cpp \
+            runtime/cleo_vm/native_call_signature.cpp \
             runtime/cleo_vm/native_call_marshalling.cpp \
             runtime/cleo_vm/native_call_script_adapter.cpp \
             runtime/cleo_vm/native_call_execution.cpp \
@@ -148,6 +150,8 @@ jobs:
             runtime/arm64/aapcs64_argument_marshalling.cpp \
             runtime/arm64/typed_call_aarch64.cpp \
             runtime/arm64/typed_call_aarch64.S \
+            runtime/cleo_vm/bytecode_cursor.cpp \
+            runtime/cleo_vm/native_call_signature.cpp \
             runtime/cleo_vm/native_call_marshalling.cpp \
             runtime/cleo_vm/native_call_script_adapter.cpp \
             runtime/cleo_vm/native_call_execution.cpp \
