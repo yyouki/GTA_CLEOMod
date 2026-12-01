@@ -143,3 +143,21 @@ native call and typed result writeback. A malformed-token test confirms that
 the pointer is not advanced. This still depends on a future opcode handler
 to decode the native function operand and supply callbacks backed by a
 verified game/runtime implementation.
+
+
+## Runtime host API adapter for 0DDE parameter reads
+
+`runtime/cleo_vm/native_call_host_adapter.*` binds the portable token reader
+to the proposed runtime host API. Integer/float tokens use `read_param`;
+pointer and result-destination tokens use `get_script_variable`. Native
+variable pointers are converted to `uintptr_t` without dereferencing or
+narrowing, while the host/runtime producer remains responsible for the live
+script layout, parameter cursor and pointer validity.
+
+Host and QEMU tests verify callback selection, exact 32-bit parameter payloads,
+full-width variable pointers and fail-closed behavior when a callback or
+script handle is unavailable. This removes the need for a future game adapter
+to reimplement token-kind dispatch, but it does not supply the missing runtime
+producer or a real `CRunningScript` implementation. The native result
+writeback remains a separate caller-supplied callback so the runtime can
+validate the destination at write time.
