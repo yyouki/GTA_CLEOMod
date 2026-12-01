@@ -9,6 +9,7 @@ namespace cleomod {
 namespace arm64 {
 namespace gtasa210 {
 
+constexpr uint16_t kGetFunctionAddressOpcode = 0x0DD1U;
 constexpr uint16_t kLegacyCallFunctionOpcode = 0x0DDEU;
 
 using ProcessOneCommandFunction = int8_t (*)(CRunningScript*);
