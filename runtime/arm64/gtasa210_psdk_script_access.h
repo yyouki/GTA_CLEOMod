@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../cleo_arm64_runtime_api.h"
+#include "cleo_arm64_runtime_api.h"
 
 #if !defined(__aarch64__)
 #error "The GTA SA 2.10 PSDK script adapter is AArch64-only"
