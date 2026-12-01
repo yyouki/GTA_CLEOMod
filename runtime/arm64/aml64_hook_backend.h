@@ -43,7 +43,7 @@ public:
     }
 
     [[nodiscard]] void* get_library_handle(const char* library) const {
-        if (aml_ == nullptr || library == nullptr || library[0] == '\\0') {
+        if (aml_ == nullptr || library == nullptr || library[0] == '\0') {
             return nullptr;
         }
         return aml_->GetLibHandle(library);
@@ -52,7 +52,7 @@ public:
     [[nodiscard]] uintptr_t get_symbol(
         void* library_handle, const char* symbol) const {
         if (aml_ == nullptr || library_handle == nullptr ||
-            symbol == nullptr || symbol[0] == '\\0') {
+            symbol == nullptr || symbol[0] == '\0') {
             return 0U;
         }
         return aml_->GetSym(library_handle, symbol);

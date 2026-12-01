@@ -361,8 +361,8 @@ jobs:
             object_count=$((object_count + 1))
           done < <(find "$root/gloss-objects" -type f -print0)
           test "$object_count" -gt 0
-          "$clang" --target=aarch64-linux-android21 -std=c++17 -O2 -fPIC \
-            -I"$aml_dir/include" -I"$aml_dir" -I"$GITHUB_WORKSPACE" \
+          "$clang" --target=aarch64-linux-android21 -std=c++17 -O2 -Wall -Wextra -Werror -fPIC \
+            -I"$aml_dir/include" -I"$aml_dir" -I"$AML_PSDK_ROOT" -I"$GITHUB_WORKSPACE" \
             -c "$GITHUB_WORKSPACE/tests/aml64_hook_backend_compile_test.cpp" \
             -o /tmp/cleomod-aml64-hook-adapter-arm64.o
           adapter_header="$(readelf -h /tmp/cleomod-aml64-hook-adapter-arm64.o)"
