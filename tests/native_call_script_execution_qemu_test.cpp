@@ -117,8 +117,7 @@ void TestEndToEndOrderedScriptNativeCall() {
          NativeCallReadKind::kF32, NativeCallReadKind::kPointer},
         {5U, static_cast<uint64_t>(reinterpret_cast<uintptr_t>(&result)),
          FloatBits(1.5F),
-         static_cast<uint64_t>(reinterpret_cast<uintptr_t>(&pointed_value))},
-        {}, 0U, false, false, 0U, 0U};
+         static_cast<uint64_t>(reinterpret_cast<uintptr_t>(&pointed_value))});
     auto api = MakeHostApi(&script);
 
     const auto status = cleomod::scm_vm::ExecuteLegacyNativeCallFromScript(
@@ -142,8 +141,7 @@ void TestReaderAndNativeFailuresSuppressLaterStages() {
     float result = 19.0F;
     MockScript script{
         {NativeCallReadKind::kI32, NativeCallReadKind::kResultF32},
-        {3U, static_cast<uint64_t>(reinterpret_cast<uintptr_t>(&result))},
-        {}, 0U, false, false, 0U, 0U};
+        {3U, static_cast<uint64_t>(reinterpret_cast<uintptr_t>(&result))});
     auto api = MakeHostApi(&script);
     script.fail_read = true;
     assert(cleomod::scm_vm::ExecuteLegacyNativeCallFromScript(
@@ -169,7 +167,7 @@ void TestReaderAndNativeFailuresSuppressLaterStages() {
 void AppendToken(std::vector<uint8_t>* bytes, const char* token) {
     const std::size_t offset = bytes->size();
     bytes->resize(offset + 8U, 0U);
-    for (std::size_t index = 0U; token[index] != '\\0'; ++index) {
+    for (std::size_t index = 0U; token[index] != '\0'; ++index) {
         assert(index < 8U);
         (*bytes)[offset + index] = static_cast<uint8_t>(token[index]);
     }
@@ -225,7 +223,7 @@ void TestMalformedEncodedSignatureDoesNotAdvanceInstructionPointer() {
 
 void TestRejectsInvalidEntryBeforeConsumingScript() {
     cleomod::scm_vm::NativeCallSignature signature;
-    MockScript script;
+    MockScript script({}, {});
     auto api = MakeHostApi(&script);
     assert(cleomod::scm_vm::ExecuteLegacyNativeCallFromScript(
         signature, &ReadScriptToken, &script, &api, 0U,
