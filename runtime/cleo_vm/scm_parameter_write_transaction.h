@@ -10,7 +10,7 @@ namespace scm_vm {
 
 // stage() must only stage data in adapter-owned temporary storage. commit()
 // must publish every staged write atomically; on false, it must publish none.
-// rollback() discards all staged state and is called after stage/commit failure.
+// rollback() discards staged state and is safe after a failed begin, stage, or commit.
 struct ScmParameterWriteTransactionAccess {
     void* context = nullptr;
     bool (*begin)(void* context) = nullptr;

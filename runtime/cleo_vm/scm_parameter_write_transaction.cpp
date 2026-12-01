@@ -142,6 +142,7 @@ ScmParameterBatchWriteStatus WriteScmParameterOutputsTransactional(
     }
 
     if (!access->begin(access->context)) {
+        access->rollback(access->context);
         return ScmParameterBatchWriteStatus::kBeginFailed;
     }
 

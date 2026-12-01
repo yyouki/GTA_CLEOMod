@@ -133,6 +133,22 @@ void TestCommitFailureRollsBackWholeBatch() {
     assert(state.commit_calls == 1U && state.rollback_calls == 1U);
 }
 
+void TestBeginFailureCleansUpTransactionState() {
+    ScmCollectedParameter parameters[] = {
+        MakeOutput(ScmParameterType::kGlobalNumberVariable, 1U)
+    };
+    const ScmParameterValue values[] = {Scalar(9U)};
+    FakeTransaction state;
+    state.begin_ok = false;
+    const auto access = MakeAccess(&state);
+
+    assert(WriteScmParameterOutputsTransactional(
+        parameters, 1U, values, 1U, &access) ==
+        ScmParameterBatchWriteStatus::kBeginFailed);
+    assert(state.begin_calls == 1U && state.stage_calls == 0U);
+    assert(state.commit_calls == 0U && state.rollback_calls == 1U);
+}
+
 void TestPreflightRejectsWithoutStartingTransaction() {
     ScmCollectedParameter parameters[] = {
         MakeOutput(ScmParameterType::kGlobalNumberVariable, 1U)
