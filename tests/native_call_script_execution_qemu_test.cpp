@@ -6,6 +6,10 @@
 #include <cstring>
 #include <vector>
 
+#if defined(__aarch64__)
+#include "../runtime/arm64/aapcs64_argument_marshalling.h"
+#endif
+
 namespace {
 
 using cleomod::scm_vm::NativeCallReadKind;
@@ -44,8 +48,18 @@ int32_t CallNative(void* context, uintptr_t function,
     auto* script = static_cast<MockScript*>(context);
     ++script->native_calls;
     if (script->fail_native) return 1;
+#if defined(__aarch64__)
     return static_cast<int32_t>(cleomod::arm64::CallAapcs64TypedNative(
         function, arguments, count, result));
+#else
+    (void)function;
+    (void)arguments;
+    (void)count;
+    if (result != nullptr && result->kind == CLEO_ARM64_ARGUMENT_F32) {
+        result->value.f32 = 13.5F;  // Host test uses a deterministic native-call stub.
+    }
+    return 0;
+#endif
 }
 
 int32_t WriteResult(void* context, uintptr_t destination, uint32_t kind,
@@ -71,15 +85,6 @@ cleo_arm64_host_api_v1 MakeHostApi(MockScript* script) {
     api.context = script;
     api.call_native = &CallNative;
     return api;
-}
-
-cleo_arm64_opcode_handler_v1 unused_handler = nullptr;
-
-cleo_arm64_native_argument_v1 MakeDummyArgument() {
-    cleo_arm64_native_argument_v1 arg = {};
-    arg.kind = CLEO_ARM64_ARGUMENT_I32;
-    arg.value.i32 = 1;
-    return arg;
 }
 
 void TestEndToEndOrderedScriptNativeCall() {
