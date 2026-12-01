@@ -44,7 +44,7 @@ The address notes in `docs/arm64_map.md` include explicit `[INFERENCE]` and unre
 ## Consequences for this port
 
 1. No inspected candidate provides a drop-in AArch64 build of the exact embedded CLEO runtime used by this repository.
-2. The legacy runtime source/binary remains the blocking dependency. The embedded payload is ELF32/ARM, and the current hook table, vtable, script-storage offsets and opcode dispatch belong to that runtime layout.
+2. The legacy runtime source/binary remains the blocking dependency. The embedded payload is ELF32/ARM, and the current hook table, vtable, script-storage offsets and opcode dispatch belong to that runtime layout. AML64/ARMPatch supplies an AArch64 hook backend candidate, but the old CLEO hook call sites have not been adapted to it.
 3. The SCM handle table and virtual-address space developed in this branch are reusable compatibility primitives, not replacements for the CLEO interpreter.
 4. The AArch64 0DD2 adapter is cross-compiled and symbol-checked by CI, but it is not wired into a loadable AArch64 plugin while the old runtime guard remains active.
 5. Do not remove the ARM64 build guard until a matching AArch64 CLEO core exists, its public interface is defined, all runtime/game offsets are validated for the target package, and a device test confirms script execution.
@@ -75,3 +75,22 @@ Reviewed `cleolibrary/CLEO-ANDROID` default branch at the time of this audit. It
 The `RAZORRZR0/GTASA-DE-Android-ModLoader` source file `mods/cleo/cleo.cpp` identifies its target as package `com.rockstargames.gtasa.de`, `libUE4.so v1.87.0`, ARM64. The implementation comments document a DE-specific `CRunningScript` layout, UE4-relative function hooks, a 4 GiB address window, and that ARM32 plugins are unavailable. This is a game-specific port, not an ABI-compatible runtime for this repository's legacy `libcleo.so`/original GTA SA target.
 
 **Conclusion:** no audited candidate currently supplies a drop-in core for this branch. The next prerequisite remains an AArch64 interpreter/runtime for the exact target game family, followed by verified game layouts and actual device acceptance tests.
+
+
+## Pinned AndroidModLoader / ARMPatch AArch64 hook backend
+
+Rechecked the exact dependency revisions used for this port:
+
+- AndroidModLoader: `ff1cd71cff9b03660cc252413ac48bc97109c7f5`
+- ARMPatch: `62f670228d712286d368c7d73cd9835e371ee979`
+- AML_PrecompiledLibs: `d1a9f0565cd7a2c289556edafdfd1c21a249139d`
+- AArchASMHelper: `08a02013adb1422d0dd8ca6156728c1625914465`
+- xDL: `1e0b6254165a2ddcbd32f77a371700c69155acf8`
+
+AndroidModLoader documents `AML64` for `arm64-v8a`; its AArch64 `HookInline` path calls `GlossHookInternal` with `i_set::$ARM64`. The pinned ARMPatch Android build defines `__USEGLOSS`, so the normal AArch64 branch-hook implementation uses Gloss (`GlossHookBranchB/BL`) and A64 instruction helpers. Its `A64HookFunction` call is a fallback branch used when Gloss is not selected, not the normal pinned configuration.
+
+The pinned AML_PrecompiledLibs commit contains `arm64-v8a/libGlossHook.a`. The dependency stack therefore provides a concrete AArch64 hook backend candidate and a prebuilt ARM64 archive; it is no longer accurate to describe hook backend availability itself as missing.
+
+The legacy CLEO-ANDROID tree still contains a separate Thumb-only call-site/trampoline implementation in `src/armhook.cpp`, ARM/Thumb emitters in `src/memutils.cpp`, and a Thumb `core_asm.s` call bridge. These must be replaced or adapted to AML64. A CI step now downloads the exact pinned ARMPatch, AArchASMHelper, AML_PrecompiledLibs and xDL revisions, compiles ARMPatch.cpp for `aarch64-linux-android21`, and checks the static GlossHook archive members for ELF64/AArch64. This is still a compile audit: it does not prove live-hook behavior, game-layout compatibility, or a loadable CLEO plugin.
+
+Remaining blockers are the ELF32 embedded CLEO core, the complete AArch64 CLEO interpreter/runtime, verified target-game script structures/symbols/offsets, integration of AML64 hooks into the wrapper, and physical-device acceptance tests.

@@ -11,7 +11,7 @@ This plan is based on source inspection. It is not evidence that the original ga
 | Source area | Existing implementation | AArch64 work required |
 |---|---|---|
 | `src/Android.mk` | Explicit `-mthumb -march=armv7 -mfloat-abi=softfp` and `LOCAL_ARM_MODE := thumb` | Separate AArch64 build target; remove all ARMv7-only flags from that target and make architecture-specific sources explicit. |
-| `src/armhook.cpp`, `src/armhook.h` | Thumb call replacement and ARM/Thumb function hooks/trampolines | New AArch64 hook backend with instruction decoding/relocation, safe trampolines, branch-range handling, register context, cache maintenance and page-protection lifecycle. ARM/Thumb emitters must never be compiled or reachable on AArch64. |
+| `src/armhook.cpp`, `src/armhook.h` | Thumb call replacement and ARM/Thumb function hooks/trampolines | Adapt hook call sites to the pinned AML64/ARMPatch/Gloss path (`HookInline`, `HookB`, `HookBL`, `RedirectReg`). Validate relocation, branch reach, register context, cache maintenance and uninstall/rollback. Retain a custom backend only if a verified gap remains; old ARM/Thumb emitters must remain unreachable on AArch64. |
 | `src/memutils.cpp`, `src/memutils.h` | Emits Thumb-2 and ARM opcodes; converts pointers to `uint32_t` for page addresses and branch displacement | Pointer-width-safe memory ranges, overflow checks, page-aligned `mprotect`, AArch64 instruction-cache invalidation, and a tested A64 patch encoder/relocator. Do not reuse ARM/Thumb opcode bytes. |
 | `src/core_asm.s`, `src/core_asm.h` | `.code 16`, R0-R7, `blx R7`; API uses `uint32_t* regs` and a 32-bit function value | Implement complete AAPCS64 integer, pointer and FP argument/return handling. The legacy 0DD2 bridge remains integer-only. A separate typed scalar I32/U32/F32/pointer call primitive is now present, but it is not producer-integrated or device-tested and does not satisfy complete generic AAPCS64 support. |
 | `src/core.cpp` script storage and dispatch | Script code is held as native pointer, but label address is narrowed through `cast<uint32_t>(script.code)`; execution hooks target old game methods | Preserve 32-bit SCM word semantics through bounded aliases; convert native addresses only through typed mapping APIs; rebuild dispatch/hook integration against a verified target-game layout. |
@@ -33,12 +33,13 @@ Exit criteria: reproducible source build and a documented comparison against the
 ### Phase B — Native memory and hook backend
 
 - Replace pointer-to-32-bit casts in memory protection, pointer arithmetic, callback storage and trampolines.
-- Implement AArch64 branch encoding and trampoline relocation for supported instruction classes.
-- Add instruction-cache maintenance, W^X-aware protection transitions and explicit hook rollback/uninstall.
-- Add host-side tests for branch reach, alignment, relocation boundaries, register preservation and invalid instructions.
-- Cross-compile the backend for Android AArch64 and verify its object and symbol architecture.
+- Integrate the pinned AML64/ARMPatch/Gloss implementation as the initial AArch64 hook backend instead of duplicating a relocator.
+- Compile the exact ARMPatch source and verify every object in the pinned `arm64-v8a/libGlossHook.a` archive is ELF64/AArch64 in CI.
+- Adapt CLEO hook call sites to the selected AML64 interface; keep the legacy Thumb patchers compiled only for ARM32.
+- Validate original-instruction relocation, branch reach, register preservation, instruction-cache maintenance, page-protection lifecycle and hook rollback/uninstall.
+- Add host/QEMU tests for any wrapper-side address/range conversion; add device tests before enabling live hooks.
 
-Exit criteria: independently tested AArch64 hook backend; no old Thumb/ARM emitter can be reached in that target.
+Exit criteria: a verified AML64-backed hook integration for the selected AndroidModLoader version, with old Thumb/ARM emitters unreachable in AArch64 builds.
 
 ### Phase C — Calling convention and script address compatibility
 

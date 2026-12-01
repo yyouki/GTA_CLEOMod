@@ -120,11 +120,13 @@ The current AndroidModLoader interface is more capable than the legacy CLEO sour
 - `IAML::Redirect` and `IAML::PlaceJMP` operate on `uintptr_t) addresses.
 - AML interface version 1.2.2 adds AArch64 register context (`GlossRegisters` with 64-bit X registers), `RedirectReg`, `HookInline`, `ToggleHook` and `DeHook`.
 
-The companion [ARMPatch](https://github.com/RusJJ/ARMPatch) source explicitly selects `A64HookFunction` for `__aarch64__`, and its AArch64 path supports absolute redirects and branch hooks. It offers a prebuilt ARM64 Gloss hook library. The existing `AArchASMHelper/ARMv8_ASMHelper.h` supplies AArch64 instruction encoders, but it is not itself a function relocator or hook engine.
+The pinned [AndroidModLoader](https://github.com/RusJJ/AndroidModLoader/tree/ff1cd71cff9b03660cc252413ac48bc97109c7f5) source exposes an `AML64` interface for `arm64-v8a`. Its AArch64 path uses GlossHook for register-context inline hooks and supports `HookInline`, `RedirectReg`, `ToggleHook` and `DeHook`.
 
-This is a viable candidate for the wrapper/runtime hook layer and is preferable to inventing an instruction relocator in this project. It still needs integration and verification against the exact AML runtime version. In particular, call-site branch range and original-instruction relocation behavior must be validated before using it for game hooks. The existing CLEO-ANDROID source does not currently call this backend and remains ARM32/Thumb-only until ported.
+The companion [ARMPatch](https://github.com/RusJJ/ARMPatch/tree/62f670228d712286d368c7d73cd9835e371ee979) repository is pinned with `__USEGLOSS` in its Android build. Under that configuration, its AArch64 branch selects `i_set::$ARM64` for branch hooks and uses Gloss instruction helpers for A64 branches. The alternate `A64HookFunction` call is only the non-Gloss fallback; it is not the normal pinned build path. The pinned [AML_PrecompiledLibs](https://github.com/RusJJ/AML_PrecompiledLibs/tree/d1a9f0565cd7a2c289556edafdfd1c21a249139d) tree contains `arm64-v8a/libGlossHook.a`, and the pinned [AArchASMHelper](https://github.com/RusJJ/AArchASMHelper/tree/08a02013adb1422d0dd8ca6156728c1625914465) provides AArch64 instruction encoders.
 
-No AArch64 hook API is enabled in CLEOMod yet. The current compile guard remains intentional.
+Therefore, a separate custom hook engine is not the first prerequisite: the existing AML/ARMPatch stack is a credible AArch64 backend candidate. The remaining work is to compile and audit those exact pinned sources and archive, then adapt CLEO's old hook call sites to the AML64 API. Before using it on live game code, validate branch reach, original-instruction relocation, register context, page-protection changes, instruction-cache maintenance, and hook uninstall/rollback on the target device.
+
+This backend availability does not port the old CLEO interpreter: the current CLEO-ANDROID source still has Thumb-only internal hook/memory emitters and an ARM32 assembly call bridge. CLEOMod does not yet route its live runtime hooks through AML64, and the build guard remains intentional.
 
 ## Directory scan handle migration
 

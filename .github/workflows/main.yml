@@ -248,6 +248,60 @@ jobs:
           ndk-version: r24
           local-cache: true
 
+      - name: Audit pinned ARMPatch AArch64 implementation
+        shell: bash
+        run: |
+          set -euo pipefail
+          root=/tmp/cleomod-armpatch-audit
+          mkdir -p "$root"
+          curl -fL --retry 3 https://github.com/RusJJ/ARMPatch/archive/62f670228d712286d368c7d73cd9835e371ee979.zip -o "$root/armpatch.zip"
+          curl -fL --retry 3 https://github.com/RusJJ/AArchASMHelper/archive/08a02013adb1422d0dd8ca6156728c1625914465.zip -o "$root/aarchasm.zip"
+          curl -fL --retry 3 https://github.com/RusJJ/AML_PrecompiledLibs/archive/d1a9f0565cd7a2c289556edafdfd1c21a249139d.zip -o "$root/aml-libs.zip"
+          curl -fL --retry 3 https://github.com/hexhacking/xDL/archive/1e0b6254165a2ddcbd32f77a371700c69155acf8.zip -o "$root/xdl.zip"
+          mkdir -p "$root/src"
+          unzip -q "$root/armpatch.zip" -d "$root/src"
+          armpatch_dir="$(find "$root/src" -mindepth 1 -maxdepth 1 -type d -name 'ARMPatch-*' -print -quit)"
+          test -n "$armpatch_dir"
+          unzip -q "$root/aarchasm.zip" -d "$root/src"
+          asm_dir="$(find "$root/src" -mindepth 1 -maxdepth 1 -type d -name 'AArchASMHelper-*' -print -quit)"
+          test -n "$asm_dir"
+          mv "$asm_dir" "$armpatch_dir/AArchASMHelper"
+          unzip -q "$root/aml-libs.zip" -d "$root/src"
+          libs_dir="$(find "$root/src" -mindepth 1 -maxdepth 1 -type d -name 'AML_PrecompiledLibs-*' -print -quit)"
+          test -n "$libs_dir"
+          mv "$libs_dir" "$armpatch_dir/armpatch_src/AML_PrecompiledLibs"
+          unzip -q "$root/xdl.zip" -d "$root/src"
+          xdl_dir="$(find "$root/src" -mindepth 1 -maxdepth 1 -type d -name 'xDL-*' -print -quit)"
+          test -n "$xdl_dir"
+          mv "$xdl_dir" "$armpatch_dir/armpatch_src/xDL"
+          lib="$armpatch_dir/armpatch_src/AML_PrecompiledLibs/arm64-v8a/libGlossHook.a"
+          test -s "$lib"
+          clang="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++"
+          "$clang" --target=aarch64-linux-android21 -std=c++17 -O2 -fPIC -D__USEGLOSS -D__XDL \
+            -I"$armpatch_dir/armpatch_src" \
+            -I"$armpatch_dir/armpatch_src/xDL/xdl/src/main/cpp/include" \
+            -c "$armpatch_dir/armpatch_src/ARMPatch.cpp" \
+            -o /tmp/cleomod-armpatch-arm64.o
+          header="$(readelf -h /tmp/cleomod-armpatch-arm64.o)"
+          grep -Eq 'Class:[[:space:]]+ELF64' <<< "$header"
+          grep -Eq 'Machine:[[:space:]]+AArch64' <<< "$header"
+          llvm_ar="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ar"
+          members="$("$llvm_ar" t "$lib")"
+          test -n "$members"
+          mkdir -p "$root/gloss-objects"
+          (cd "$root/gloss-objects" && "$llvm_ar" x "$lib")
+          object_count=0
+          while IFS= read -r -d '' object; do
+            object_header="$(readelf -h "$object")"
+            grep -Eq 'Class:[[:space:]]+ELF64' <<< "$object_header"
+            grep -Eq 'Machine:[[:space:]]+AArch64' <<< "$object_header"
+            object_count=$((object_count + 1))
+          done < <(find "$root/gloss-objects" -type f -print0)
+          test "$object_count" -gt 0
+          echo "Pinned ARMPatch implementation compiles for Android AArch64."
+          echo "Pinned libGlossHook.a contains $object_count ELF64/AArch64 object(s)."
+          echo "This is a hook-backend compile audit, not a linked CLEO runtime or device test."
+
       - name: Compile existing CLEOMod sources for AArch64 (objects only)
         shell: bash
         run: |
