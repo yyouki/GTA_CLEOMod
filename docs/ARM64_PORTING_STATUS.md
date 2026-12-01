@@ -421,3 +421,14 @@ Array resolution reads the index variable through the same adapter, treats it as
 The reader never accesses `ScriptSpace`, a native script handle, or game object memory itself. A future per-game adapter must implement callbacks using verified game-specific layouts and bounded memory reads. Host tests and QEMU tests cover global/local variables, float number arrays, long-string arrays, range rejection before data access, missing callbacks, and transactional failure. Android NDK CI cross-compiles the resolver as an ELF64/AArch64 object.
 
 This is not yet connected to CLEO opcode dispatch or any real game adapter. Standard game opcode execution and the AArch64 build gate remain unresolved.
+
+
+## SCM parameter destination writer
+
+Added `runtime/cleo_vm/scm_parameter_writer.*` to complement the operand reader. It writes raw scalar words to global/local number variables, copies fixed-width short/long strings to string variables, and supports number and string array destinations through adapter callbacks.
+
+The writer rejects static literal operands as destinations, mismatched scalar/string value kinds, incorrect string widths, incompatible array element descriptors, and negative/out-of-range array indices. Array index variables are read before the single destination write callback is invoked. No game memory is directly dereferenced by this module; adapter callbacks must perform bounded, all-or-nothing writes using the verified target game's storage layout.
+
+Host and QEMU tests cover global/local number slots, 8/16-byte strings, float number arrays, short-string arrays, negative indices, type/width mismatches, and missing or failing callbacks. Android NDK CI cross-compiles the writer to ELF64/AArch64.
+
+This provides portable read/write operand mechanics but does not implement the underlying game adapter, standard opcode interpreter, or live CLEO runtime integration. The ARM64 build gate remains in place.
