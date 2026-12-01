@@ -1,0 +1,90 @@
+# AArch64 CLEO Core Porting Plan
+
+Status: **source-porting plan only — no AArch64 CLEO interpreter/runtime is implemented by this document.**
+
+Reference source audited: [cleolibrary/CLEO-ANDROID](https://github.com/cleolibrary/CLEO-ANDROID/tree/4c20d9a0a89688a8526fc2a802631ac178449d9d) at commit `4c20d9a0a89688a8526fc2a802631ac178449d9d`. Its README identifies CLEO Android 2.0.1 (April 2021) and lists GTA SA support through version 2.00. The current CLEOMod wrapper embeds this legacy core as an ELF32/ARM payload.
+
+This plan is based on source inspection. It is not evidence that the original game version, current package, or a 64-bit game binary is supported.
+
+## 1. Source portability audit
+
+| Source area | Existing implementation | AArch64 work required |
+|---|---|---|
+| `src/Android.mk` | Explicit `-mthumb -march=armv7 -mfloat-abi=softfp` and `LOCAL_ARM_MODE := thumb` | Separate AArch64 build target; remove all ARMv7-only flags from that target and make architecture-specific sources explicit. |
+| `src/armhook.cpp`, `src/armhook.h` | Thumb call replacement and ARM/Thumb function hooks/trampolines | New AArch64 hook backend with instruction decoding/relocation, safe trampolines, branch-range handling, register context, cache maintenance and page-protection lifecycle. ARM/Thumb emitters must never be compiled or reachable on AArch64. |
+| `src/memutils.cpp`, `src/memutils.h` | Emits Thumb-2 and ARM opcodes; converts pointers to `uint32_t` for page addresses and branch displacement | Pointer-width-safe memory ranges, overflow checks, page-aligned `mprotect`, AArch64 instruction-cache invalidation, and a tested A64 patch encoder/relocator. Do not reuse ARM/Thumb opcode bytes. |
+| `src/core_asm.s`, `src/core_asm.h` | `.code 16`, R0-R7, `blx R7`; API uses `uint32_t* regs` and a 32-bit function value | Implement complete AAPCS64 integer, pointer and FP argument/return handling. The current CLEOMod A64 bridge is integer-only and does not satisfy this requirement. |
+| `src/core.cpp` script storage and dispatch | Script code is held as native pointer, but label address is narrowed through `cast<uint32_t>(script.code)`; execution hooks target old game methods | Preserve 32-bit SCM word semantics through bounded aliases; convert native addresses only through typed mapping APIs; rebuild dispatch/hook integration against a verified target-game layout. |
+| `src/core.cpp` game integration | Symbol names, function signatures, load/save/process hooks and script fields selected by legacy game identifier/version | Derive a distinct AArch64 game backend per exact package, version code and main-library build ID. Reject unknown builds. Do not transplant DE/UE4 offsets or ARMv7 offsets. |
+| `src/plugins.cpp`, `include/cleo.h` | Public interface includes `ReplaceThumbCall`, `HookThumbFunc`, `ReplaceArmCall` and `HookArmFunc` | Introduce the versioned runtime API in `runtime/arm64/cleo_arm64_runtime_api.h`; define an explicit policy for legacy native plugins. Never expose ARM32 hook callbacks as callable AArch64 hooks. |
+| `src/main.cpp` | JNI loader helper includes inline ARM register assembly to recover original JNI entrypoint | Replace with an architecture-neutral loader/bootstrap path or a dedicated AArch64 implementation validated against AML lifecycle and Android loader behavior. |
+
+## 2. Porting order
+
+### Phase A — Rebuildable source baseline
+
+- Pin and vendor/reference the exact CLEO source revision and license notices.
+- Establish reproducible ARM32 build parity with the current embedded runtime before replacing it.
+- Record the exact target game package and binary identity separately from the CLEO source version.
+- Add build checks that reject accidental ARM64 compilation of ARMv7-only assembly and reject ARM32 payloads in AArch64 packages.
+
+Exit criteria: reproducible source build and a documented comparison against the existing ARM32 core.
+
+### Phase B — Native memory and hook backend
+
+- Replace pointer-to-32-bit casts in memory protection, pointer arithmetic, callback storage and trampolines.
+- Implement AArch64 branch encoding and trampoline relocation for supported instruction classes.
+- Add instruction-cache maintenance, W^X-aware protection transitions and explicit hook rollback/uninstall.
+- Add host-side tests for branch reach, alignment, relocation boundaries, register preservation and invalid instructions.
+- Cross-compile the backend for Android AArch64 and verify its object and symbol architecture.
+
+Exit criteria: independently tested AArch64 hook backend; no old Thumb/ARM emitter can be reached in that target.
+
+### Phase C — Calling convention and script address compatibility
+
+- Preserve SCM bytecode words and script variable values as 32-bit.
+- Keep native pointers/function addresses as `uintptr_t` internally.
+- Use typed native handles for opaque resources and bounded virtual addresses only for known, owned memory ranges.
+- Implement AAPCS64 integer, pointer and floating-point argument/result paths, including stack alignment and callee-saved registers.
+- Test stale handles, freed mappings, script reset, owner cleanup and invalid address spans.
+
+Exit criteria: script-visible address compatibility and native calls pass host and AArch64-specific tests. Integer-only bridge tests are insufficient.
+
+### Phase D — Game runtime backend
+
+- Identify the exact target package, version code, `libGTASA.so`/main library build ID and game revision.
+- Derive and document script handle size/alignment/stride, VM storage, code pointers and lifecycle behavior from that exact build.
+- Resolve symbols or validated signatures; do not trust fixed legacy offsets without build identity checks.
+- Keep unsupported game versions disabled.
+- Implement script start/reset/termination notifications so opaque script references are invalidated safely.
+
+Exit criteria: complete game descriptor and supported layout verified on the intended AArch64 game binary.
+
+### Phase E — CLEO wrapper, plugins and acceptance
+
+- Load the core through the versioned `cleo_arm64_runtime_get_api_v1` contract, then execute the fail-closed bootstrap in `runtime/arm64/runtime_api_bootstrap.cpp`.
+- Register opcodes only after exact game identity, runtime capabilities and runtime self-test pass.
+- Decide and document legacy plugin compatibility: reject ARM32-only plugin binaries; provide only a versioned AArch64 plugin contract.
+- Test script parsing, scheduling, opcode dispatch, menu/input, file operations, memory operations, plugin loading and graceful rejection on unsupported builds on a real device.
+
+Exit criteria: a real ELF64/AArch64 core plus wrapper, no embedded ELF32 runtime, CI architecture checks and successful in-game acceptance tests.
+
+## 3. Existing branch components that can be reused
+
+- `runtime/scm_native_handle_table.*` and `runtime/scm_native_handle_registry.*`: typed, generation-checked SCM handles for native resources.
+- `runtime/scm_virtual_address_space.*`: bounded 32-bit script-visible aliases for explicitly mapped native ranges.
+- `runtime/arm64/call_context_aarch64.*`: integer-only AAPCS64 call primitive; must be extended before generic CLEO calls can be enabled.
+- `runtime/arm64/cleo_arm64_runtime_api.h` and `runtime/arm64/runtime_api_bootstrap.*`: proposed versioned C ABI and fail-closed startup sequence.
+- `scripts/verify_embedded_cleo_abi.py` and `scripts/verify_arm64_runtime_gate.py`: architecture and build-gate checks.
+
+These are supporting components, not an interpreter, opcode engine, game-layout backend or complete hook runtime.
+
+## 4. Non-goals and hard gates
+
+- Do not enable `arm64-v8a` merely because standalone AArch64 objects compile.
+- Do not convert all 32-bit SCM values to `uintptr_t`; the VM data format remains 32-bit.
+- Do not treat the GTA SA: Definitive Edition `libUE4.so` 1.87.0 port as a drop-in backend for the original GTA SA library.
+- Do not load an ARM32 native CLEO plugin into an AArch64 process.
+- Do not claim support based only on an ELF64 wrapper that still embeds or calls an ELF32 runtime.
+
+The ARM64 build guard in `Android.mk` must remain until all phase exit criteria are met.

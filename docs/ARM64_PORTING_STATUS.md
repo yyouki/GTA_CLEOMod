@@ -298,3 +298,10 @@ The proposed host-side bootstrap now performs a fail-closed startup sequence in 
 Mock tests cover identity mismatch, descriptor-query failure, partial initialization rollback, missing floating-point self-test coverage, lifecycle-subscription failure, opcode-registration failure, and the successful sequence. CI runs the host test and cross-compiles/verifies the bootstrap as ELF64/AArch64.
 
 This is not wired into `main.cpp`: no compatible AArch64 CLEO core currently exports the producer API, and the wrapper still deliberately rejects an ARM64 build.
+
+
+## Core source porting plan
+
+A source-level audit of the original CLEO Android 2.0.1 tree now has a dedicated implementation plan in `docs/ARM64_CLEO_CORE_PORTING_PLAN.md`. It identifies the exact ARMv7/Thumb assumptions in the build, hook emitter, memory patcher, context-call assembly, script address handling, game-specific hooks and legacy plugin interface. It lays out the required port phases and explicit exit criteria.
+
+The key source findings include `src/Android.mk` forcing ARMv7 Thumb flags, `src/core_asm.s` using 16-bit Thumb mode and R0-R7, `src/memutils.cpp` emitting ARM/Thumb instructions and narrowing addresses to 32 bits, and `src/core.cpp` narrowing script-code addresses when exporting SCM label pointers. This confirms that the remaining work is a real core port, not just adding `arm64-v8a` to the Android build list.
