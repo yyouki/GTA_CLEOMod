@@ -14,7 +14,7 @@ static_assert(std::is_same<
     PSDKProcessOneCommandMethod>::value,
     "GTA SA 2.10 PSDK ProcessOneCommand ABI changed");
 
-void CompileApiSurface(AML* aml, void* target, uintptr_t address) {
+[[maybe_unused]] void CompileApiSurface(AML* aml, void* target, uintptr_t address) {
     cleomod::arm64::Aml64HookBackend backend(aml);
     (void)backend.available();
     void* library = backend.get_library_handle("libGTASA.so");
