@@ -4,6 +4,8 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "call_context_aarch64.h"
+
 struct CRunningScript;
 
 namespace cleomod {
@@ -15,6 +17,8 @@ public:
     static constexpr std::size_t kScriptBufferCapacity =
         2U * 1024U * 1024U;
     static constexpr std::size_t kMaxScripts = 64U;
+    static constexpr std::size_t kRegisterContextWords =
+        kLegacyCallContextWordCount;
 
     Gtasa210CleoScriptLoader() = default;
     Gtasa210CleoScriptLoader(const Gtasa210CleoScriptLoader&) = delete;
@@ -31,6 +35,7 @@ public:
 
     std::size_t loaded_count() const noexcept { return script_count_; }
     std::size_t started_count() const noexcept;
+    uint32_t* FindRegisterContext(CRunningScript* script) noexcept;
 
 private:
     struct ScriptRecord {
@@ -38,6 +43,7 @@ private:
         std::size_t size = 0U;
         char name[128] = {};
         CRunningScript* handle = nullptr;
+        std::array<uint32_t, kRegisterContextWords> register_context = {};
         bool started = false;
     };
 

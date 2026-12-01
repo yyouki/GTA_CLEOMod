@@ -193,6 +193,19 @@ std::size_t Gtasa210CleoScriptLoader::started_count() const noexcept {
     return count;
 }
 
+uint32_t* Gtasa210CleoScriptLoader::FindRegisterContext(
+    CRunningScript* script) noexcept {
+    if (script == nullptr) return nullptr;
+    for (std::size_t index = 0U; index < script_count_; ++index) {
+        ScriptRecord& record = scripts_[index];
+        if (record.started && record.handle == script &&
+            script->m_pBaseIP == code_buffer_.data() + record.offset) {
+            return record.register_context.data();
+        }
+    }
+    return nullptr;
+}
+
 }  // namespace gtasa210
 }  // namespace arm64
 }  // namespace cleomod
