@@ -94,6 +94,10 @@ typedef struct cleo_arm64_native_argument_v1 {
     cleo_arm64_native_argument_value_v1 value;
 } cleo_arm64_native_argument_v1;
 
+/*
+ * Set kind to the expected scalar return type; reserved must be zero.
+ * A null result pointer means the native return value is ignored.
+ */
 typedef struct cleo_arm64_native_result_v1 {
     uint32_t kind;
     uint32_t reserved;
@@ -164,8 +168,8 @@ typedef struct cleo_arm64_host_api_v1 {
         uint32_t expected_kind,
         uintptr_t* native_value);
 
-    /* Generic native-call entry with typed integer, float and pointer args.
-       AAPCS64 register/stack placement belongs to the implementation. */
+    /* Scalar native-call entry: I32/U32/F32/pointer args and scalar results.
+       F64, aggregates, vectors and variadic signatures are outside ABI v1. */
     int32_t (*call_native)(
         void* context,
         uintptr_t function_address,

@@ -179,3 +179,14 @@ The host bootstrap sequence is:
 7. If any step after successful initialization fails, call `shutdown()` and leave the host's runtime-instance output null.
 
 The implementation and mock tests are in `runtime/arm64/runtime_api_bootstrap.{h,cpp}` and `tests/arm64_runtime_api_bootstrap_test.cpp`. This bootstrap is not yet called by `main.cpp`; it cannot be enabled until a compatible AArch64 core implements and exports the producer API and device acceptance tests pass.
+
+
+## 5A. Current scalar AAPCS64 bridge boundary
+
+The branch now contains a typed scalar call primitive in `runtime/arm64/aapcs64_argument_marshalling.*` and `runtime/arm64/typed_call_aarch64.*`. It assigns I32/U32/pointer arguments independently to x0-x7 and F32 arguments independently to v0-v7. Scalar arguments that overflow their relevant register bank are emitted into 8-byte stack slots in source order; the outgoing stack is rounded to a 16-byte boundary.
+
+The host-testable classifier covers independent register allocation, mixed-bank stack order, 8-byte F32/integer overflow slots, pointer-width preservation and malformed input rejection. CI separately compiles the wrapper and AArch64 assembly and verifies their ELF64/AArch64 symbols.
+
+This is deliberately a **scalar subset**, not complete AAPCS64 support. F64, HFA/HVA, short vectors, aggregates, variadic functions, C++ member-function ABI and indirect structure returns are not implemented. The legacy 0DD2 context bridge remains integer-word-only because it has no typed metadata. The typed bridge is not connected to a runtime producer or tested by executing target calls on an Android device; do not set runtime capability bits based only on these preflight objects.
+
+AAPCS64 2026Q3 defines independent NGRN and NSRN allocation, places F32 arguments in the low bits of SIMD/FP registers, gives stacked F32 and sub-64-bit scalar values 8-byte slots, and requires suitable stack alignment at call boundaries. See [Arm's official AAPCS64 specification](https://github.com/ARM-software/abi-aa/blob/main/aapcs64/aapcs64.rst#parameter-passing-rules).

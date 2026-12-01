@@ -13,7 +13,7 @@ This plan is based on source inspection. It is not evidence that the original ga
 | `src/Android.mk` | Explicit `-mthumb -march=armv7 -mfloat-abi=softfp` and `LOCAL_ARM_MODE := thumb` | Separate AArch64 build target; remove all ARMv7-only flags from that target and make architecture-specific sources explicit. |
 | `src/armhook.cpp`, `src/armhook.h` | Thumb call replacement and ARM/Thumb function hooks/trampolines | New AArch64 hook backend with instruction decoding/relocation, safe trampolines, branch-range handling, register context, cache maintenance and page-protection lifecycle. ARM/Thumb emitters must never be compiled or reachable on AArch64. |
 | `src/memutils.cpp`, `src/memutils.h` | Emits Thumb-2 and ARM opcodes; converts pointers to `uint32_t` for page addresses and branch displacement | Pointer-width-safe memory ranges, overflow checks, page-aligned `mprotect`, AArch64 instruction-cache invalidation, and a tested A64 patch encoder/relocator. Do not reuse ARM/Thumb opcode bytes. |
-| `src/core_asm.s`, `src/core_asm.h` | `.code 16`, R0-R7, `blx R7`; API uses `uint32_t* regs` and a 32-bit function value | Implement complete AAPCS64 integer, pointer and FP argument/return handling. The current CLEOMod A64 bridge is integer-only and does not satisfy this requirement. |
+| `src/core_asm.s`, `src/core_asm.h` | `.code 16`, R0-R7, `blx R7`; API uses `uint32_t* regs` and a 32-bit function value | Implement complete AAPCS64 integer, pointer and FP argument/return handling. The legacy 0DD2 bridge remains integer-only. A separate typed scalar I32/U32/F32/pointer call primitive is now present, but it is not producer-integrated or device-tested and does not satisfy complete generic AAPCS64 support. |
 | `src/core.cpp` script storage and dispatch | Script code is held as native pointer, but label address is narrowed through `cast<uint32_t>(script.code)`; execution hooks target old game methods | Preserve 32-bit SCM word semantics through bounded aliases; convert native addresses only through typed mapping APIs; rebuild dispatch/hook integration against a verified target-game layout. |
 | `src/core.cpp` game integration | Symbol names, function signatures, load/save/process hooks and script fields selected by legacy game identifier/version | Derive a distinct AArch64 game backend per exact package, version code and main-library build ID. Reject unknown builds. Do not transplant DE/UE4 offsets or ARMv7 offsets. |
 | `src/plugins.cpp`, `include/cleo.h` | Public interface includes `ReplaceThumbCall`, `HookThumbFunc`, `ReplaceArmCall` and `HookArmFunc` | Introduce the versioned runtime API in `runtime/arm64/cleo_arm64_runtime_api.h`; define an explicit policy for legacy native plugins. Never expose ARM32 hook callbacks as callable AArch64 hooks. |
@@ -45,7 +45,9 @@ Exit criteria: independently tested AArch64 hook backend; no old Thumb/ARM emitt
 - Preserve SCM bytecode words and script variable values as 32-bit.
 - Keep native pointers/function addresses as `uintptr_t` internally.
 - Use typed native handles for opaque resources and bounded virtual addresses only for known, owned memory ranges.
-- Implement AAPCS64 integer, pointer and floating-point argument/result paths, including stack alignment and callee-saved registers.
+- A typed scalar I32/U32/F32/pointer classifier and AArch64 assembly call bridge now exist with host tests and cross-compile checks.
+- Integrate this scalar bridge through the runtime producer's `call_native` callback and execute real target calls/returns on Android, including stack overflow and FP-register cases.
+- Keep F64, HFA/HVA, vectors, aggregates, variadic and structure-return signatures rejected until a separately tested extension exists.
 - Test stale handles, freed mappings, script reset, owner cleanup and invalid address spans.
 
 Exit criteria: script-visible address compatibility and native calls pass host and AArch64-specific tests. Integer-only bridge tests are insufficient.
@@ -73,7 +75,8 @@ Exit criteria: a real ELF64/AArch64 core plus wrapper, no embedded ELF32 runtime
 
 - `runtime/scm_native_handle_table.*` and `runtime/scm_native_handle_registry.*`: typed, generation-checked SCM handles for native resources.
 - `runtime/scm_virtual_address_space.*`: bounded 32-bit script-visible aliases for explicitly mapped native ranges.
-- `runtime/arm64/call_context_aarch64.*`: integer-only AAPCS64 call primitive; must be extended before generic CLEO calls can be enabled.
+- `runtime/arm64/call_context_aarch64.*`: legacy integer-word bridge used by opcode 0DD2; remains untyped.
+- `runtime/arm64/aapcs64_argument_marshalling.*` and `runtime/arm64/typed_call_aarch64.*`: separate typed scalar bridge for I32/U32/F32/pointer arguments and scalar returns. It is not a runtime integration or on-device acceptance test.
 - `runtime/arm64/cleo_arm64_runtime_api.h` and `runtime/arm64/runtime_api_bootstrap.*`: proposed versioned C ABI and fail-closed startup sequence.
 - `scripts/verify_embedded_cleo_abi.py` and `scripts/verify_arm64_runtime_gate.py`: architecture and build-gate checks.
 

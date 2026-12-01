@@ -305,3 +305,12 @@ This is not wired into `main.cpp`: no compatible AArch64 CLEO core currently exp
 A source-level audit of the original CLEO Android 2.0.1 tree now has a dedicated implementation plan in `docs/ARM64_CLEO_CORE_PORTING_PLAN.md`. It identifies the exact ARMv7/Thumb assumptions in the build, hook emitter, memory patcher, context-call assembly, script address handling, game-specific hooks and legacy plugin interface. It lays out the required port phases and explicit exit criteria.
 
 The key source findings include `src/Android.mk` forcing ARMv7 Thumb flags, `src/core_asm.s` using 16-bit Thumb mode and R0-R7, `src/memutils.cpp` emitting ARM/Thumb instructions and narrowing addresses to 32 bits, and `src/core.cpp` narrowing script-code addresses when exporting SCM label pointers. This confirms that the remaining work is a real core port, not just adding `arm64-v8a` to the Android build list.
+
+
+## AAPCS64 typed scalar-call bridge
+
+Added `runtime/arm64/aapcs64_argument_marshalling.*` and `runtime/arm64/typed_call_aarch64.*`. The host-testable classifier allocates integer/pointer arguments to x0-x7 and F32 arguments independently to v0-v7. Overflow scalar arguments are kept in source order in 8-byte stack slots; the assembly bridge rounds outgoing stack allocation to 16-byte alignment and saves its callee-saved working registers.
+
+The supported subset is limited to I32, U32, F32 and native pointers, with corresponding scalar returns. F64, vectors, HFA/HVA, aggregates, variadic functions and structure returns are not supported. The existing 0DD2 context bridge remains integer-only because its legacy 32-bit context has no reliable type metadata.
+
+CI now runs host marshalling tests and cross-compiles the AArch64 wrapper, probe and assembly, checking ELF64/AArch64 architecture and expected symbols. This remains a standalone ABI primitive: no runtime producer calls it yet, and no native target function has been executed on an Android device. Do not advertise the runtime's AAPCS64 capability as complete on this basis alone.
