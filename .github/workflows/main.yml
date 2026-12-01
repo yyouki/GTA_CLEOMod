@@ -353,7 +353,7 @@ jobs:
           grep 'OnModLoad' "$out/dynamic-symbols.txt" > /dev/null
           mkdir -p "$GITHUB_WORKSPACE/artifacts/arm64"
           cp "$so" "$GITHUB_WORKSPACE/artifacts/arm64/libCLEOMod64.so"
-          echo "Built standalone 0DD1/0DDE ARM64 AML module: $so"
+          echo "Built standalone 0DD1-0DD6/0DDE ARM64 AML module: $so"
 
       - name: Audit pinned ARMPatch AArch64 implementation
         shell: bash
