@@ -71,14 +71,19 @@ void TestCaseInsensitiveTokensAndFloatResultSink() {
 
 void TestResultSinkTokenPositionIsPreserved() {
     std::vector<uint8_t> bytecode;
-    AppendToken(&bytecode, "resi");
     AppendToken(&bytecode, "i");
-    AppendToken(&bytecode, "resf");
+    AppendToken(&bytecode, "resi");
+    AppendToken(&bytecode, "f");
     AppendTerminator(&bytecode);
 
     const auto result = DecodeLegacyNativeCallSignature(
         bytecode.data(), bytecode.size(), 0U);
-    assert(result.status == SignatureDecodeStatus::kDuplicateResultSink);
+    assert(result.status == SignatureDecodeStatus::kOk);
+    assert(result.signature.arguments.size() == 2U);
+    assert(result.signature.tokens.size() == 3U);
+    assert(result.signature.tokens[0] == NativeCallTokenKind::kI32);
+    assert(result.signature.tokens[1] == NativeCallTokenKind::kResultI32);
+    assert(result.signature.tokens[2] == NativeCallTokenKind::kF32);
 }
 
 void TestEmptySignature() {
