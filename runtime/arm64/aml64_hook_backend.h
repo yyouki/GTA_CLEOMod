@@ -10,7 +10,7 @@
 #error "AML32 was selected for an AArch64 build"
 #endif
 
-#include <aml.h>
+#include <mod/iaml.h>
 
 namespace cleomod::arm64 {
 
@@ -18,7 +18,7 @@ namespace cleomod::arm64 {
 // It owns no hook lifetime: callers must explicitly disable/remove handles.
 class Aml64HookBackend final {
 public:
-    explicit Aml64HookBackend(AML* aml) noexcept : aml_(aml) {}
+    explicit Aml64HookBackend(IAML* aml) noexcept : aml_(aml) {}
 
     [[nodiscard]] bool available() const noexcept {
         return aml_ != nullptr;
@@ -97,7 +97,7 @@ public:
     }
 
 private:
-    AML* aml_;
+    IAML* aml_;
 };
 
 static_assert(sizeof(void*) == sizeof(uint64_t),
