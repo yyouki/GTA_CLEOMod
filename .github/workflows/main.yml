@@ -78,6 +78,13 @@ jobs:
             -o /tmp/cleomod-native-call-script-adapter-test
           /tmp/cleomod-native-call-script-adapter-test
           c++ -std=c++17 -Wall -Wextra -Werror \
+            runtime/arm64/aapcs64_argument_marshalling.cpp \
+            runtime/cleo_vm/bytecode_cursor.cpp \
+            runtime/cleo_vm/native_call_signature.cpp \
+            runtime/cleo_vm/native_call_marshalling.cpp \
+            runtime/cleo_vm/native_call_script_adapter.cpp \
+            runtime/cleo_vm/native_call_execution.cpp \
+            runtime/cleo_vm/native_call_script_execution.cpp \
             runtime/cleo_vm/native_call_host_adapter.cpp \
             tests/native_call_host_adapter_test.cpp \
             -o /tmp/cleomod-native-call-host-adapter-test
@@ -152,6 +159,13 @@ jobs:
             /tmp/cleomod-native-call-script-adapter-qemu-test
           aarch64-linux-gnu-g++ \
             -std=c++17 -O2 -Wall -Wextra -Werror \
+            runtime/arm64/aapcs64_argument_marshalling.cpp \
+            runtime/cleo_vm/bytecode_cursor.cpp \
+            runtime/cleo_vm/native_call_signature.cpp \
+            runtime/cleo_vm/native_call_marshalling.cpp \
+            runtime/cleo_vm/native_call_script_adapter.cpp \
+            runtime/cleo_vm/native_call_execution.cpp \
+            runtime/cleo_vm/native_call_script_execution.cpp \
             runtime/cleo_vm/native_call_host_adapter.cpp \
             tests/native_call_host_adapter_test.cpp \
             -o /tmp/cleomod-native-call-host-adapter-qemu-test
