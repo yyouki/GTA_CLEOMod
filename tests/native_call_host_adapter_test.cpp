@@ -1,4 +1,5 @@
 #include "../runtime/cleo_vm/native_call_host_adapter.h"
+#include "../runtime/scm_native_handle_registry.h"
 
 #include <cassert>
 #include <cstdint>
@@ -7,7 +8,7 @@ namespace {
 
 struct HostScriptFixture {
     void* expected_script = reinterpret_cast<void*>(static_cast<uintptr_t>(0x1234U));
-    cleo_arm64_data_v1 parameters[2] = {};
+    cleo_arm64_data_v1 parameters[3] = {};
     cleo_arm64_data_v1 variables[3] = {};
     uint32_t parameter_reads = 0U;
     uint32_t variable_reads = 0U;
