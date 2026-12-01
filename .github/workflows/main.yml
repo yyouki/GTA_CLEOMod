@@ -162,7 +162,7 @@ jobs:
             -o /tmp/cleomod-aapcs64-typed-call-qemu-test
           qemu-aarch64 -L /usr/aarch64-linux-gnu \
             /tmp/cleomod-aapcs64-typed-call-qemu-test
-          aarch64-linux-gnu-g++ -std=c++17 -O2 -Wall -Wextra -Werror -pthread \
+          aarch64-linux-gnu-g++ -std=c++17 -O2 -Wall -Wextra -Werror -pthread -I. \
             runtime/arm64/call_context_aarch64.cpp \
             runtime/arm64/call_context_aarch64.S \
             runtime/arm64/opcode0dd2_adapter.cpp \
