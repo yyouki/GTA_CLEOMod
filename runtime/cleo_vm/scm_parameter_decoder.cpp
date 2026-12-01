@@ -51,19 +51,23 @@ bool IsArrayType(ScmParameterType type) {
     }
 }
 
-ScmArrayElementType ExpectedArrayElementType(ScmParameterType type) {
-    switch (type) {
+bool IsCompatibleArrayElementType(
+    ScmParameterType parameter_type,
+    ScmArrayElementType element_type) {
+    switch (parameter_type) {
         case ScmParameterType::kGlobalNumberArray:
         case ScmParameterType::kLocalNumberArray:
-            return ScmArrayElementType::kInteger;
+            // Number arrays can store integer or float bit patterns.
+            return element_type == ScmArrayElementType::kInteger ||
+                   element_type == ScmArrayElementType::kFloat;
         case ScmParameterType::kGlobalShortStringArray:
         case ScmParameterType::kLocalShortStringArray:
-            return ScmArrayElementType::kShortString;
+            return element_type == ScmArrayElementType::kShortString;
         case ScmParameterType::kGlobalLongStringArray:
         case ScmParameterType::kLocalLongStringArray:
-            return ScmArrayElementType::kLongString;
+            return element_type == ScmArrayElementType::kLongString;
         default:
-            return ScmArrayElementType::kInteger;
+            return false;
     }
 }
 
@@ -93,7 +97,7 @@ ScmParameterDecodeStatus ReadArrayDescriptor(
     }
 
     const auto element_type = static_cast<ScmArrayElementType>(element_tag);
-    if (element_type != ExpectedArrayElementType(type)) {
+    if (!IsCompatibleArrayElementType(type, element_type)) {
         return ScmParameterDecodeStatus::kInvalidArrayDescriptor;
     }
 

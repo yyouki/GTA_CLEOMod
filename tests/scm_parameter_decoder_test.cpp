@@ -67,6 +67,7 @@ void TestArrayDescriptors() {
     // Six-byte ArrayAccess: base, index-variable location, array size, flags.
     const uint8_t bytes[] = {
         7, 0x34, 0x12, 0x78, 0x56, 10, 0x80,  // global int array, global index
+        8, 0x11, 0x11, 0x22, 0x22, 6, 0x01,  // local float number array
         13, 0xCD, 0xAB, 0xEF, 0xBE, 4, 0x02, // local short-string array
         18, 0x01, 0x00, 0x02, 0x00, 8, 0x03  // global long-string array
     };
@@ -81,6 +82,14 @@ void TestArrayDescriptors() {
     assert(operand.array_size == 10U);
     assert(operand.array_element_type == ScmArrayElementType::kInteger);
     assert(operand.array_index_is_global);
+
+    assert(ReadScmParameterOperand(&cursor, &operand) ==
+           ScmParameterDecodeStatus::kOk);
+    assert(operand.type == ScmParameterType::kLocalNumberArray);
+    assert(operand.array_base == 0x1111U);
+    assert(operand.array_index_variable == 0x2222U);
+    assert(operand.array_element_type == ScmArrayElementType::kFloat);
+    assert(!operand.array_index_is_global);
 
     assert(ReadScmParameterOperand(&cursor, &operand) ==
            ScmParameterDecodeStatus::kOk);

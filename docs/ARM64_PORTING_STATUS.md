@@ -405,7 +405,7 @@ not supply the missing AArch64 CLEO runtime or game adapter.
 
 Added `runtime/cleo_vm/scm_parameter_decoder.*` as a bounded grammar layer for the GTA SA SCM parameter tags already enumerated in `cleohelpers.h`. It decodes the fixed-width scalar forms, global/local variable indices, fixed 8-byte and 16-byte strings, signed-byte-length Pascal strings, and six-byte array descriptors.
 
-The array descriptor is preserved as metadata rather than dereferenced: base offset, index-variable location, declared array size, element type, and whether the index variable is global. Its element-type tag is checked against the SCM parameter kind. Variable and array operands are not resolved into native addresses; that still requires a game-specific VM adapter with verified ScriptSpace and local-variable layouts.
+The array descriptor is preserved as metadata rather than dereferenced: base offset, index-variable location, declared array size, element type, and whether the index variable is global. Its element-type tag is checked against the SCM parameter kind; number arrays accept either integer or float element descriptors, while short- and long-string arrays require their matching element types. Variable and array operands are not resolved into native addresses; that still requires a game-specific VM adapter with verified ScriptSpace and local-variable layouts.
 
 Every decode runs against a cursor copy and commits the cursor/output only after the complete operand validates. Unknown tags, truncated payloads, invalid array tags, unexpected terminators, and Pascal lengths that would be negative under the legacy signed-byte interpretation leave both unchanged. Host tests, AArch64 QEMU tests, and an Android NDK ELF64/AArch64 object compile are included in CI.
 
