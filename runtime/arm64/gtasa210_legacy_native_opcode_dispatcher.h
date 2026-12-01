@@ -2,6 +2,7 @@
 
 #include "aml64_hook_backend.h"
 #include "gtasa210_psdk_script_access.h"
+#include "gtasa210_process_one_command_hook.h"
 
 namespace cleomod {
 namespace arm64 {

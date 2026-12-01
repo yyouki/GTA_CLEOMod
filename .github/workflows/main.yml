@@ -306,6 +306,30 @@ jobs:
           done
           echo "This verifies the pinned PSDK header contract, not a live game build or hook."
 
+      - name: Build standalone ARM64 CLEOMod opcode module
+        shell: bash
+        run: |
+          set -euo pipefail
+          out=/tmp/cleomod64-build
+          mkdir -p "$out"
+          "$ANDROID_NDK_HOME/ndk-build" \
+            NDK_PROJECT_PATH="$GITHUB_WORKSPACE" \
+            APP_BUILD_SCRIPT="$GITHUB_WORKSPACE/arm64_runtime/Android.mk" \
+            NDK_APPLICATION_MK="$GITHUB_WORKSPACE/arm64_runtime/Application.mk" \
+            NDK_OUT="$out/obj" \
+            NDK_LIBS_OUT="$out/libs" \
+            -j2
+          so="$out/libs/arm64-v8a/libCLEOMod64.so"
+          test -s "$so"
+          header="$(readelf -h "$so")"
+          grep -Eq 'Class:[[:space:]]+ELF64' <<< "$header"
+          grep -Eq 'Machine:[[:space:]]+AArch64' <<< "$header"
+          readelf -Ws "$so" > "$out/dynamic-symbols.txt"
+          grep 'OnModLoad' "$out/dynamic-symbols.txt" > /dev/null
+          mkdir -p "$GITHUB_WORKSPACE/artifacts/arm64"
+          cp "$so" "$GITHUB_WORKSPACE/artifacts/arm64/libCLEOMod64.so"
+          echo "Built standalone 0DD1/0DDE ARM64 AML module: $so"
+
       - name: Audit pinned ARMPatch AArch64 implementation
         shell: bash
         run: |
@@ -521,7 +545,7 @@ jobs:
           echo "Verified AArch64 call-context trampoline symbol."
           "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" -g /tmp/cleomod-arm64-opcode0dd2-adapter.o | grep "Opcode0DD2_inject" > /dev/null
           echo "Verified AArch64 0DD2 adapter symbol."
-          echo "These objects test ABI primitives only; CLEOMod runtime is not ARM64-ready."
+          echo "These object checks cover ABI primitives and PSDK adapters; the full legacy CLEOMod runtime remains incomplete."
 
       - name: Build existing ARM32 runtime
         run: |
@@ -544,6 +568,13 @@ jobs:
           grep -Eq 'Class:[[:space:]]+ELF32' <<< "$header"
           grep -Eq 'Machine:[[:space:]]+ARM' <<< "$header"
           echo "Verified ARM32 baseline: $file"
+
+      - name: Upload standalone ARM64 opcode module
+        uses: actions/upload-artifact@v4
+        with:
+          name: cleomod-arm64-native-opcode-module
+          path: artifacts/arm64/libCLEOMod64.so
+          if-no-files-found: error
 
       - name: Upload ARM32 baseline artifact
         uses: actions/upload-artifact@v4

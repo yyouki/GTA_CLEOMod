@@ -271,10 +271,16 @@ bool HandleLegacyNativeOpcode(
 
     auto* context =
         static_cast<LegacyNativeOpcodeDispatchContext*>(opaque_context);
-    if (opcode == kGetFunctionAddressOpcode) {
-        return HandleGetFunctionAddress(context, script, command_result);
+    try {
+        if (opcode == kGetFunctionAddressOpcode) {
+            return HandleGetFunctionAddress(context, script, command_result);
+        }
+        return HandleCallFunction(context, script, command_result);
+    } catch (...) {
+        // Never allow C++ exceptions to unwind through the game hook boundary.
+        TerminateMalformedScript(script, command_result);
+        return true;
     }
-    return HandleCallFunction(context, script, command_result);
 }
 
 }  // namespace gtasa210

@@ -140,6 +140,20 @@ the hook, register CLEO opcodes, or validate script execution on a device.
 The game package/version/build identity must still be checked before any live
 hook is enabled.
 
+## Standalone ARM64 module target
+
+A separate `arm64_runtime` NDK target packages the PSDK script adapter,
+AML64 `ProcessOneCommand` hook, typed native-handle registry, and AAPCS64
+native-call bridge as `libCLEOMod64.so`. It is intentionally separate from
+the existing root `Android.mk`: the ARM32 build remains unchanged and the
+full legacy ARM64 build guard remains in place.
+
+This module currently covers only CLEO opcodes `0DD1` and `0DDE`; it is not
+a complete replacement for the embedded CLEO interpreter or the rest of
+CLEOMod's opcode set. CI builds the standalone ARM64 shared object and checks
+its ELF architecture and exported AML entrypoint. Device installation and
+in-game validation are still required.
+
 ## Legacy 0DD1 / 0DDE opcode adapter
 
 The hook callback recognizes both legacy CLEO opcodes:
