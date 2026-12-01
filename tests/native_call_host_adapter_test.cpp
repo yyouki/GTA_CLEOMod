@@ -232,6 +232,36 @@ void TestFullOpcodeConsumesFunctionTokenAndRejectsImageBaseMode() {
 
 
 
+void TestInvalidFunctionStillConsumesItsEncodedArguments() {
+    HostScriptFixture fixture;
+    fixture.parameters[0].u = 0U;  // Invalid typed function token.
+    fixture.parameters[1].u = 0U;
+    fixture.parameters[2].i = 0x12345678;
+
+    uint32_t instruction_pointer = 0U;
+    fixture.instruction_pointer = &instruction_pointer;
+    fixture.parameter_advance = 4U;
+
+    cleo_arm64_host_api_v1 api = {};
+    api.context = &fixture;
+    api.read_param = &ReadParam;
+    api.get_script_variable = &GetScriptVariable;
+    api.call_native = &CallNativeNoResult;
+
+    uint8_t bytecode[21] = {};
+    bytecode[8] = static_cast<uint8_t>('i');
+    const auto status =
+        cleomod::scm_vm::ExecuteLegacyNativeCallOpcodeFromHostScript(
+            bytecode, sizeof(bytecode), &instruction_pointer,
+            &api, fixture.expected_script, nullptr, nullptr);
+
+    assert(status ==
+        cleomod::scm_vm::NativeCallScriptExecutionStatus::kInvalidFunction);
+    assert(fixture.parameter_reads == 3U);
+    assert(fixture.native_calls == 0U);
+    assert(instruction_pointer == sizeof(bytecode));
+}
+
 void TestFunctionOperandSurvivesReusedReadParamStorage() {
     HostScriptFixture fixture;
     constexpr uintptr_t kNativeFunction =
@@ -500,6 +530,7 @@ int main() {
     TestTokenKindsUseTheCorrectHostCallbacks();
     TestBytecodeOpcodeCanUseHostApiDirectly();
     TestFullOpcodeConsumesFunctionTokenAndRejectsImageBaseMode();
+    TestInvalidFunctionStillConsumesItsEncodedArguments();
     TestFunctionOperandSurvivesReusedReadParamStorage();
     TestHostOpcodeWritesTypedFloatResultToScriptVariable();
     TestHostOpcodeWritesI32AndSuppressesWritebackOnNativeFailure();

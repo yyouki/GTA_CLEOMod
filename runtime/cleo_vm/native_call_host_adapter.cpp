@@ -1,4 +1,5 @@
 #include "native_call_host_adapter.h"
+#include "native_call_signature.h"
 
 #include <cstring>
 
@@ -37,6 +38,72 @@ int32_t SyncHostInstructionPointerFromScript(
     return script->cursor_access->read_instruction_pointer(
         script->cursor_access->context, script->script_handle,
         script->instruction_pointer);
+}
+
+NativeCallScriptExecutionStatus ConsumeNativeCallArgumentsWithoutCalling(
+    const uint8_t* bytecode,
+    std::size_t bytecode_size,
+    uint32_t* instruction_pointer,
+    const cleo_arm64_host_api_v1* host_api,
+    void* script_handle,
+    const NativeCallHostCursorAccess* cursor_access) {
+    if (bytecode == nullptr || instruction_pointer == nullptr ||
+        host_api == nullptr || script_handle == nullptr ||
+        !IsCursorAccessValid(cursor_access)) {
+        return NativeCallScriptExecutionStatus::kInvalidInput;
+    }
+
+    const SignatureDecodeResult decoded = DecodeLegacyNativeCallSignature(
+        bytecode, bytecode_size, static_cast<std::size_t>(*instruction_pointer));
+    if (decoded.status != SignatureDecodeStatus::kOk ||
+        decoded.next_offset > UINT32_MAX) {
+        return NativeCallScriptExecutionStatus::kMalformedTokenStream;
+    }
+
+    NativeCallHostScriptContext context = {};
+    context.host_api = host_api;
+    context.script_handle = script_handle;
+    context.instruction_pointer = instruction_pointer;
+    context.cursor_access = cursor_access;
+
+    // Consume the complete token list before consuming its typed parameters.
+    *instruction_pointer = static_cast<uint32_t>(decoded.next_offset);
+    if (cursor_access != nullptr &&
+        cursor_access->write_instruction_pointer(
+            cursor_access->context, script_handle, *instruction_pointer) != 0) {
+        return NativeCallScriptExecutionStatus::kCursorSyncFailed;
+    }
+
+    for (const NativeCallTokenKind token : decoded.signature.tokens) {
+        NativeCallReadKind read_kind;
+        switch (token) {
+            case NativeCallTokenKind::kI32:
+                read_kind = NativeCallReadKind::kI32;
+                break;
+            case NativeCallTokenKind::kF32:
+                read_kind = NativeCallReadKind::kF32;
+                break;
+            case NativeCallTokenKind::kPointer:
+                read_kind = NativeCallReadKind::kPointer;
+                break;
+            case NativeCallTokenKind::kResultI32:
+                read_kind = NativeCallReadKind::kResultI32;
+                break;
+            case NativeCallTokenKind::kResultF32:
+                read_kind = NativeCallReadKind::kResultF32;
+                break;
+            default:
+                return NativeCallScriptExecutionStatus::kMalformedTokenStream;
+        }
+
+        uint64_t ignored_value = 0U;
+        if (ReadNativeCallTokenFromHostApi(
+                &context, read_kind, &ignored_value) != 0) {
+            return NativeCallScriptExecutionStatus::kReadFailed;
+        }
+    }
+
+    return NativeCallScriptExecutionStatus::kInvalidFunction;
 }
 
 }  // namespace
@@ -197,16 +264,20 @@ NativeCallScriptExecutionStatus ExecuteLegacyNativeCallOpcodeFromHostScript(
         return NativeCallScriptExecutionStatus::kCursorSyncFailed;
     }
 
-    if (add_image_base != 0U || function_token == 0U ||
-        function_token > static_cast<uint32_t>(INT32_MAX)) {
-        return NativeCallScriptExecutionStatus::kInvalidFunction;
+    void* function = nullptr;
+    if (add_image_base == 0U && function_token != 0U &&
+        function_token <= static_cast<uint32_t>(INT32_MAX)) {
+        function = ::cleomod::abi::ResolveScmNativeHandle(
+            ::cleomod::abi::NativeHandleKind::kFunction,
+            static_cast<int32_t>(function_token));
     }
 
-    void* function = ::cleomod::abi::ResolveScmNativeHandle(
-        ::cleomod::abi::NativeHandleKind::kFunction,
-        static_cast<int32_t>(function_token));
     if (function == nullptr) {
-        return NativeCallScriptExecutionStatus::kInvalidFunction;
+        // Even an invalid/stale function token must not leave its signature
+        // and arguments to be reinterpreted as subsequent SCM opcodes.
+        return ConsumeNativeCallArgumentsWithoutCalling(
+            bytecode, bytecode_size, instruction_pointer,
+            host_api, script_handle, cursor_access);
     }
 
     return ExecuteLegacyNativeCallOpcodeWithHostApi(
