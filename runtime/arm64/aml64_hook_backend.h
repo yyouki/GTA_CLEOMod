@@ -24,6 +24,40 @@ public:
         return aml_ != nullptr;
     }
 
+    // AML::Hook is a process-lifetime function hook (unlike HookInline,
+    // it does not return a PHookHandle that can be explicitly removed).
+    [[nodiscard]] bool install_function(
+        void* target,
+        void* replacement,
+        void** original) const {
+        if (aml_ == nullptr || target == nullptr ||
+            replacement == nullptr || original == nullptr) {
+            return false;
+        }
+        *original = nullptr;
+        const bool installed = aml_->Hook(target, replacement, original);
+        if (!installed) {
+            *original = nullptr;
+        }
+        return installed && *original != nullptr;
+    }
+
+    [[nodiscard]] void* get_library_handle(const char* library) const {
+        if (aml_ == nullptr || library == nullptr || library[0] == '\\0') {
+            return nullptr;
+        }
+        return aml_->GetLibHandle(library);
+    }
+
+    [[nodiscard]] uintptr_t get_symbol(
+        void* library_handle, const char* symbol) const {
+        if (aml_ == nullptr || library_handle == nullptr ||
+            symbol == nullptr || symbol[0] == '\\0') {
+            return 0U;
+        }
+        return aml_->GetSym(library_handle, symbol);
+    }
+
     [[nodiscard]] PHookHandle install_inline(
         void* target,
         HookWithRegistersFn callback,

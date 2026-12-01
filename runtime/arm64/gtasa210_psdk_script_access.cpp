@@ -42,15 +42,18 @@ scm_vm::ScmBytecodeViewStatus ResolveScriptBytecodeView(
     scm_vm::ScmBytecodeRegion regions[83] = {};
     size_t region_count = 0U;
 
-    const uint8_t* script_space = ScriptSpace;
-    const uint32_t main_script_size = MainScriptSize;
+    const uint8_t* script_space =
+        CTheScripts::ValueProxy_ScriptSpace::Get();
+    const uint32_t main_script_size =
+        CTheScripts::ValueProxy_MainScriptSize::Get();
     if (script_space != nullptr && main_script_size != 0U) {
         regions[region_count++] = {
             script_space, static_cast<size_t>(main_script_size)
         };
     }
 
-    CStreamedScripts& streamed_scripts = StreamedScripts;
+    CStreamedScripts& streamed_scripts =
+        CTheScripts::ValueProxy_StreamedScripts::Get();
     const uint16_t streamed_count =
         streamed_scripts.GetNumberOfStreamedScripts();
     if (streamed_count > 82U) {

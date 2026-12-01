@@ -140,6 +140,20 @@ the hook, register CLEO opcodes, or validate script execution on a device.
 The game package/version/build identity must still be checked before any live
 hook is enabled.
 
+## AML64 function-hook and GTA SA 2.10 method symbol surface
+
+The AML64 backend now exposes the pinned AML function-hook API
+(`AML::Hook`), library-handle lookup, and symbol lookup in addition to the
+Gloss `HookInline` adapter. A compile probe checks the PSDK declaration of
+`CRunningScript::ProcessOneCommand` as an `int8_t` no-argument member
+function and references the expected mangled symbol in `libGTASA.so`.
+
+The `AML::Hook` API does not return a removable hook handle; it is therefore
+exposed as a process-lifetime hook operation only. This commit does not yet
+install the hook in the live game. Target build identification, original
+function lifetime, callback dispatch, and runtime rollback still need explicit
+implementation and device validation.
+
 ## Bounded GTA SA 2.10 script bytecode views and cursor synchronization
 
 The PSDK adapter now resolves a `CRunningScript` bytecode view only from
