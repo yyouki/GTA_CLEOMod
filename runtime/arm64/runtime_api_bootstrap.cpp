@@ -4,6 +4,15 @@
 
 namespace {
 
+constexpr uint64_t kRequiredRuntimeCapabilities =
+    CLEO_ARM64_CAP_TYPED_NATIVE_HANDLES |
+    CLEO_ARM64_CAP_SCM_VIRTUAL_ADDRESSES |
+    CLEO_ARM64_CAP_SCRIPT_LIFECYCLE_EVENTS |
+    CLEO_ARM64_CAP_AAPCS64_INTEGER_CALLS |
+    CLEO_ARM64_CAP_AAPCS64_FLOAT_CALLS |
+    CLEO_ARM64_CAP_GAME_LAYOUT_DESCRIPTOR |
+    CLEO_ARM64_CAP_RUNTIME_SELF_TEST;
+
 bool SameText(const char* left, const char* right) {
     return left != nullptr && right != nullptr &&
            std::strcmp(left, right) == 0;
@@ -59,7 +68,9 @@ extern "C" uint32_t cleo_arm64_bootstrap_runtime_v1(
         runtime_api->shutdown == nullptr ||
         runtime_api->register_opcodes == nullptr ||
         runtime_api->subscribe_script_lifecycle == nullptr ||
-        runtime_api->run_abi_self_test == nullptr) {
+        runtime_api->run_abi_self_test == nullptr ||
+        (runtime_api->capability_flags & kRequiredRuntimeCapabilities) !=
+            kRequiredRuntimeCapabilities) {
         return CLEO_ARM64_BOOTSTRAP_INVALID_RUNTIME_API;
     }
 

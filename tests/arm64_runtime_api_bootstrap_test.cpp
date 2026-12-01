@@ -8,6 +8,7 @@ namespace {
 
 cleo_arm64_game_descriptor_v1 g_actual_game = {};
 int32_t g_query_status = 0;
+int g_descriptor_calls = 0;
 int32_t g_initialize_status = 0;
 bool g_return_partial_instance = false;
 int32_t g_self_test_status = 0;
@@ -111,6 +112,7 @@ cleo_arm64_game_descriptor_v1 MakeGameDescriptor() {
 }
 
 int32_t GetGameDescriptor(cleo_arm64_game_descriptor_v1* descriptor) {
+    ++g_descriptor_calls;
     if (g_query_status != 0) return g_query_status;
     if (descriptor == nullptr ||
         descriptor->struct_size < sizeof(cleo_arm64_game_descriptor_v1)) {
@@ -178,6 +180,7 @@ cleo_arm64_runtime_api_v1 MakeRuntimeApi() {
 void ResetMocks() {
     g_actual_game = MakeGameDescriptor();
     g_query_status = 0;
+    g_descriptor_calls = 0;
     g_initialize_status = 0;
     g_return_partial_instance = false;
     g_self_test_status = 0;
@@ -212,11 +215,22 @@ int main() {
     assert(Bootstrap(runtime, host, expected, &instance) ==
            CLEO_ARM64_BOOTSTRAP_OK);
     assert(instance == reinterpret_cast<void*>(static_cast<uintptr_t>(0x3000)));
+    assert(g_descriptor_calls == 1);
     assert(g_initialize_calls == 1);
     assert(g_self_test_calls == 1);
     assert(g_subscribe_calls == 1);
     assert(g_register_calls == 1);
     assert(g_shutdown_calls == 0);
+
+    ResetMocks();
+    auto missingCapability = runtime;
+    missingCapability.capability_flags &= ~CLEO_ARM64_CAP_AAPCS64_FLOAT_CALLS;
+    instance = reinterpret_cast<void*>(static_cast<uintptr_t>(0xDEAD));
+    assert(Bootstrap(missingCapability, host, expected, &instance) ==
+           CLEO_ARM64_BOOTSTRAP_INVALID_RUNTIME_API);
+    assert(instance == nullptr);
+    assert(g_descriptor_calls == 0);
+    assert(g_initialize_calls == 0);
 
     ResetMocks();
     g_actual_game.main_library_build_id_hash++;

@@ -50,3 +50,28 @@ The address notes in `docs/arm64_map.md` include explicit `[INFERENCE]` and unre
 5. Do not remove the ARM64 build guard until a matching AArch64 CLEO core exists, its public interface is defined, all runtime/game offsets are validated for the target package, and a device test confirms script execution.
 
 The working ARM32 branch `RUSJJ_CLEO_MOD` remains unchanged. All porting work remains isolated in `arm64-porting`.
+
+
+## Additional source-level audit (2026-12-01)
+
+The repositories above were rechecked at source level rather than relying on their marketing descriptions.
+
+### LuJimCLEO64 source state
+
+Reviewed default-branch HEAD: `9b510655e8a85ac12812a014bd2fbf3610ad82d6` (commit date `2026-07-03T11:15:06Z`). The README still labels the project `v0.2.0-alpha` and says it does not execute scripts. Source inspection confirms:
+
+- `core/src/OpcodeEngine/OpcodeRegistry.cpp` only stores opcode metadata and logs registrations; it does not dispatch or interpret script opcodes.
+- `core/src/Compatibility/CompatibilityStub.cpp` and `core/src/GameAPI/GameAPIStub.cpp` contain placeholders.
+- `core/src/Script/ScriptScanner.cpp` classifies files and populates a database; it does not parse or run CSA/CSI bytecode.
+
+This confirms that its ARM64 build is loader/scanner scaffolding, not a replacement CLEO VM.
+
+### CLEO-ANDROID original source state
+
+Reviewed `cleolibrary/CLEO-ANDROID` default branch at the time of this audit. Its `src/armhook.cpp` implements Thumb call replacement and Thumb function trampolines. `src/core_asm.s` declares `.code 16`, uses ARM32 registers R0-R7, and calls through `blx R7`. Those pieces cannot be reused as an AArch64 hook/call backend without a dedicated port.
+
+### GTA SA: Definitive Edition ARM64 port
+
+The `RAZORRZR0/GTASA-DE-Android-ModLoader` source file `mods/cleo/cleo.cpp` identifies its target as package `com.rockstargames.gtasa.de`, `libUE4.so v1.87.0`, ARM64. The implementation comments document a DE-specific `CRunningScript` layout, UE4-relative function hooks, a 4 GiB address window, and that ARM32 plugins are unavailable. This is a game-specific port, not an ABI-compatible runtime for this repository's legacy `libcleo.so`/original GTA SA target.
+
+**Conclusion:** no audited candidate currently supplies a drop-in core for this branch. The next prerequisite remains an AArch64 interpreter/runtime for the exact target game family, followed by verified game layouts and actual device acceptance tests.
