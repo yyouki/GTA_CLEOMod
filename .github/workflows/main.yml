@@ -66,6 +66,8 @@ jobs:
           /tmp/cleomod-scm-parameter-reader-test
           c++ -std=c++17 -Wall -Wextra -Werror runtime/cleo_vm/scm_parameter_writer.cpp tests/scm_parameter_writer_test.cpp -o /tmp/cleomod-scm-parameter-writer-test
           /tmp/cleomod-scm-parameter-writer-test
+          c++ -std=c++17 -Wall -Wextra -Werror runtime/cleo_vm/bytecode_cursor.cpp runtime/cleo_vm/scm_parameter_decoder.cpp runtime/cleo_vm/scm_parameter_reader.cpp runtime/cleo_vm/scm_parameter_sequence.cpp tests/scm_parameter_sequence_test.cpp -o /tmp/cleomod-scm-parameter-sequence-test
+          /tmp/cleomod-scm-parameter-sequence-test
           c++ -std=c++17 -Wall -Wextra -Werror runtime/cleo_vm/bytecode_cursor.cpp runtime/cleo_vm/native_call_signature.cpp tests/native_call_signature_test.cpp -o /tmp/cleomod-native-call-signature-test
           /tmp/cleomod-native-call-signature-test
           c++ -std=c++17 -Wall -Wextra -Werror \
@@ -162,6 +164,8 @@ jobs:
             -o /tmp/cleomod-scm-parameter-writer-qemu-test
           qemu-aarch64 -L /usr/aarch64-linux-gnu \
             /tmp/cleomod-scm-parameter-writer-qemu-test
+          aarch64-linux-gnu-g++ -std=c++17 -O2 -Wall -Wextra -Werror runtime/cleo_vm/bytecode_cursor.cpp runtime/cleo_vm/scm_parameter_decoder.cpp runtime/cleo_vm/scm_parameter_reader.cpp runtime/cleo_vm/scm_parameter_sequence.cpp tests/scm_parameter_sequence_test.cpp -o /tmp/cleomod-scm-parameter-sequence-qemu-test
+          qemu-aarch64 -L /usr/aarch64-linux-gnu /tmp/cleomod-scm-parameter-sequence-qemu-test
           aarch64-linux-gnu-g++ \
             -std=c++17 -O2 -Wall -Wextra -Werror \
             runtime/cleo_vm/bytecode_cursor.cpp \
@@ -307,7 +311,11 @@ jobs:
           header="$(readelf -h /tmp/cleomod-scm-parameter-reader-arm64.o)"
           grep -Eq 'Class:[[:space:]]+ELF64' <<< "$header"
           grep -Eq 'Machine:[[:space:]]+AArch64' <<< "$header"
-          "$clang" --target=aarch64-linux-android21 -std=c++17 -Wall -Wextra -Werror -fPIC -c runtime/cleo_vm/scm_parameter_writer.cpp -o /tmp/cleomod-scm-parameter-writer-arm64.o
+          "$clang" --target=aarch64-linux-android21 -std=c++17 -Wall -Wextra -Werror -fPIC -c runtime/cleo_vm/scm_parameter_writer.cpp -o /tmp/cleomod-scm-parameter-writer-arm64.o /tmp/cleomod-scm-parameter-sequence-arm64.o
+          "$clang" --target=aarch64-linux-android21 -std=c++17 -Wall -Wextra -Werror -fPIC -c runtime/cleo_vm/scm_parameter_sequence.cpp -o /tmp/cleomod-scm-parameter-sequence-arm64.o
+          header="$(readelf -h /tmp/cleomod-scm-parameter-sequence-arm64.o)"
+          grep -Eq 'Class:[[:space:]]+ELF64' <<< "$header"
+          grep -Eq 'Machine:[[:space:]]+AArch64' <<< "$header"
           header="$(readelf -h /tmp/cleomod-scm-parameter-writer-arm64.o)"
           grep -Eq 'Class:[[:space:]]+ELF64' <<< "$header"
           grep -Eq 'Machine:[[:space:]]+AArch64' <<< "$header"

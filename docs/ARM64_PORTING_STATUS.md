@@ -432,3 +432,12 @@ The writer rejects static literal operands as destinations, mismatched scalar/st
 Host and QEMU tests cover global/local number slots, 8/16-byte strings, float number arrays, short-string arrays, negative indices, type/width mismatches, and missing or failing callbacks. Android NDK CI cross-compiles the writer to ELF64/AArch64.
 
 This provides portable read/write operand mechanics but does not implement the underlying game adapter, standard opcode interpreter, or live CLEO runtime integration. The ARM64 build gate remains in place.
+
+
+## Transactional SCM parameter sequence collector
+
+Added `runtime/cleo_vm/scm_parameter_sequence.*` as the opcode-facing layer above the operand decoder and value reader. An opcode supplies the expected input/output role for each argument in bytecode order. Input operands are decoded and resolved through the read adapter; output operands are decoded and retained as destinations without reading their current value.
+
+The collector uses a private cursor and temporary result vector. It commits neither if any operand is truncated, an input cannot be resolved, or an output is not a writable variable/array. This preserves bytecode position and caller output on failure, while retaining the exact output operand metadata for the later destination writer.
+
+Host and AArch64 QEMU tests cover mixed input/output order, variable resolution, truncated trailing operands, invalid literal output destinations, and missing adapters. Android NDK CI cross-compiles the collector to ELF64/AArch64. This still depends on a game-specific adapter for real global/local storage and does not register or execute a live CLEO opcode.
