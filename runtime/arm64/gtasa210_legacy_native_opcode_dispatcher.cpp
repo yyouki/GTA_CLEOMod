@@ -1,7 +1,10 @@
 #include "gtasa210_legacy_native_opcode_dispatcher.h"
 
 #include "gtasa210_process_one_command_hook.h"
+#include "gtasa210_cleo_script_loader.h"
 #include "aapcs64_argument_marshalling.h"
+
+extern "C" void Opcode0DD2_inject(uint32_t* context_words, int32_t function_token);
 
 #include "../cleo_vm/bytecode_cursor.h"
 #include "../cleo_vm/native_call_host_adapter.h"
@@ -71,6 +74,123 @@ void TerminateMalformedScript(CRunningScript* script, int8_t* result) {
     if (result != nullptr) {
         *result = 1;
     }
+}
+
+bool ReadUnsignedParameter(
+    LegacyNativeOpcodeDispatchContext* context,
+    CRunningScript* script,
+    uint32_t* value) {
+    if (context == nullptr || script == nullptr || value == nullptr ||
+        context->host_api.read_param == nullptr) {
+        return false;
+    }
+    const cleo_arm64_data_v1* parameter =
+        context->host_api.read_param(context->host_api.context, script);
+    if (parameter == nullptr) return false;
+    *value = parameter->u;
+    return true;
+}
+
+cleo_arm64_data_v1* GetScriptVariableDestination(
+    LegacyNativeOpcodeDispatchContext* context,
+    CRunningScript* script) {
+    if (context == nullptr || script == nullptr ||
+        context->host_api.get_script_variable == nullptr) {
+        return nullptr;
+    }
+    return context->host_api.get_script_variable(
+        context->host_api.context, script);
+}
+
+uint32_t* GetRegisterContext(
+    LegacyNativeOpcodeDispatchContext* context,
+    CRunningScript* script) {
+    if (context == nullptr || context->script_loader == nullptr) {
+        return nullptr;
+    }
+    return context->script_loader->FindRegisterContext(script);
+}
+
+bool HandleContextCall(
+    LegacyNativeOpcodeDispatchContext* context,
+    CRunningScript* script,
+    int8_t* command_result) {
+    uint32_t* registers = GetRegisterContext(context, script);
+    uint32_t function_token = 0U;
+    if (registers == nullptr ||
+        !ReadUnsignedParameter(context, script, &function_token)) {
+        TerminateMalformedScript(script, command_result);
+        return true;
+    }
+
+    // The legacy adapter preserves integer context and writes the result to
+    // context word zero, matching the original 0DD2 trampoline contract.
+    if (function_token <= static_cast<uint32_t>(INT32_MAX)) {
+        Opcode0DD2_inject(registers, static_cast<int32_t>(function_token));
+    } else {
+        registers[0] = 0U;
+    }
+    *command_result = 0;
+    return true;
+}
+
+bool HandleContextSetRegister(
+    LegacyNativeOpcodeDispatchContext* context,
+    CRunningScript* script,
+    int8_t* command_result) {
+    uint32_t* registers = GetRegisterContext(context, script);
+    uint32_t register_index = 0U;
+    uint32_t value = 0U;
+    if (registers == nullptr ||
+        !ReadUnsignedParameter(context, script, &register_index) ||
+        !ReadUnsignedParameter(context, script, &value) ||
+        register_index >= kLegacyCallContextWordCount) {
+        TerminateMalformedScript(script, command_result);
+        return true;
+    }
+
+    registers[register_index] = value;
+    *command_result = 0;
+    return true;
+}
+
+bool HandleContextGetRegister(
+    LegacyNativeOpcodeDispatchContext* context,
+    CRunningScript* script,
+    int8_t* command_result) {
+    uint32_t* registers = GetRegisterContext(context, script);
+    cleo_arm64_data_v1* destination =
+        GetScriptVariableDestination(context, script);
+    uint32_t register_index = 0U;
+    if (registers == nullptr || destination == nullptr ||
+        !ReadUnsignedParameter(context, script, &register_index) ||
+        register_index >= kLegacyCallContextWordCount) {
+        TerminateMalformedScript(script, command_result);
+        return true;
+    }
+
+    destination->u = registers[register_index];
+    *command_result = 0;
+    return true;
+}
+
+bool HandlePlatformOrGameVersion(
+    LegacyNativeOpcodeDispatchContext* context,
+    CRunningScript* script,
+    uint16_t opcode,
+    int8_t* command_result) {
+    cleo_arm64_data_v1* destination =
+        GetScriptVariableDestination(context, script);
+    if (destination == nullptr || command_result == nullptr) {
+        TerminateMalformedScript(script, command_result);
+        return true;
+    }
+
+    destination->u = opcode == kGetPlatformOpcode
+        ? 1U
+        : kGtasa200OrHigherGameVersion;
+    *command_result = 0;
+    return true;
 }
 
 bool HandleGetFunctionAddress(
@@ -206,12 +326,14 @@ bool HandleCallFunction(
 
 bool InitializeLegacyNativeOpcodeDispatchContext(
     const Aml64HookBackend* backend,
+    Gtasa210CleoScriptLoader* script_loader,
     LegacyNativeOpcodeDispatchContext* context) noexcept {
     if (backend == nullptr || context == nullptr || !backend->available()) {
         return false;
     }
 
     context->backend = backend;
+    context->script_loader = script_loader;
     context->host_api = {};
     context->host_api.struct_size = sizeof(context->host_api);
     context->host_api.abi_version = CLEO_ARM64_RUNTIME_ABI_V1;
@@ -227,6 +349,7 @@ bool HandleLegacyNativeOpcode(
     uint16_t opcode,
     int8_t* command_result) noexcept {
     if (opcode != kGetFunctionAddressOpcode &&
+        (opcode < kContextCallOpcode || opcode > kGetGameVersionOpcode) &&
         opcode != kLegacyCallFunctionOpcode) {
         return false;
     }
@@ -234,10 +357,27 @@ bool HandleLegacyNativeOpcode(
     auto* context =
         static_cast<LegacyNativeOpcodeDispatchContext*>(opaque_context);
     try {
-        if (opcode == kGetFunctionAddressOpcode) {
-            return HandleGetFunctionAddress(context, script, command_result);
+        switch (opcode) {
+            case kGetFunctionAddressOpcode:
+                return HandleGetFunctionAddress(
+                    context, script, command_result);
+            case kContextCallOpcode:
+                return HandleContextCall(context, script, command_result);
+            case kContextSetRegisterOpcode:
+                return HandleContextSetRegister(
+                    context, script, command_result);
+            case kContextGetRegisterOpcode:
+                return HandleContextGetRegister(
+                    context, script, command_result);
+            case kGetPlatformOpcode:
+            case kGetGameVersionOpcode:
+                return HandlePlatformOrGameVersion(
+                    context, script, opcode, command_result);
+            case kLegacyCallFunctionOpcode:
+                return HandleCallFunction(context, script, command_result);
+            default:
+                return false;
         }
-        return HandleCallFunction(context, script, command_result);
     } catch (...) {
         // Never allow C++ exceptions to unwind through the game hook boundary.
         TerminateMalformedScript(script, command_result);

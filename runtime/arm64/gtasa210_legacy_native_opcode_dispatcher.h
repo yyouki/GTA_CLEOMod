@@ -8,8 +8,11 @@ namespace cleomod {
 namespace arm64 {
 namespace gtasa210 {
 
+class Gtasa210CleoScriptLoader;
+
 struct LegacyNativeOpcodeDispatchContext {
     const Aml64HookBackend* backend = nullptr;
+    Gtasa210CleoScriptLoader* script_loader = nullptr;
     cleo_arm64_host_api_v1 host_api = {};
 };
 
@@ -19,11 +22,12 @@ struct LegacyNativeOpcodeDispatchContext {
  */
 bool InitializeLegacyNativeOpcodeDispatchContext(
     const Aml64HookBackend* backend,
+    Gtasa210CleoScriptLoader* script_loader,
     LegacyNativeOpcodeDispatchContext* context) noexcept;
 
 /*
- * Handles CLEO 0DD1 (symbol -> typed function handle) and 0DDE
- * (typed native call). Returns false only for opcodes not owned by this
+ * Handles CLEO 0DD1-0DD6 and 0DDE: symbol handles, context calls/registers,
+ * platform/game version queries, and typed native calls. Returns false only for opcodes not owned by this
  * adapter. Malformed bytecode terminates the current script fail-closed.
  */
 bool HandleLegacyNativeOpcode(
