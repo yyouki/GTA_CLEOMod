@@ -260,10 +260,12 @@ jobs:
             test -s "$output"
           }
           download https://github.com/RusJJ/ARMPatch/archive/62f670228d712286d368c7d73cd9835e371ee979.zip "$root/downloads/armpatch.zip"
+          download https://github.com/RusJJ/AndroidModLoader/archive/ff1cd71cff9b03660cc252413ac48bc97109c7f5.zip "$root/downloads/aml.zip"
           download https://github.com/RusJJ/AArchASMHelper/archive/08a02013adb1422d0dd8ca6156728c1625914465.zip "$root/downloads/aarchasm.zip"
           download https://github.com/RusJJ/AML_PrecompiledLibs/archive/d1a9f0565cd7a2c289556edafdfd1c21a249139d.zip "$root/downloads/aml-libs.zip"
           download https://github.com/hexhacking/xDL/archive/1e0b6254165a2ddcbd32f77a371700c69155acf8.zip "$root/downloads/xdl.zip"
           unzip -q "$root/downloads/armpatch.zip" -d "$root/extract"
+          unzip -q "$root/downloads/aml.zip" -d "$root/extract"
           unzip -q "$root/downloads/aarchasm.zip" -d "$root/extract"
           unzip -q "$root/downloads/aml-libs.zip" -d "$root/extract"
           unzip -q "$root/downloads/xdl.zip" -d "$root/extract"
@@ -276,6 +278,8 @@ jobs:
           libs_dir="$(find_dir 'AML_PrecompiledLibs-*')"
           xdl_dir="$(find_dir 'xDL-*')"
           test -n "$armpatch_dir" && test -n "$asm_dir" && test -n "$libs_dir" && test -n "$xdl_dir"
+          aml_dir="$(find_dir 'AndroidModLoader-*')"
+          test -n "$aml_dir"
           # GitHub source archives omit submodule contents; copy into their expected paths.
           mkdir -p "$armpatch_dir/AArchASMHelper" "$armpatch_dir/armpatch_src/AML_PrecompiledLibs" "$armpatch_dir/armpatch_src/xDL"
           cp -a "$asm_dir/." "$armpatch_dir/AArchASMHelper/"
@@ -309,6 +313,13 @@ jobs:
             object_count=$((object_count + 1))
           done < <(find "$root/gloss-objects" -type f -print0)
           test "$object_count" -gt 0
+          "$clang" --target=aarch64-linux-android21 -std=c++17 -O2 -fPIC \
+            -I"$aml_dir/include" -I"$aml_dir" -I"$GITHUB_WORKSPACE" \
+            -c "$GITHUB_WORKSPACE/tests/aml64_hook_backend_compile_test.cpp" \
+            -o /tmp/cleomod-aml64-hook-adapter-arm64.o
+          adapter_header="$(readelf -h /tmp/cleomod-aml64-hook-adapter-arm64.o)"
+          grep -Eq 'Class:[[:space:]]+ELF64' <<< "$adapter_header"
+          grep -Eq 'Machine:[[:space:]]+AArch64' <<< "$adapter_header"
           echo "Pinned ARMPatch implementation compiles for Android AArch64."
           echo "Pinned libGlossHook.a contains $object_count ELF64/AArch64 object(s)."
           echo "This is a hook-backend compile audit, not a linked CLEO runtime or device test."
