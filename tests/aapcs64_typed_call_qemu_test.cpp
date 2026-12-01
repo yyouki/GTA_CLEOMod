@@ -77,6 +77,21 @@ extern "C" const void* Aapcs64PointerIdentityTarget(const void* value) {
     return value;
 }
 
+extern "C" const void* Aapcs64LastPointerArgumentTarget(
+    const void* a0, const void* a1, const void* a2,
+    const void* a3, const void* a4, const void* a5,
+    const void* a6, const void* a7, const void* a8) {
+    (void)a0;
+    (void)a1;
+    (void)a2;
+    (void)a3;
+    (void)a4;
+    (void)a5;
+    (void)a6;
+    (void)a7;
+    return a8;
+}
+
 extern "C" uint32_t Aapcs64SingleStackSlotTarget(
     uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3, uint32_t a4,
     uint32_t a5, uint32_t a6, uint32_t a7, uint32_t a8) {
@@ -180,6 +195,30 @@ void TestNativePointerRoundTrip() {
     assert(result.value.pointer == pointer);
 }
 
+void TestPointerSpillRetainsFullWidth() {
+    uint64_t payloads[9][2] = {};
+    cleo_arm64_native_argument_v1 arguments[9] = {};
+
+    for (uint32_t index = 0; index < 9; ++index) {
+        payloads[index][0] = 0x1122334455667788ULL + index;
+        payloads[index][1] = 0x99AABBCCDDEEFF00ULL + index;
+        const uintptr_t address =
+            reinterpret_cast<uintptr_t>(payloads[index]);
+        assert(address > UINT32_MAX);
+        arguments[index] = MakePointer(address);
+    }
+
+    cleo_arm64_native_result_v1 result = {};
+    result.kind = CLEO_ARM64_ARGUMENT_POINTER;
+    const auto status = cleomod::arm64::CallAapcs64TypedNative(
+        reinterpret_cast<uintptr_t>(&Aapcs64LastPointerArgumentTarget),
+        arguments, 9, &result);
+
+    assert(status == cleomod::arm64::Aapcs64CallStatus::kOk);
+    assert(result.value.pointer ==
+           reinterpret_cast<uintptr_t>(payloads[8]));
+}
+
 void TestIntegerReturnAndIgnoredReturn() {
     cleo_arm64_native_result_v1 result = {};
     result.kind = CLEO_ARM64_ARGUMENT_I32;
@@ -221,6 +260,7 @@ int main() {
     TestFloatingPointStackArgumentsAndReturn();
     TestSingleOverflowSlotKeepsStackAligned();
     TestNativePointerRoundTrip();
+    TestPointerSpillRetainsFullWidth();
     TestIntegerReturnAndIgnoredReturn();
     TestRejectsInvalidCallsBeforeBranching();
 }

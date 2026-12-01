@@ -313,4 +313,6 @@ Added `runtime/arm64/aapcs64_argument_marshalling.*` and `runtime/arm64/typed_ca
 
 The supported subset is limited to I32, U32, F32 and native pointers, with corresponding scalar returns. F64, vectors, HFA/HVA, aggregates, variadic functions and structure returns are not supported. The existing 0DD2 context bridge remains integer-only because its legacy 32-bit context has no reliable type metadata.
 
-CI now runs host marshalling tests and cross-compiles the AArch64 wrapper, probe and assembly, checking ELF64/AArch64 architecture and expected symbols. This remains a standalone ABI primitive: no runtime producer calls it yet, and no native target function has been executed on an Android device. Do not advertise the runtime's AAPCS64 capability as complete on this basis alone.
+CI runs host classifier tests, cross-compiles the Android NDK AArch64 objects, and executes an AArch64 Linux integration binary under QEMU. The emulated calls exercise independent x0-x7/v0-v7 allocation, mixed integer/F32 stack overflow order, 16-byte SP alignment with odd and even spill counts, integer/F32/pointer returns, and 64-bit pointer round-trips through both register and stack paths.
+
+QEMU execution validates the AArch64 calling sequence, not Android integration. It does not exercise Bionic loading, AML hook behavior, the GTA process, CLEO opcode dispatch or gameplay on a physical Android device. This remains a standalone scalar ABI primitive: no runtime producer calls it yet. Do not advertise the runtime's AAPCS64 capability as complete on this basis alone.
