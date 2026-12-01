@@ -104,3 +104,22 @@ It does not define or access `CRunningScript`, perform the native call, or
 validate a real game's pointer lifetime. Tests use mock readers to verify
 interleaved ordering, 64-bit pointer preservation, callback failure and malformed
 metadata. This is an adapter contract, not a live game integration.
+
+## 0DDE script-to-native execution pipeline
+
+`runtime/cleo_vm/native_call_script_execution.*` now composes the ordered
+script-reader adapter with the runtime host's typed native-call callback and
+the result-writeback callback. The whole path is synchronous: it reads each
+token in bytecode order, builds the typed AAPCS64 call plan, invokes the host,
+and only then requests result storage. A read error or native-call failure
+suppresses all later stages; an invalid function address is rejected before
+consuming the script stream.
+
+The AArch64 QEMU integration test executes a real mixed I32/F32/pointer native
+function through the typed call bridge while a result-sink token is interleaved
+between its arguments. It verifies exact reader order, scalar FP return and
+callback writeback, plus reader/native failure behavior. This is the closest
+portable end-to-end boundary for opcode 0DDE, but it still receives abstract
+reader/writeback callbacks. It does not implement `CRunningScript`,
+`CollectParameters`, `GetPointerToScriptVariable`, function lookup or opcode
+registration in a live game.
