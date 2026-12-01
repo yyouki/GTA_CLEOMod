@@ -33,5 +33,22 @@ NativeCallScriptExecutionStatus ExecuteLegacyNativeCallOpcodeWithHostApi(
     NativeResultWritebackCallback writeback,
     void* writeback_context);
 
+/*
+ * Full opcode operand adapter: consumes the legacy address and image-base
+ * flag parameters from the host VM, treats the address operand strictly as
+ * a typed kFunction SCM token, and then runs the encoded signature pipeline.
+ * add_image_base is rejected until a build-identified AArch64 image-base
+ * resolver exists. read_param must advance the same cursor exposed through
+ * instruction_pointer.
+ */
+NativeCallScriptExecutionStatus ExecuteLegacyNativeCallOpcodeFromHostScript(
+    const uint8_t* bytecode,
+    std::size_t bytecode_size,
+    uint32_t* instruction_pointer,
+    const cleo_arm64_host_api_v1* host_api,
+    void* script_handle,
+    NativeResultWritebackCallback writeback,
+    void* writeback_context);
+
 }  // namespace scm_vm
 }  // namespace cleomod

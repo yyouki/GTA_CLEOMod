@@ -12,6 +12,9 @@ struct HostScriptFixture {
     uint32_t parameter_reads = 0U;
     uint32_t variable_reads = 0U;
     uint32_t native_calls = 0U;
+    uint32_t* instruction_pointer = nullptr;
+    uint32_t parameter_advance = 0U;
+    uintptr_t expected_native_address = static_cast<uintptr_t>(0x7777U);
     bool fail_parameter = false;
     bool fail_variable = false;
 };
@@ -19,8 +22,13 @@ struct HostScriptFixture {
 cleo_arm64_data_v1* ReadParam(void* context, void* script_handle) {
     auto* fixture = static_cast<HostScriptFixture*>(context);
     if (script_handle != fixture->expected_script || fixture->fail_parameter ||
-        fixture->parameter_reads >= 2U) return nullptr;
-    return &fixture->parameters[fixture->parameter_reads++];
+        fixture->parameter_reads >= 3U) return nullptr;
+    cleo_arm64_data_v1* parameter =
+        &fixture->parameters[fixture->parameter_reads++];
+    if (fixture->instruction_pointer != nullptr) {
+        *fixture->instruction_pointer += fixture->parameter_advance;
+    }
+    return parameter;
 }
 
 cleo_arm64_data_v1* GetScriptVariable(void* context, void* script_handle) {
@@ -71,7 +79,7 @@ int32_t CallNativeNoResult(void* context, uintptr_t function_address,
                            uint32_t argument_count,
                            cleo_arm64_native_result_v1* result) {
     auto* fixture = static_cast<HostScriptFixture*>(context);
-    if (function_address != static_cast<uintptr_t>(0x7777U) ||
+    if (function_address != fixture->expected_native_address ||
         arguments == nullptr || argument_count != 1U || result != nullptr ||
         arguments[0].kind != CLEO_ARM64_ARGUMENT_I32 ||
         arguments[0].value.i32 != 0x1234567) return 1;
@@ -100,6 +108,54 @@ void TestBytecodeOpcodeCanUseHostApiDirectly() {
     assert(fixture.parameter_reads == 1U);
     assert(fixture.variable_reads == 0U);
     assert(fixture.native_calls == 1U);
+}
+
+
+void TestFullOpcodeConsumesFunctionTokenAndRejectsImageBaseMode() {
+    HostScriptFixture fixture;
+    constexpr uintptr_t kNativeFunction =
+        static_cast<uintptr_t>(0x1234567887654321ULL);
+    int32_t function_token = 0;
+    assert(cleomod::abi::NativeHandles().Insert(
+        cleomod::abi::NativeHandleKind::kFunction,
+        kNativeFunction, function_token));
+    fixture.expected_native_address = kNativeFunction;
+    fixture.parameters[0].u = static_cast<uint32_t>(function_token);
+    fixture.parameters[1].u = 0U;  // No legacy image-base adjustment.
+    fixture.parameters[2].i = 0x01234567;
+
+    uint32_t instruction_pointer = 0U;
+    fixture.instruction_pointer = &instruction_pointer;
+    fixture.parameter_advance = 4U;
+    cleo_arm64_host_api_v1 api = {};
+    api.context = &fixture;
+    api.read_param = &ReadParam;
+    api.get_script_variable = &GetScriptVariable;
+    api.call_native = &CallNativeNoResult;
+
+    uint8_t bytecode[21] = {};
+    bytecode[8] = static_cast<uint8_t>('i');
+    const auto status = cleomod::scm_vm::ExecuteLegacyNativeCallOpcodeFromHostScript(
+        bytecode, sizeof(bytecode), &instruction_pointer,
+        &api, fixture.expected_script, nullptr, nullptr);
+    assert(status == cleomod::scm_vm::NativeCallScriptExecutionStatus::kOk);
+    assert(fixture.parameter_reads == 3U);
+    assert(instruction_pointer == sizeof(bytecode));
+    assert(fixture.native_calls == 1U);
+
+    assert(cleomod::abi::NativeHandles().Erase(
+        function_token, cleomod::abi::NativeHandleKind::kFunction));
+
+    // Non-zero add-image-base is not interpreted as a truncated native address.
+    fixture.parameter_reads = 0U;
+    fixture.native_calls = 0U;
+    instruction_pointer = 0U;
+    fixture.parameters[1].u = 1U;
+    assert(cleomod::scm_vm::ExecuteLegacyNativeCallOpcodeFromHostScript(
+        bytecode, sizeof(bytecode), &instruction_pointer,
+        &api, fixture.expected_script, nullptr, nullptr) ==
+        cleomod::scm_vm::NativeCallScriptExecutionStatus::kInvalidFunction);
+    assert(fixture.native_calls == 0U);
 }
 
 void TestRejectsNullAndUnavailableHostCallbacks() {
@@ -133,5 +189,6 @@ void TestRejectsNullAndUnavailableHostCallbacks() {
 int main() {
     TestTokenKindsUseTheCorrectHostCallbacks();
     TestBytecodeOpcodeCanUseHostApiDirectly();
+    TestFullOpcodeConsumesFunctionTokenAndRejectsImageBaseMode();
     TestRejectsNullAndUnavailableHostCallbacks();
 }

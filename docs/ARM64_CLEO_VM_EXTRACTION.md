@@ -170,3 +170,21 @@ test exercises this entry point with a mock host API and confirms the script
 instruction pointer advances before parameter collection. This remains a
 contract-level integration: the mock host is not the GTA process or a CLEO
 runtime producer.
+
+
+## Full 0DDE operand handling and function-token policy
+
+The host adapter now has `ExecuteLegacyNativeCallOpcodeFromHostScript`, which
+first consumes the opcode's two leading parameters through `read_param`
+(function operand and add-image-base flag). The function operand must resolve
+as a live `kFunction` token in the typed native-handle registry. Raw 32-bit
+SCM values are never cast into native function pointers. A non-zero
+add-image-base flag is rejected until the runtime can provide an independently
+validated native main-library base for the exact game build.
+
+The test uses a full-width synthetic function address stored behind a typed
+SCM function token, verifies that both opcode operands are consumed before the
+signature metadata and ordinary arguments, and confirms that image-base mode
+fails closed. The runtime producer must ensure `read_param` advances the same
+instruction-pointer field supplied to the opcode handler. This test still
+uses a mock host API and does not validate a real game build.
