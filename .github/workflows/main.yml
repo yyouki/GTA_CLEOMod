@@ -253,29 +253,40 @@ jobs:
         run: |
           set -euo pipefail
           root=/tmp/cleomod-armpatch-audit
-          mkdir -p "$root"
-          curl -fL --retry 3 https://github.com/RusJJ/ARMPatch/archive/62f670228d712286d368c7d73cd9835e371ee979.zip -o "$root/armpatch.zip"
-          curl -fL --retry 3 https://github.com/RusJJ/AArchASMHelper/archive/08a02013adb1422d0dd8ca6156728c1625914465.zip -o "$root/aarchasm.zip"
-          curl -fL --retry 3 https://github.com/RusJJ/AML_PrecompiledLibs/archive/d1a9f0565cd7a2c289556edafdfd1c21a249139d.zip -o "$root/aml-libs.zip"
-          curl -fL --retry 3 https://github.com/hexhacking/xDL/archive/1e0b6254165a2ddcbd32f77a371700c69155acf8.zip -o "$root/xdl.zip"
-          mkdir -p "$root/src"
-          unzip -q "$root/armpatch.zip" -d "$root/src"
-          armpatch_dir="$(find "$root/src" -mindepth 1 -maxdepth 1 -type d -name 'ARMPatch-*' -print -quit)"
-          test -n "$armpatch_dir"
-          unzip -q "$root/aarchasm.zip" -d "$root/src"
-          asm_dir="$(find "$root/src" -mindepth 1 -maxdepth 1 -type d -name 'AArchASMHelper-*' -print -quit)"
-          test -n "$asm_dir"
-          mv "$asm_dir" "$armpatch_dir/AArchASMHelper"
-          unzip -q "$root/aml-libs.zip" -d "$root/src"
-          libs_dir="$(find "$root/src" -mindepth 1 -maxdepth 1 -type d -name 'AML_PrecompiledLibs-*' -print -quit)"
-          test -n "$libs_dir"
-          mv "$libs_dir" "$armpatch_dir/armpatch_src/AML_PrecompiledLibs"
-          unzip -q "$root/xdl.zip" -d "$root/src"
-          xdl_dir="$(find "$root/src" -mindepth 1 -maxdepth 1 -type d -name 'xDL-*' -print -quit)"
-          test -n "$xdl_dir"
-          mv "$xdl_dir" "$armpatch_dir/armpatch_src/xDL"
+          mkdir -p "$root"/{downloads,extract,src}
+          download() {
+            local url="$1" output="$2"
+            curl --fail --location --retry 3 --silent --show-error "$url" --output "$output"
+            test -s "$output"
+          }
+          download https://github.com/RusJJ/ARMPatch/archive/62f670228d712286d368c7d73cd9835e371ee979.zip "$root/downloads/armpatch.zip"
+          download https://github.com/RusJJ/AArchASMHelper/archive/08a02013adb1422d0dd8ca6156728c1625914465.zip "$root/downloads/aarchasm.zip"
+          download https://github.com/RusJJ/AML_PrecompiledLibs/archive/d1a9f0565cd7a2c289556edafdfd1c21a249139d.zip "$root/downloads/aml-libs.zip"
+          download https://github.com/hexhacking/xDL/archive/1e0b6254165a2ddcbd32f77a371700c69155acf8.zip "$root/downloads/xdl.zip"
+          unzip -q "$root/downloads/armpatch.zip" -d "$root/extract"
+          unzip -q "$root/downloads/aarchasm.zip" -d "$root/extract"
+          unzip -q "$root/downloads/aml-libs.zip" -d "$root/extract"
+          unzip -q "$root/downloads/xdl.zip" -d "$root/extract"
+          find_dir() {
+            local pattern="$1"
+            find "$root/extract" -mindepth 1 -maxdepth 1 -type d -name "$pattern" -print -quit
+          }
+          armpatch_dir="$(find_dir 'ARMPatch-*')"
+          asm_dir="$(find_dir 'AArchASMHelper-*')"
+          libs_dir="$(find_dir 'AML_PrecompiledLibs-*')"
+          xdl_dir="$(find_dir 'xDL-*')"
+          test -n "$armpatch_dir" && test -n "$asm_dir" && test -n "$libs_dir" && test -n "$xdl_dir"
+          # GitHub source archives omit submodule contents; copy into their expected paths.
+          mkdir -p "$armpatch_dir/AArchASMHelper" "$armpatch_dir/armpatch_src/AML_PrecompiledLibs" "$armpatch_dir/armpatch_src/xDL"
+          cp -a "$asm_dir/." "$armpatch_dir/AArchASMHelper/"
+          cp -a "$libs_dir/." "$armpatch_dir/armpatch_src/AML_PrecompiledLibs/"
+          cp -a "$xdl_dir/." "$armpatch_dir/armpatch_src/xDL/"
           lib="$armpatch_dir/armpatch_src/AML_PrecompiledLibs/arm64-v8a/libGlossHook.a"
-          test -s "$lib"
+          if [[ ! -s "$lib" ]]; then
+            echo "::error::Pinned ARM64 GlossHook archive missing at $lib"
+            find "$armpatch_dir/armpatch_src/AML_PrecompiledLibs" -maxdepth 3 -type f | head -80
+            exit 1
+          fi
           clang="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++"
           "$clang" --target=aarch64-linux-android21 -std=c++17 -O2 -fPIC -D__USEGLOSS -D__XDL \
             -I"$armpatch_dir/armpatch_src" \
