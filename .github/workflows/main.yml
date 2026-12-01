@@ -144,14 +144,14 @@ jobs:
             -o /tmp/cleomod-scm-parameter-decoder-qemu-test
           qemu-aarch64 -L /usr/aarch64-linux-gnu \
             /tmp/cleomod-scm-parameter-decoder-qemu-test
-          aarch64-linux-gnu-g++ \\
-            -std=c++17 -O2 -Wall -Wextra -Werror \\
-            runtime/cleo_vm/bytecode_cursor.cpp \\
-            runtime/cleo_vm/scm_parameter_decoder.cpp \\
-            runtime/cleo_vm/scm_parameter_reader.cpp \\
-            tests/scm_parameter_reader_test.cpp \\
+          aarch64-linux-gnu-g++ \
+            -std=c++17 -O2 -Wall -Wextra -Werror \
+            runtime/cleo_vm/bytecode_cursor.cpp \
+            runtime/cleo_vm/scm_parameter_decoder.cpp \
+            runtime/cleo_vm/scm_parameter_reader.cpp \
+            tests/scm_parameter_reader_test.cpp \
             -o /tmp/cleomod-scm-parameter-reader-qemu-test
-          qemu-aarch64 -L /usr/aarch64-linux-gnu \\
+          qemu-aarch64 -L /usr/aarch64-linux-gnu \
             /tmp/cleomod-scm-parameter-reader-qemu-test
           aarch64-linux-gnu-g++ \
             -std=c++17 -O2 -Wall -Wextra -Werror \
