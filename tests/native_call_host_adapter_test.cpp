@@ -105,6 +105,7 @@ void TestRejectsNullAndUnavailableHostCallbacks() {
     uint64_t value = 0U;
     HostScriptFixture fixture;
     cleo_arm64_host_api_v1 api = {};
+    api.context = &fixture;
     cleomod::scm_vm::NativeCallHostScriptContext context{
         &api, fixture.expected_script};
 
