@@ -87,3 +87,20 @@ This test exercises the reusable native-call pipeline but is not a live `0DDE` o
 ## Ordered `0DDE` token stream
 
 `NativeCallSignature::tokens` preserves the original token order, including result-destination tokens. This matters because `CollectParameters` and `GetPointerToScriptVariable` consume the live script stream in sequence; separate argument/result collections cannot reconstruct that read order. A game adapter must replay the ordered tokens when extracting values.
+
+## 0DDE ordered script-reader adapter boundary
+
+`runtime/cleo_vm/native_call_script_adapter.*` now replays `NativeCallSignature::tokens`
+through a narrow callback interface. An eventual game adapter maps `i` and `f`
+to one `CollectParameters(1)` operation, and maps `ref`, `resi`, and `resf`
+to one `GetPointerToScriptVariable` operation. The callback receives every
+request in the original bytecode order, including a result destination placed
+between ordinary arguments.
+
+The adapter validates that the ordered tokens agree with the separately decoded
+argument/result metadata, preserves full-width pointer values, rejects null
+references/destinations, and publishes no partial call plan if a read fails.
+It does not define or access `CRunningScript`, perform the native call, or
+validate a real game's pointer lifetime. Tests use mock readers to verify
+interleaved ordering, 64-bit pointer preservation, callback failure and malformed
+metadata. This is an adapter contract, not a live game integration.
