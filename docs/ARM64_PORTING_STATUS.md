@@ -316,3 +316,12 @@ The supported subset is limited to I32, U32, F32 and native pointers, with corre
 CI runs host classifier tests, cross-compiles the Android NDK AArch64 objects, and executes an AArch64 Linux integration binary under QEMU. The emulated calls exercise independent x0-x7/v0-v7 allocation, mixed integer/F32 stack overflow order, 16-byte SP alignment with odd and even spill counts, integer/F32/pointer returns, and 64-bit pointer round-trips through both register and stack paths.
 
 QEMU execution validates the AArch64 calling sequence, not Android integration. It does not exercise Bionic loading, AML hook behavior, the GTA process, CLEO opcode dispatch or gameplay on a physical Android device. This remains a standalone scalar ABI primitive: no runtime producer calls it yet. Do not advertise the runtime's AAPCS64 capability as complete on this basis alone.
+
+
+## Portable SCM control-flow VM extraction
+
+The first interpreter component has been separated from the game-specific hook layer in `runtime/cleo_vm/scm_control_flow_vm.*`. It implements the control-flow subset observed in CLEO Android 2.0.1 `src/core.cpp::process_opcodes`: J, JT, JF, CALL, RET, ENDTHREAD and ENDCUSTOMTHREAD. It retains the legacy label-offset encoding, including the source's treatment of a negative encoded value as its magnitude from the script-code base.
+
+The VM uses 32-bit bytecode offsets, performs bounded little-endian reads, supports the LCS/VCS label parameter type behind an explicit configuration flag, maintains a separate bounded return stack, and delegates unknown opcodes without mutating the state. Host tests and AArch64 QEMU tests cover branches, calls/returns, malformed operands, label bounds, end-thread handling and delegation; NDK CI also cross-compiles the module as ELF64/AArch64.
+
+This is only a portable control-flow component. It does not decode all SCM parameter types, execute ordinary GTA opcodes, load scripts, schedule threads, install game hooks, or connect to a verified AArch64 game layout. It is not wired into `main.cpp` or the runtime bootstrap. The ARM64 build gate remains mandatory.

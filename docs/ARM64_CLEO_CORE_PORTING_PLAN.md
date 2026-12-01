@@ -1,6 +1,6 @@
 # AArch64 CLEO Core Porting Plan
 
-Status: **source-porting plan only — no AArch64 CLEO interpreter/runtime is implemented by this document.**
+Status: **partial source-porting prototype — a limited portable control-flow VM component exists; the full AArch64 CLEO interpreter/runtime is not implemented.**
 
 Reference source audited: [cleolibrary/CLEO-ANDROID](https://github.com/cleolibrary/CLEO-ANDROID/tree/4c20d9a0a89688a8526fc2a802631ac178449d9d) at commit `4c20d9a0a89688a8526fc2a802631ac178449d9d`. Its README identifies CLEO Android 2.0.1 (April 2021) and lists GTA SA support through version 2.00. The current CLEOMod wrapper embeds this legacy core as an ELF32/ARM payload.
 
@@ -42,6 +42,7 @@ Exit criteria: independently tested AArch64 hook backend; no old Thumb/ARM emitt
 
 ### Phase C — Calling convention and script address compatibility
 
+- A first portable control-flow subset has been extracted into `runtime/cleo_vm/scm_control_flow_vm.*`. It handles J/JT/JF/CALL/RET/thread termination and delegates unrecognized opcodes. It is not a full SCM interpreter and is not connected to the game VM adapter.
 - Preserve SCM bytecode words and script variable values as 32-bit.
 - Keep native pointers/function addresses as `uintptr_t` internally.
 - Use typed native handles for opaque resources and bounded virtual addresses only for known, owned memory ranges.
@@ -78,6 +79,7 @@ Exit criteria: a real ELF64/AArch64 core plus wrapper, no embedded ELF32 runtime
 - `runtime/arm64/call_context_aarch64.*`: legacy integer-word bridge used by opcode 0DD2; remains untyped.
 - `runtime/arm64/aapcs64_argument_marshalling.*` and `runtime/arm64/typed_call_aarch64.*`: separate typed scalar bridge for I32/U32/F32/pointer arguments and scalar returns. It is not a runtime integration or on-device acceptance test.
 - `runtime/arm64/cleo_arm64_runtime_api.h` and `runtime/arm64/runtime_api_bootstrap.*`: proposed versioned C ABI and fail-closed startup sequence.
+- `runtime/cleo_vm/scm_control_flow_vm.*`: a host-tested and QEMU-tested portable control-flow subset, not the complete CLEO interpreter.
 - `scripts/verify_embedded_cleo_abi.py` and `scripts/verify_arm64_runtime_gate.py`: architecture and build-gate checks.
 
 These are supporting components, not an interpreter, opcode engine, game-layout backend or complete hook runtime.
