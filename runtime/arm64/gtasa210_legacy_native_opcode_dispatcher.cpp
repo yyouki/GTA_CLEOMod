@@ -3,6 +3,7 @@
 #include "gtasa210_process_one_command_hook.h"
 #include "gtasa210_cleo_script_loader.h"
 #include "aapcs64_argument_marshalling.h"
+#include "legacy_opcode_parameter_contract.h"
 
 extern "C" void Opcode0DD2_inject(uint32_t* context_words, int32_t function_token);
 
@@ -207,18 +208,17 @@ bool HandleGetLabelAddress(
     // Let the original game/CLEO dispatcher handle every other script.
     if (!context->script_loader->OwnsScript(script)) return false;
 
-    // The original 0AC6 handler reads the label offset before its
-    // destination variable; preserve that bytecode parameter order.
+    // Keep the original 0AC6 read order in a helper with a host regression test.
     uint32_t raw_offset = 0U;
-    if (!ReadUnsignedParameter(context, script, &raw_offset)) {
-        TerminateMalformedScript(script, command_result);
-        return true;
-    }
-
-    cleo_arm64_data_v1* destination =
-        GetScriptVariableDestination(context, script);
-    if (destination == nullptr ||
-        context == nullptr || context->script_loader == nullptr) {
+    cleo_arm64_data_v1* destination = nullptr;
+    if (!ReadGetLabelPointerOperands(
+            [&](uint32_t* value) {
+                return ReadUnsignedParameter(context, script, value);
+            },
+            [&]() {
+                return GetScriptVariableDestination(context, script);
+            },
+            &raw_offset, &destination)) {
         TerminateMalformedScript(script, command_result);
         return true;
     }
