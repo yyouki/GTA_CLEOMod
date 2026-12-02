@@ -84,6 +84,6 @@ ON_MOD_LOAD() {
 
     __android_log_print(
         ANDROID_LOG_INFO, "CLEOMod64",
-        "ARM64 CLEO runtime loaded: %zu .csa scripts, opcodes 0DD1-0DD6/0DDE",
+        "ARM64 CLEO runtime loaded: %zu .csa scripts, opcodes 0AC6/0DD1-0DD6/0DDE",
         g_script_loader.loaded_count());
 }
