@@ -2,7 +2,7 @@
 
 **Working branch:** `arm64-porting`  
 **Baseline branch:** `RUSJJ_CLEO_MOD`  
-**Status:** The full legacy CLEOMod ARM64 port is not complete. A separate AML64 module now builds as ELF64/AArch64, loads `.csa` scripts, and implements CLEO opcodes `0DD1`-`0DD6` and `0DDE`. The original embedded CLEO core and root ARM32 wrapper remain 32-bit, so the full-runtime ARM64 guard is intentionally retained.
+**Status:** The full legacy CLEOMod ARM64 port is not complete. A separate AML64 module now builds as ELF64/AArch64, loads `.csa` scripts, and implements CLEO opcode `0AC6` plus `0DD1`-`0DD6` and `0DDE`. The original embedded CLEO core and root ARM32 wrapper remain 32-bit, so the full-runtime ARM64 guard is intentionally retained.
 
 ## Latest verified CI artifact
 
@@ -55,7 +55,7 @@ Changing these locals to `uintptr_t` alone would not solve the problem: the valu
 
 ## Porting sequence
 
-1. **Opcode coverage:** extend the standalone AArch64 module beyond `0DD1`-`0DD6` and `0DDE`; prioritize label addresses, memory access, mutex variables, invokable scripts and the remaining CLEO4 opcodes.
+1. **Opcode coverage:** extend the standalone AArch64 module beyond `0AC6`, `0DD1`-`0DD6` and `0DDE`; prioritize memory access, mutex variables, invokable scripts and the remaining CLEO4 opcodes.
 2. **Script formats:** add `.csi` invokable scripts and `.fxt` text loading, plus restart/save-load lifecycle handling.
 3. **Memory/address API:** implement safe 64-bit image-base aliases and bounded memory operations without exposing truncated native pointers.
 4. **Legacy core replacement:** either port the remaining CLEO runtime or keep the standalone module as a separately versioned runtime; do not re-enable the old embedded ELF32 core in an ARM64 process.
@@ -177,17 +177,18 @@ native-call bridge as `libCLEOMod64.so`. It is intentionally separate from
 the existing root `Android.mk`: the ARM32 build remains unchanged and the
 full legacy ARM64 build guard remains in place.
 
-This module currently covers CLEO opcodes `0DD1`, `0DD2`-`0DD6`, and
+This module currently covers CLEO opcode `0AC6`, opcodes `0DD1`, `0DD2`-`0DD6`, and
 `0DDE`; it is not
 a complete replacement for the embedded CLEO interpreter or the rest of
 CLEOMod's opcode set. CI builds the standalone ARM64 shared object and checks
 its ELF architecture and exported AML entrypoint. Device installation and
 in-game validation are still required.
 
-## Legacy CLEO opcode adapter (0DD1-0DD6 and 0DDE)
+## Legacy CLEO opcode adapter (0AC6, 0DD1-0DD6 and 0DDE)
 
 The hook callback recognizes these legacy CLEO opcodes:
-- `0DD0`: maps a signed script-relative label offset to a bounded 32-bit SCM
+- `0AC6` (`GET_LABEL_POINTER`): reads the signed label offset first, then
+  the destination variable, and maps the offset to a bounded 32-bit SCM
   virtual address. Offsets outside the owning `.csa` bytecode are rejected.
 - `0DD1`: resolves a static fixed-short, fixed-long, or Pascal symbol name
   from `libGTASA.so`, stores the full native function address in the typed
