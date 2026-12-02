@@ -36,6 +36,7 @@ public:
     std::size_t loaded_count() const noexcept { return script_count_; }
     std::size_t started_count() const noexcept;
     uint32_t* FindRegisterContext(CRunningScript* script) noexcept;
+    bool OwnsScript(CRunningScript* script) const noexcept;
     bool EncodeScriptOffset(
         CRunningScript* script, int32_t offset, uint32_t* scm_address) const noexcept;
 
