@@ -2,7 +2,7 @@
 
 **Working branch:** `arm64-porting`  
 **Baseline branch:** `RUSJJ_CLEO_MOD`  
-**Status:** The full legacy CLEOMod ARM64 port is not complete. A separate AML64 module now builds as ELF64/AArch64, loads `.csa` scripts, and implements CLEO opcode `0AC6` plus `0DD1`-`0DD6` and `0DDE`. The original embedded CLEO core and root ARM32 wrapper remain 32-bit, so the full-runtime ARM64 guard is intentionally retained.
+**Status:** The full legacy CLEOMod ARM64 port is not complete. A separate AML64 module builds as ELF64/AArch64, installs a `ProcessOneCommand` hook, loads `.csa` scripts, and dispatches CLEO opcode `0AC6` plus `0DD1`-`0DD6` and `0DDE` only for scripts owned by its loader. Opcodes from other scripts are passed to the original dispatcher. The original embedded CLEO core and root ARM32 wrapper remain 32-bit, so the full-runtime ARM64 guard is intentionally retained.
 
 ## Latest verified CI artifact
 
@@ -148,9 +148,10 @@ The loader sorts filenames for deterministic order and caps the script count
 at 64. It does not yet load `.csi` invokable scripts or `.fxt` text files.
 
 The loader now makes the implemented CLEO opcode handlers reachable from
-loaded scripts. At this stage it supports 0DD1-0DD6 and 0DDE; other
-CLEO-specific opcodes remain unsupported. Script loading and execution still
-require device validation.
+its own loaded scripts. At this stage it supports `0AC6`, `0DD1`-`0DD6`, and
+`0DDE`; other CLEO-specific opcodes remain unsupported. The dispatcher leaves
+unmanaged scripts to the original game/CLEO handler. Script loading and
+execution still require device validation.
 
 ## External CLEO script-buffer registration
 
@@ -214,26 +215,27 @@ handles without calling native code. Partial parameter reads and malformed
 token streams terminate the script because safe resynchronization is not
 possible.
 
-These adapters are compile-gated and are not yet installed by a production
-entrypoint. They have not been exercised against a live GTA SA process.
+The adapter is compiled into the standalone AML64 module and called through
+its `ON_MOD_LOAD` entrypoint after the process hook and script-loader setup.
+It has not yet been exercised against a live GTA SA process.
 
 ## GTA SA 2.10 ProcessOneCommand interception adapter
 
 A new compile-checked adapter resolves the pinned PSDK symbol
 `_ZN14CRunningScript17ProcessOneCommandEv` from `libGTASA.so` and installs
 it through AML64's process-lifetime `AML::Hook` API. The replacement validates
-the current script cursor against the known main/streamed bytecode regions,
-reads the current 16-bit SCM opcode, and offers only legacy CLEO opcode
-`0DDE` to a supplied callback. If the opcode is not `0DDE`, the cursor is
-invalid, or the callback declines the command, the original GTA dispatcher is
-called unchanged.
+the current script cursor against known main, streamed, and registered external
+bytecode regions; reads the current 16-bit SCM opcode; and offers the
+implemented legacy CLEO opcode set to the callback. The dispatcher callback
+consumes these opcodes only for scripts owned by the external `.csa` loader.
+For unmanaged scripts, invalid cursors, unknown opcodes, or declined commands,
+the original GTA dispatcher is called.
 
-The callback contract deliberately leaves parameter parsing, native address
-validation, result writeback, and the exact `ProcessOneCommand` return value
-to the runtime producer. The hook installer is not yet called by the plugin
-entrypoint, and no live game callback has been tested. Because `AML::Hook`
-has no removal handle, installation is process-lifetime and must only occur
-after the runtime callback is ready.
+The callback performs bounded parameter parsing, native-address validation,
+and result writeback for the supported opcode subset. The standalone module
+installs the hook from its `ON_MOD_LOAD` entrypoint after callback state is
+initialized. The live game callback has not yet been tested. Because
+`AML::Hook` has no removal handle, installation is process-lifetime.
 
 ## AML64 function-hook and GTA SA 2.10 method symbol surface
 
@@ -244,10 +246,10 @@ Gloss `HookInline` adapter. A compile probe checks the PSDK declaration of
 function and references the expected mangled symbol in `libGTASA.so`.
 
 The `AML::Hook` API does not return a removable hook handle; it is therefore
-exposed as a process-lifetime hook operation only. This commit does not yet
-install the hook in the live game. Target build identification, original
-function lifetime, callback dispatch, and runtime rollback still need explicit
-implementation and device validation.
+used as a process-lifetime hook operation. The standalone module now installs
+the hook from its `ON_MOD_LOAD` entrypoint. Exact target-build identification,
+original function lifetime, callback behavior, and runtime rollback still
+require device validation.
 
 ## Bounded GTA SA 2.10 script bytecode views and cursor synchronization
 
@@ -267,9 +269,9 @@ hazard: PSDK `CollectParameters` and `GetPointerToScriptVariable` advance
 offset. Cursor synchronization failure stops execution before the native call.
 
 Host and QEMU tests cover bounded bytecode views and cursor synchronization.
-CI cross-compiles the PSDK adapter for Android AArch64. This is still not a
-live `ProcessOneCommand` hook, a full CLEO opcode dispatcher, a linked
-AArch64 plugin, or a device acceptance test.
+CI cross-compiles the PSDK adapter for Android AArch64. The standalone module
+now links the hook and dispatcher into an ELF64/AArch64 AML plugin, but this is
+not a complete CLEO opcode dispatcher or a device acceptance test.
 
 ## Additional AArch64 hook backend research
 
@@ -285,7 +287,7 @@ The companion [ARMPatch](https://github.com/RusJJ/ARMPatch/tree/62f670228d712286
 
 Therefore, a separate custom hook engine is not the first prerequisite: the existing AML/ARMPatch stack is a credible AArch64 backend candidate. The remaining work is to compile and audit those exact pinned sources and archive, then adapt CLEO's old hook call sites to the AML64 API. Before using it on live game code, validate branch reach, original-instruction relocation, register context, page-protection changes, instruction-cache maintenance, and hook uninstall/rollback on the target device.
 
-This backend availability does not port the old CLEO interpreter: the current CLEO-ANDROID source still has Thumb-only internal hook/memory emitters and an ARM32 assembly call bridge. CLEOMod does not yet route its live runtime hooks through AML64, and the build guard remains intentional.
+This backend availability does not port the old CLEO interpreter: the current CLEO-ANDROID source still has Thumb-only internal hook/memory emitters and an ARM32 assembly call bridge. The separate ARM64 module now routes its `ProcessOneCommand` interception through AML64, but the legacy embedded runtime remains unported and the build guard remains intentional.
 
 ## Directory scan handle migration
 
