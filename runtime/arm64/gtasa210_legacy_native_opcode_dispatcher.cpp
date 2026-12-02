@@ -402,6 +402,16 @@ bool HandleLegacyNativeOpcode(
 
     auto* context =
         static_cast<LegacyNativeOpcodeDispatchContext*>(opaque_context);
+    if (context == nullptr || context->script_loader == nullptr ||
+        script == nullptr) {
+        // This adapter has no safe state for scripts outside its own loader.
+        return false;
+    }
+    if (!context->script_loader->OwnsScript(script)) {
+        // Preserve the original game/CLEO dispatcher for every unmanaged script.
+        return false;
+    }
+
     try {
         switch (opcode) {
             case kGetLabelAddressOpcode:
