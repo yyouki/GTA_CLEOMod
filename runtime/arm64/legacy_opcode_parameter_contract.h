@@ -23,13 +23,21 @@ bool ReadGetLabelPointerOperands(
     *label_offset = 0U;
     *destination = nullptr;
 
+    uint32_t parsed_offset = 0U;
     // Preserve the original 0AC6 bytecode order: offset, then destination.
-    if (!read_unsigned_parameter(label_offset)) {
+    if (!read_unsigned_parameter(&parsed_offset)) {
         return false;
     }
 
-    *destination = get_variable_destination();
-    return *destination != nullptr;
+    Destination* parsed_destination = get_variable_destination();
+    if (parsed_destination == nullptr) {
+        return false;
+    }
+
+    // Publish both outputs only after both operand operations succeed.
+    *label_offset = parsed_offset;
+    *destination = parsed_destination;
+    return true;
 }
 
 }  // namespace gtasa210
