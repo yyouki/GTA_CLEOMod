@@ -51,7 +51,7 @@ void TestFailedOffsetReadDoesNotConsumeDestination() {
 
     uint32_t offset = 99U;
     FakeScriptVariable* destination =
-        reinterpret_cast<FakeScriptVariable*>(1U);
+        reinterpret_cast<FakeScriptVariable*>(static_cast<uintptr_t>(1U));
     const bool success =
         cleomod::arm64::gtasa210::ReadGetLabelPointerOperands(
             read_parameter, get_destination, &offset, &destination);
