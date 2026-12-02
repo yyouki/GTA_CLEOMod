@@ -9,7 +9,7 @@ namespace cleomod {
 namespace arm64 {
 namespace gtasa210 {
 
-constexpr uint16_t kGetLabelAddressOpcode = 0x0DD0U;
+constexpr uint16_t kGetLabelAddressOpcode = 0x0AC6U;
 constexpr uint16_t kGetFunctionAddressOpcode = 0x0DD1U;
 constexpr uint16_t kContextCallOpcode = 0x0DD2U;
 constexpr uint16_t kContextSetRegisterOpcode = 0x0DD3U;
