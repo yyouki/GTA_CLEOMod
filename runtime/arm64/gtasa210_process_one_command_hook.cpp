@@ -65,7 +65,8 @@ int8_t ProcessOneCommandHook::Dispatch(CRunningScript* script) noexcept {
             uint16_t opcode = 0U;
             if (scm_vm::ReadScmOpcodeAtCurrentIP(view, &opcode) ==
                     scm_vm::ScmOpcodeReadStatus::kOk &&
-                (opcode == kGetFunctionAddressOpcode ||
+                (opcode == kGetLabelAddressOpcode ||
+                 opcode == kGetFunctionAddressOpcode ||
                  (opcode >= kContextCallOpcode &&
                   opcode <= kGetGameVersionOpcode) ||
                  opcode == kLegacyCallFunctionOpcode)) {

@@ -193,6 +193,37 @@ bool HandlePlatformOrGameVersion(
     return true;
 }
 
+bool HandleGetLabelAddress(
+    LegacyNativeOpcodeDispatchContext* context,
+    CRunningScript* script,
+    int8_t* command_result) {
+    // GetPointerToScriptVariable consumes the destination operand first,
+    // matching the original CLEO 0DD0 parameter order.
+    cleo_arm64_data_v1* destination =
+        GetScriptVariableDestination(context, script);
+    uint32_t raw_offset = 0U;
+    if (destination == nullptr ||
+        !ReadUnsignedParameter(context, script, &raw_offset) ||
+        context == nullptr || context->script_loader == nullptr) {
+        TerminateMalformedScript(script, command_result);
+        return true;
+    }
+
+    int32_t signed_offset = 0;
+    std::memcpy(&signed_offset, &raw_offset, sizeof(signed_offset));
+    uint32_t scm_address = 0U;
+    if (!context->script_loader->EncodeScriptOffset(
+            script, signed_offset, &scm_address)) {
+        // An offset outside this script's registered bytecode is invalid.
+        TerminateMalformedScript(script, command_result);
+        return true;
+    }
+
+    destination->u = scm_address;
+    *command_result = 0;
+    return true;
+}
+
 bool HandleGetFunctionAddress(
     LegacyNativeOpcodeDispatchContext* context,
     CRunningScript* script,
@@ -348,7 +379,8 @@ bool HandleLegacyNativeOpcode(
     CRunningScript* script,
     uint16_t opcode,
     int8_t* command_result) noexcept {
-    if (opcode != kGetFunctionAddressOpcode &&
+    if (opcode != kGetLabelAddressOpcode &&
+        opcode != kGetFunctionAddressOpcode &&
         (opcode < kContextCallOpcode || opcode > kGetGameVersionOpcode) &&
         opcode != kLegacyCallFunctionOpcode) {
         return false;
@@ -358,6 +390,8 @@ bool HandleLegacyNativeOpcode(
         static_cast<LegacyNativeOpcodeDispatchContext*>(opaque_context);
     try {
         switch (opcode) {
+            case kGetLabelAddressOpcode:
+                return HandleGetLabelAddress(context, script, command_result);
             case kGetFunctionAddressOpcode:
                 return HandleGetFunctionAddress(
                     context, script, command_result);

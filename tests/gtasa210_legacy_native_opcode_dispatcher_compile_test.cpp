@@ -1,5 +1,6 @@
 #include "runtime/arm64/gtasa210_legacy_native_opcode_dispatcher.h"
 
+static_assert(cleomod::arm64::gtasa210::kGetLabelAddressOpcode == 0x0DD0U);
 static_assert(cleomod::arm64::gtasa210::kGetFunctionAddressOpcode == 0x0DD1U);
 static_assert(cleomod::arm64::gtasa210::kContextCallOpcode == 0x0DD2U);
 static_assert(cleomod::arm64::gtasa210::kContextSetRegisterOpcode == 0x0DD3U);

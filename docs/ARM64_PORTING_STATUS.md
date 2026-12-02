@@ -187,6 +187,8 @@ in-game validation are still required.
 ## Legacy CLEO opcode adapter (0DD1-0DD6 and 0DDE)
 
 The hook callback recognizes these legacy CLEO opcodes:
+- `0DD0`: maps a signed script-relative label offset to a bounded 32-bit SCM
+  virtual address. Offsets outside the owning `.csa` bytecode are rejected.
 - `0DD1`: resolves a static fixed-short, fixed-long, or Pascal symbol name
   from `libGTASA.so`, stores the full native function address in the typed
   handle registry, and writes only the 32-bit SCM handle to the destination.
