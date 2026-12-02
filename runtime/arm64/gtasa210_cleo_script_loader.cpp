@@ -214,6 +214,19 @@ std::size_t Gtasa210CleoScriptLoader::started_count() const noexcept {
     return count;
 }
 
+bool Gtasa210CleoScriptLoader::OwnsScript(
+    CRunningScript* script) const noexcept {
+    if (script == nullptr) return false;
+    for (std::size_t index = 0U; index < script_count_; ++index) {
+        const ScriptRecord& record = scripts_[index];
+        if (record.started && record.handle == script &&
+            script->m_pBaseIP == code_buffer_.data() + record.offset) {
+            return true;
+        }
+    }
+    return false;
+}
+
 uint32_t* Gtasa210CleoScriptLoader::FindRegisterContext(
     CRunningScript* script) noexcept {
     if (script == nullptr) return nullptr;
