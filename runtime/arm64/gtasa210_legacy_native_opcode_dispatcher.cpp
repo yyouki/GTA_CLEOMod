@@ -197,6 +197,16 @@ bool HandleGetLabelAddress(
     LegacyNativeOpcodeDispatchContext* context,
     CRunningScript* script,
     int8_t* command_result) {
+    if (context == nullptr || context->script_loader == nullptr ||
+        script == nullptr) {
+        TerminateMalformedScript(script, command_result);
+        return true;
+    }
+
+    // This module owns only scripts loaded from its external .csa directory.
+    // Let the original game/CLEO dispatcher handle every other script.
+    if (!context->script_loader->OwnsScript(script)) return false;
+
     // The original 0AC6 handler reads the label offset before its
     // destination variable; preserve that bytecode parameter order.
     uint32_t raw_offset = 0U;
