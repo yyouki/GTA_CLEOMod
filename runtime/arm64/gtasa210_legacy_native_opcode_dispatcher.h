@@ -26,7 +26,7 @@ bool InitializeLegacyNativeOpcodeDispatchContext(
     LegacyNativeOpcodeDispatchContext* context) noexcept;
 
 /*
- * Handles CLEO 0DD1-0DD6 and 0DDE: symbol handles, context calls/registers,
+ * Handles CLEO 0AC6, 0DD1-0DD6 and 0DDE: symbol handles, context calls/registers,
  * platform/game version queries, and typed native calls. Returns false only for opcodes not owned by this
  * adapter. Malformed bytecode terminates the current script fail-closed.
  */
