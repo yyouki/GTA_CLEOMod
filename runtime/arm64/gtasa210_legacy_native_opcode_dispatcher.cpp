@@ -197,13 +197,17 @@ bool HandleGetLabelAddress(
     LegacyNativeOpcodeDispatchContext* context,
     CRunningScript* script,
     int8_t* command_result) {
-    // GetPointerToScriptVariable consumes the destination operand first,
-    // matching the original CLEO 0DD0 parameter order.
+    // The original 0AC6 handler reads the label offset before its
+    // destination variable; preserve that bytecode parameter order.
+    uint32_t raw_offset = 0U;
+    if (!ReadUnsignedParameter(context, script, &raw_offset)) {
+        TerminateMalformedScript(script, command_result);
+        return true;
+    }
+
     cleo_arm64_data_v1* destination =
         GetScriptVariableDestination(context, script);
-    uint32_t raw_offset = 0U;
     if (destination == nullptr ||
-        !ReadUnsignedParameter(context, script, &raw_offset) ||
         context == nullptr || context->script_loader == nullptr) {
         TerminateMalformedScript(script, command_result);
         return true;
