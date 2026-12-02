@@ -147,6 +147,15 @@ jobs:
             -o /tmp/cleomod-external-script-regions-test
           /tmp/cleomod-external-script-regions-test
 
+      - name: Test bounded CLEO label address encoding
+        shell: bash
+        run: |
+          set -euo pipefail
+          c++ -std=c++17 -Wall -Wextra -Werror -I. \
+            tests/script_label_address_test.cpp \
+            -o /tmp/cleomod-script-label-address-test
+          /tmp/cleomod-script-label-address-test
+
       - name: Execute AArch64 typed-call bridge under QEMU
         shell: bash
         run: |
