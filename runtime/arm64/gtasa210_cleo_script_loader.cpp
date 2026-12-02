@@ -1,4 +1,5 @@
 #include "gtasa210_cleo_script_loader.h"
+#include "script_label_address.h"
 
 #include "gtasa210_external_script_regions.h"
 #include "../scm_virtual_address_space.h"
@@ -232,24 +233,18 @@ bool Gtasa210CleoScriptLoader::EncodeScriptOffset(
     uint32_t* scm_address) const noexcept {
     if (script == nullptr || scm_address == nullptr) return false;
 
-    // The legacy opcode treats a signed offset as its absolute magnitude.
-    const int64_t signed_offset = static_cast<int64_t>(offset);
-    const uint64_t relative_offset = static_cast<uint64_t>(
-        signed_offset >= 0 ? signed_offset : -signed_offset);
-
     for (std::size_t index = 0U; index < script_count_; ++index) {
         const ScriptRecord& record = scripts_[index];
         if (!record.started || record.handle != script ||
-            script->m_pBaseIP != code_buffer_.data() + record.offset ||
-            relative_offset >= record.size || record.scm_base == 0U) {
+            script->m_pBaseIP != code_buffer_.data() + record.offset) {
             continue;
         }
 
-        const uint64_t encoded =
-            static_cast<uint64_t>(record.scm_base) + relative_offset;
-        if (encoded > UINT32_MAX) return false;
-        *scm_address = static_cast<uint32_t>(encoded);
-        return true;
+        return EncodeBoundedScriptLabelAddress(
+            record.scm_base,
+            static_cast<uint32_t>(record.size),
+            offset,
+            scm_address);
     }
     return false;
 }
