@@ -62,6 +62,31 @@ void TestFailedOffsetReadDoesNotConsumeDestination() {
     assert((call_order == std::vector<int>{1}));
 }
 
+void TestFailedDestinationLookupDoesNotPublishOffset() {
+    std::vector<int> call_order;
+    auto read_parameter = [&](uint32_t* value) {
+        call_order.push_back(1);
+        *value = 0x12345678U;
+        return true;
+    };
+    auto get_destination = [&]() -> FakeScriptVariable* {
+        call_order.push_back(2);
+        return nullptr;
+    };
+
+    uint32_t offset = 99U;
+    FakeScriptVariable* destination =
+        reinterpret_cast<FakeScriptVariable*>(static_cast<uintptr_t>(1U));
+    const bool success =
+        cleomod::arm64::gtasa210::ReadGetLabelPointerOperands(
+            read_parameter, get_destination, &offset, &destination);
+
+    assert(!success);
+    assert(offset == 0U);
+    assert(destination == nullptr);
+    assert((call_order == std::vector<int>{1, 2}));
+}
+
 void TestNullOutputsDoNotConsumeBytecode() {
     int calls = 0;
     auto read_parameter = [&](uint32_t*) {
@@ -85,6 +110,7 @@ void TestNullOutputsDoNotConsumeBytecode() {
 int main() {
     TestOffsetIsReadBeforeDestination();
     TestFailedOffsetReadDoesNotConsumeDestination();
+    TestFailedDestinationLookupDoesNotPublishOffset();
     TestNullOutputsDoNotConsumeBytecode();
     return 0;
 }

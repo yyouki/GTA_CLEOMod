@@ -38,8 +38,8 @@ scm_vm::ScmBytecodeViewStatus ResolveScriptBytecodeView(
         return scm_vm::ScmBytecodeViewStatus::kInvalidInput;
     }
 
-    // Main script and streamed script buffers are the only regions accepted
-    // here. Arbitrary script pointers must be registered by a future loader.
+    // Accept main and streamed buffers plus explicitly registered external
+    // script regions. Unregistered script pointers remain rejected.
     scm_vm::ScmBytecodeRegion regions[
         83U + kMaxExternalScriptBytecodeRegions] = {};
     size_t region_count = 0U;

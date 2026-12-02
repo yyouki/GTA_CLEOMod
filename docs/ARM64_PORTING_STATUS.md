@@ -6,10 +6,12 @@
 
 ## Latest verified CI artifact
 
-Run [#46753535398](https://github.com/yyouki/GTA_CLEOMod/actions/runs/46753535398)
-completed successfully. It built and ELF-verified the standalone ARM64 module,
-passed the QEMU context-call test, completed the pinned ARMPatch audit, and
-rebuilt the ARM32 baseline. The uploaded artifact is named
+Run [#304](https://github.com/yyouki/GTA_CLEOMod/actions/runs/46890825935)
+completed successfully on commit `d4fb3355cecbb2083455f41d926e76372a061759`.
+It passed the SCM and opcode-parameter regression tests, executed the
+AArch64 typed-call bridge under QEMU, built and ELF-verified the standalone
+ARM64 module, completed the pinned ARMPatch audit, and rebuilt and verified
+the ARM32 baseline. The uploaded artifact is named
 `cleomod-arm64-native-opcode-module`; download it from the run's **Artifacts**
 section. It is a test module, not a device-validated release.
 
