@@ -156,6 +156,15 @@ jobs:
             -o /tmp/cleomod-script-label-address-test
           /tmp/cleomod-script-label-address-test
 
+      - name: Test legacy CLEO opcode parameter order
+        shell: bash
+        run: |
+          set -euo pipefail
+          c++ -std=c++17 -Wall -Wextra -Werror -I. \
+            tests/legacy_opcode_parameter_contract_test.cpp \
+            -o /tmp/cleomod-legacy-opcode-parameter-contract-test
+          /tmp/cleomod-legacy-opcode-parameter-contract-test
+
       - name: Execute AArch64 typed-call bridge under QEMU
         shell: bash
         run: |
