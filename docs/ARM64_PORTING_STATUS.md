@@ -624,3 +624,16 @@ module as an ELF64/AArch64 object. This transaction adapter is still a
 contract, not a live GTA memory implementation; integration remains blocked
 on a verified game-specific ScriptSpace/local-variable adapter and compatible
 CLEO runtime.
+
+## Audit follow-up (2026-12-03)
+
+See [`ARM64_AUDIT.md`](ARM64_AUDIT.md) for the audit, findings and staged plan, and
+[`arm64_opcode_inventory.csv`](arm64_opcode_inventory.csv) for the opcode inventory.
+
+Opcode handler contract (`ProcessOneCommandHook` callbacks): the hook decodes the opcode
+word, steps the instruction pointer over it, and sets `m_bNotFlag` before calling the
+callback. Handlers therefore start reading at the first operand and must not add the
+opcode-word size themselves. A handler that returns `false` leaves the script untouched
+and the original game dispatcher runs.
+
+The `Android.mk` ARM64 guard and its exit criteria are unchanged.

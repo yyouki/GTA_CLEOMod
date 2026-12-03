@@ -1,0 +1,301 @@
+opcode,name,source_file,source_line,origin,arm64_module_status,risk_tags
+00C3,DEBUG_ON,cleo5opcodes.cpp,774,legacy CLEOMod wrapper,NOT_PORTED,
+00C4,DEBUG_OFF,cleo5opcodes.cpp,775,legacy CLEOMod wrapper,NOT_PORTED,
+038D,DRAW_SPRITE,cleo201_refactor.cpp,1066,legacy CLEOMod wrapper,NOT_PORTED,
+038E,DRAW_RECT,cleo201_refactor.cpp,1067,legacy CLEOMod wrapper,NOT_PORTED,
+038F,LOAD_SPRITE,cleo201_refactor.cpp,1068,legacy CLEOMod wrapper,NOT_PORTED,ui_touch
+03E3,SET_SPRITES_DRAW_BEFORE_FADE,cleo201_refactor.cpp,1069,legacy CLEOMod wrapper,NOT_PORTED,
+074B,DRAW_SPRITE_WITH_ROTATION,cleo201_refactor.cpp,1070,legacy CLEOMod wrapper,NOT_PORTED,
+0A8E,INT_ADD,cleo4opcodes.cpp,1715,legacy CLEOMod wrapper,NOT_PORTED,
+0A8F,INT_SUB,cleo4opcodes.cpp,1716,legacy CLEOMod wrapper,NOT_PORTED,game_ptr_fn
+0A90,INT_MUL,cleo4opcodes.cpp,1717,legacy CLEOMod wrapper,NOT_PORTED,
+0A91,INT_DIV,cleo4opcodes.cpp,1718,legacy CLEOMod wrapper,NOT_PORTED,
+0A93,TERMINATE_THIS_CUSTOM_SCRIPT,cleo4opcodes.cpp,1720,legacy CLEOMod wrapper,NOT_PORTED,
+0A95,SAVE_THIS_CUSTOM_SCRIPT,cleo4opcodes.cpp,1722,legacy CLEOMod wrapper,NOT_PORTED,
+0A96,GET_PED_POINTER,cleo4opcodes.cpp,1723,legacy CLEOMod wrapper,NOT_PORTED,game_ptr_fn
+0A97,GET_VEHICLE_POINTER,cleo4opcodes.cpp,1724,legacy CLEOMod wrapper,NOT_PORTED,game_ptr_fn
+0A98,GET_OBJECT_POINTER,cleo4opcodes.cpp,1725,legacy CLEOMod wrapper,NOT_PORTED,game_ptr_fn
+0A99,SET_CURRENT_DIRECTORY,cleo4opcodes.cpp,1726,legacy CLEOMod wrapper,NOT_PORTED,
+0A9A,OPEN_FILE,cleo4opcodes.cpp,1727,legacy CLEOMod wrapper,NOT_PORTED,file_io
+0A9B,CLOSE_FILE,cleo4opcodes.cpp,1728,legacy CLEOMod wrapper,NOT_PORTED,file_io
+0A9C,GET_FILE_SIZE,cleo4opcodes.cpp,1729,legacy CLEOMod wrapper,NOT_PORTED,file_io
+0A9D,READ_FROM_FILE,cleo4opcodes.cpp,1730,legacy CLEOMod wrapper,NOT_PORTED,file_io
+0A9E,WRITE_TO_FILE,cleo4opcodes.cpp,1731,legacy CLEOMod wrapper,NOT_PORTED,file_io
+0A9F,GET_THIS_SCRIPT_STRUCT,cleo4opcodes.cpp,1732,legacy CLEOMod wrapper,NOT_PORTED,handle_table
+0AA0,GOSUB_IF_FALSE,cleo4opcodes.cpp,1733,legacy CLEOMod wrapper,NOT_PORTED,
+0AA1,RETURN_IF_FALSE,cleo4opcodes.cpp,1734,legacy CLEOMod wrapper,NOT_PORTED,
+0AA2,LOAD_DYNAMIC_LIBRARY,cleo4opcodes.cpp,1735,legacy CLEOMod wrapper,NOT_PORTED,handle_table
+0AA3,FREE_DYNAMIC_LIBRARY,cleo4opcodes.cpp,1736,legacy CLEOMod wrapper,NOT_PORTED,handle_table
+0AA4,GET_DYNAMIC_LIBRARY_PROCEDURE,cleo4opcodes.cpp,1737,legacy CLEOMod wrapper,NOT_PORTED,handle_table
+0AA9,IS_GAME_VERSION_ORIGINAL,cleo4opcodes.cpp,1743,legacy CLEOMod wrapper,NOT_PORTED,
+0AAA,GET_SCRIPT_STRUCT_NAMED,cleo4opcodes.cpp,1744,legacy CLEOMod wrapper,NOT_PORTED,handle_table
+0AAB,DOES_FILE_EXIST,cleo4opcodes.cpp,1745,legacy CLEOMod wrapper,NOT_PORTED,file_io
+0AB0,IS_KEY_PRESSED,cleo4opcodes.cpp,1747,legacy CLEOMod wrapper,NOT_PORTED,
+0AB1,CLEO_CALL,cleo4opcodes.cpp,1748,legacy CLEOMod wrapper,NOT_PORTED,
+0AB2,CLEO_RETURN,cleo4opcodes.cpp,1749,legacy CLEOMod wrapper,NOT_PORTED,
+0AB3,SET_CLEO_SHARED_VAR,cleo4opcodes.cpp,1751,legacy CLEOMod wrapper,NOT_PORTED,
+0AB4,GET_CLEO_SHARED_VAR,cleo4opcodes.cpp,1752,legacy CLEOMod wrapper,NOT_PORTED,
+0AB5,STORE_CLOSEST_ENTITIES,cleo4opcodes.cpp,1756,legacy CLEOMod wrapper,NOT_PORTED,game_offset;game_ptr_fn
+0AB6,GET_TARGET_BLIP_COORDS,cleo4opcodes.cpp,1757,legacy CLEOMod wrapper,NOT_PORTED,game_offset;ui_touch
+0AB7,GET_CAR_NUMBER_OF_GEARS,cleo4opcodes.cpp,1759,legacy CLEOMod wrapper,NOT_PORTED,game_offset;game_ptr_fn
+0AB8,GET_CAR_CURRENT_GEAR,cleo4opcodes.cpp,1760,legacy CLEOMod wrapper,NOT_PORTED,game_offset;game_ptr_fn
+0ABA,TERMINATE_ALL_CUSTOM_SCRIPTS_WITH_THIS_NAME,cleo4opcodes.cpp,1762,legacy CLEOMod wrapper,NOT_PORTED,game_offset
+0ABD,IS_CAR_SIREN_ON,cleo4opcodes.cpp,1763,legacy CLEOMod wrapper,NOT_PORTED,game_offset;game_ptr_fn
+0ABE,IS_CAR_ENGINE_ON,cleo4opcodes.cpp,1764,legacy CLEOMod wrapper,NOT_PORTED,game_offset;game_ptr_fn
+0ABF,CLEO_SET_CAR_ENGINE_ON,cleo4opcodes.cpp,1765,legacy CLEOMod wrapper,NOT_PORTED,game_offset;game_ptr_fn
+0AC6,GET_LABEL_POINTER,cleo4opcodes.cpp,1768,legacy CLEOMod wrapper,IMPLEMENTED_ARM64,virt_addr
+0AC7,GET_VAR_POINTER,cleo4opcodes.cpp,1769,legacy CLEOMod wrapper,NOT_PORTED,virt_addr
+0AC8,ALLOCATE_MEMORY,cleo4opcodes.cpp,1770,legacy CLEOMod wrapper,NOT_PORTED,virt_addr
+0AC9,FREE_MEMORY,cleo4opcodes.cpp,1771,legacy CLEOMod wrapper,NOT_PORTED,
+0ACA,PRINT_HELP_STRING,cleo4opcodes.cpp,1772,legacy CLEOMod wrapper,NOT_PORTED,
+0ACB,PRINT_BIG_STRING,cleo4opcodes.cpp,1773,legacy CLEOMod wrapper,NOT_PORTED,
+0ACC,PRINT_STRING,cleo4opcodes.cpp,1774,legacy CLEOMod wrapper,NOT_PORTED,
+0ACD,PRINT_STRING_NOW,cleo4opcodes.cpp,1775,legacy CLEOMod wrapper,NOT_PORTED,
+0ACE,PRINT_HELP_FORMATTED,cleo4opcodes.cpp,1776,legacy CLEOMod wrapper,NOT_PORTED,
+0ACF,PRINT_BIG_FORMATTED,cleo4opcodes.cpp,1777,legacy CLEOMod wrapper,NOT_PORTED,
+0AD0,PRINT_FORMATTED,cleo4opcodes.cpp,1778,legacy CLEOMod wrapper,NOT_PORTED,
+0AD1,PRINT_FORMATTED_NOW,cleo4opcodes.cpp,1779,legacy CLEOMod wrapper,NOT_PORTED,
+0AD2,GET_NUMBER_OF_INSTANCES_OF_STREAMED_SCRIPT,cleo4opcodes.cpp,1780,legacy CLEOMod wrapper,NOT_PORTED,
+0AD3,STRING_FORMAT,cleo4opcodes.cpp,1781,legacy CLEOMod wrapper,NOT_PORTED,
+0AD4,SCAN_STRING,cleo4opcodes.cpp,1782,legacy CLEOMod wrapper,NOT_PORTED,
+0AD5,FILE_SEEK,cleo4opcodes.cpp,1783,legacy CLEOMod wrapper,NOT_PORTED,file_io
+0AD6,IS_END_OF_FILE_REACHED,cleo4opcodes.cpp,1784,legacy CLEOMod wrapper,NOT_PORTED,file_io
+0AD7,READ_STRING_FROM_FILE,cleo4opcodes.cpp,1785,legacy CLEOMod wrapper,NOT_PORTED,file_io
+0AD8,WRITE_STRING_TO_FILE,cleo4opcodes.cpp,1786,legacy CLEOMod wrapper,NOT_PORTED,file_io
+0AD9,WRITE_FORMATTED_STRING_TO_FILE,cleo4opcodes.cpp,1787,legacy CLEOMod wrapper,NOT_PORTED,file_io
+0ADA,SCAN_FILE,cleo4opcodes.cpp,1788,legacy CLEOMod wrapper,NOT_PORTED,file_io
+0ADB,GET_NAME_OF_VEHICLE_MODEL,cleo4opcodes.cpp,1789,legacy CLEOMod wrapper,NOT_PORTED,
+0ADC,TEST_CHEAT,cleo4opcodes.cpp,1790,legacy CLEOMod wrapper,NOT_PORTED,
+0ADD,SPAWN_VEHICLE_BY_CHEATING,cleo4opcodes.cpp,1791,legacy CLEOMod wrapper,NOT_PORTED,game_offset
+0ADE,GET_TEXT_LABEL_STRING,cleo4opcodes.cpp,1792,legacy CLEOMod wrapper,NOT_PORTED,
+0ADF,ADD_TEXT_LABEL,cleo4opcodes.cpp,1793,legacy CLEOMod wrapper,NOT_PORTED,
+0AE0,REMOVE_TEXT_LABEL,cleo4opcodes.cpp,1794,legacy CLEOMod wrapper,NOT_PORTED,
+0AE1,GET_RANDOM_CHAR_IN_SPHERE_NO_SAVE_RECURSIVE,cleo4opcodes.cpp,1798,legacy CLEOMod wrapper,NOT_PORTED,game_ptr_fn
+0AE2,GET_RANDOM_CAR_IN_SPHERE_NO_SAVE_RECURSIVE,cleo4opcodes.cpp,1799,legacy CLEOMod wrapper,NOT_PORTED,game_ptr_fn
+0AE3,GET_RANDOM_OBJECT_IN_SPHERE_NO_SAVE_RECURSIVE,cleo4opcodes.cpp,1800,legacy CLEOMod wrapper,NOT_PORTED,game_ptr_fn
+0AE4,DOES_DIRECTORY_EXIST,cleo4opcodes.cpp,1803,legacy CLEOMod wrapper,NOT_PORTED,file_io
+0AE5,CREATE_DIRECTORY,cleo4opcodes.cpp,1804,legacy CLEOMod wrapper,NOT_PORTED,
+0AE6,FIND_FIRST_FILE,cleo4opcodes.cpp,1805,legacy CLEOMod wrapper,NOT_PORTED,handle_table;file_io
+0AE7,FIND_NEXT_FILE,cleo4opcodes.cpp,1806,legacy CLEOMod wrapper,NOT_PORTED,handle_table;file_io
+0AE8,FIND_CLOSE,cleo4opcodes.cpp,1807,legacy CLEOMod wrapper,NOT_PORTED,handle_table
+0AE9,POP_FLOAT,cleo4opcodes.cpp,1808,legacy CLEOMod wrapper,NOT_PORTED,
+0AEA,GET_PED_REF,cleo4opcodes.cpp,1809,legacy CLEOMod wrapper,NOT_PORTED,game_ptr_fn
+0AEB,GET_VEHICLE_REF,cleo4opcodes.cpp,1810,legacy CLEOMod wrapper,NOT_PORTED,game_ptr_fn
+0AEC,GET_OBJECT_REF,cleo4opcodes.cpp,1811,legacy CLEOMod wrapper,NOT_PORTED,game_ptr_fn
+0AED,STRING_FLOAT_FORMAT,cleo4opcodes.cpp,1812,legacy CLEOMod wrapper,NOT_PORTED,
+0AEE,POW,cleo4opcodes.cpp,1813,legacy CLEOMod wrapper,NOT_PORTED,
+0AEF,LOG,cleo4opcodes.cpp,1814,legacy CLEOMod wrapper,NOT_PORTED,
+0AF6,CLEO_RETURN_IF_FALSE,cleo201_refactor.cpp,1025,legacy CLEOMod wrapper,NOT_PORTED,
+0AF7,CLEO_RETURN_IF_TRUE,cleo201_refactor.cpp,1026,legacy CLEOMod wrapper,NOT_PORTED,
+0AF8,SAVE_LOCAL_VARS,cleo201_refactor.cpp,1027,legacy CLEOMod wrapper,NOT_PORTED,virt_addr;file_io
+0AF9,LOAD_LOCAL_VARS,cleo201_refactor.cpp,1028,legacy CLEOMod wrapper,NOT_PORTED,virt_addr;file_io
+0AFA,DELETE_LOCAL_VARS_SAVE,cleo201_refactor.cpp,1029,legacy CLEOMod wrapper,NOT_PORTED,
+0AFB,SAVE_VARS,cleo201_refactor.cpp,1030,legacy CLEOMod wrapper,NOT_PORTED,virt_addr;file_io
+0AFC,LOAD_VARS,cleo201_refactor.cpp,1031,legacy CLEOMod wrapper,NOT_PORTED,virt_addr;file_io
+0AFD,DELETE_VARS_SAVE,cleo201_refactor.cpp,1032,legacy CLEOMod wrapper,NOT_PORTED,
+0AFE,FIND_CUSTOM_SCRIPT_WITH_NAME,cleo201_refactor.cpp,1034,legacy CLEOMod wrapper,NOT_PORTED,game_offset;handle_table
+0AFF,SET_COMPARE_FLAG,cleo201_refactor.cpp,1035,legacy CLEOMod wrapper,NOT_PORTED,
+0B00,DELETE_FILE,cleo5opcodes.cpp,813,legacy CLEOMod wrapper,NOT_PORTED,
+0B01,DELETE_DIRECTORY,cleo5opcodes.cpp,814,legacy CLEOMod wrapper,NOT_PORTED,
+0B02,MOVE_FILE,cleo5opcodes.cpp,815,legacy CLEOMod wrapper,NOT_PORTED,
+0B03,MOVE_DIRECTORY,cleo5opcodes.cpp,816,legacy CLEOMod wrapper,NOT_PORTED,
+0B04,COPY_FILE,cleo5opcodes.cpp,817,legacy CLEOMod wrapper,NOT_PORTED,
+0B05,COPY_DIRECTORY,cleo5opcodes.cpp,818,legacy CLEOMod wrapper,NOT_PORTED,
+0CB0,GET_LANGUAGE_CODE,cleo201_refactor.cpp,1036,legacy CLEOMod wrapper,NOT_PORTED,
+0CB1,GET_COUNTRY_CODE,cleo201_refactor.cpp,1037,legacy CLEOMod wrapper,NOT_PORTED,
+0CB2,ATOF,cleo201_refactor.cpp,1038,legacy CLEOMod wrapper,NOT_PORTED,
+0CB3,ATOI,cleo201_refactor.cpp,1039,legacy CLEOMod wrapper,NOT_PORTED,
+0CB4,GET_SCREEN_HEIGHT,cleo201_refactor.cpp,1040,legacy CLEOMod wrapper,NOT_PORTED,ui_touch
+0CB5,IS_ANY_FINGER_ONSCREEN,cleo201_refactor.cpp,1041,legacy CLEOMod wrapper,NOT_PORTED,
+0CB6,IS_FINGER_IN_AREA,cleo201_refactor.cpp,1042,legacy CLEOMod wrapper,NOT_PORTED,ui_touch
+0CB7,IS_FINGER_IN_AREA_TIMED,cleo201_refactor.cpp,1043,legacy CLEOMod wrapper,NOT_PORTED,ui_touch
+0CB8,TOUCH_XY_TO_PERCENTAGE,cleo201_refactor.cpp,1044,legacy CLEOMod wrapper,NOT_PORTED,ui_touch
+0CB9,SPRITE_XY_TO_PERCENTAGE,cleo201_refactor.cpp,1045,legacy CLEOMod wrapper,NOT_PORTED,ui_touch
+0CBA,GET_MAX_POINTS_NUM,cleo201_refactor.cpp,1046,legacy CLEOMod wrapper,NOT_PORTED,
+0CBB,GET_POINT_XY,cleo201_refactor.cpp,1047,legacy CLEOMod wrapper,NOT_PORTED,
+0CBC,IS_FINGER_NUM_IN_AREA,cleo201_refactor.cpp,1048,legacy CLEOMod wrapper,NOT_PORTED,ui_touch
+0CBD,IS_FINGER_NUM_IN_AREA_TIMED,cleo201_refactor.cpp,1049,legacy CLEOMod wrapper,NOT_PORTED,ui_touch
+0CD0,HAS_VEHICLE_RADIO,cleo201_refactor.cpp,1050,legacy CLEOMod wrapper,NOT_PORTED,game_offset;game_ptr_fn
+0CD1,HAS_VEHICLE_STRUCT_RADIO,cleo201_refactor.cpp,1051,legacy CLEOMod wrapper,NOT_PORTED,game_offset
+0CD2,GET_RAM_MEGABYTES,cleo201_refactor.cpp,1052,legacy CLEOMod wrapper,NOT_PORTED,file_io
+0CD3,GET_FREE_RAM_MEGABYTES,cleo201_refactor.cpp,1053,legacy CLEOMod wrapper,NOT_PORTED,file_io
+0CD4,IMPORT_SCM_ADDR,cleo201_refactor.cpp,1054,legacy CLEOMod wrapper,NOT_PORTED,
+0CD5,EXPORT_SCM_LABEL,cleo201_refactor.cpp,1055,legacy CLEOMod wrapper,NOT_PORTED,virt_addr
+0CD6,EXPORT_SCM_VALUE,cleo201_refactor.cpp,1056,legacy CLEOMod wrapper,NOT_PORTED,
+0CD7,EXPORT_SCM_VAR,cleo201_refactor.cpp,1057,legacy CLEOMod wrapper,NOT_PORTED,virt_addr
+0CD8,GET_LAST_MISSION_PASSED_TIME,cleo201_refactor.cpp,1058,legacy CLEOMod wrapper,NOT_PORTED,
+0CD9,GET_LAST_MISSION_PASSED_NAME,cleo201_refactor.cpp,1059,legacy CLEOMod wrapper,NOT_PORTED,
+0CDA,IS_MISSION_FAILED,cleo201_refactor.cpp,1060,legacy CLEOMod wrapper,NOT_PORTED,
+0DD0,GET_LABEL_ADDR,cleo201_refactor.cpp,1021,legacy CLEOMod wrapper,NOT_PORTED,virt_addr
+1C00,DEGREE_TO_RADIAN,cleomath.cpp,435,legacy CLEOMod wrapper,NOT_PORTED,
+1C01,RADIAN_TO_DEGREE,cleomath.cpp,436,legacy CLEOMod wrapper,NOT_PORTED,
+1C02,INT_MODULO,cleomath.cpp,437,legacy CLEOMod wrapper,NOT_PORTED,
+1C03,FLOAT_MODULO,cleomath.cpp,438,legacy CLEOMod wrapper,NOT_PORTED,
+1C04,ACOS,cleomath.cpp,439,legacy CLEOMod wrapper,NOT_PORTED,
+1C05,ASIN,cleomath.cpp,440,legacy CLEOMod wrapper,NOT_PORTED,
+1C06,ATAN,cleomath.cpp,441,legacy CLEOMod wrapper,NOT_PORTED,
+1C07,CUBEROOT,cleomath.cpp,442,legacy CLEOMod wrapper,NOT_PORTED,
+1C08,CEIL,cleomath.cpp,443,legacy CLEOMod wrapper,NOT_PORTED,
+1C09,COS,cleomath.cpp,444,legacy CLEOMod wrapper,NOT_PORTED,
+1C10,COSH,cleomath.cpp,446,legacy CLEOMod wrapper,NOT_PORTED,
+1C11,EXPM1,cleomath.cpp,447,legacy CLEOMod wrapper,NOT_PORTED,
+1C12,FDIM,cleomath.cpp,448,legacy CLEOMod wrapper,NOT_PORTED,
+1C13,FLOOR,cleomath.cpp,449,legacy CLEOMod wrapper,NOT_PORTED,
+1C14,HYPOT,cleomath.cpp,450,legacy CLEOMod wrapper,NOT_PORTED,
+1C15,FMA,cleomath.cpp,451,legacy CLEOMod wrapper,NOT_PORTED,
+1C16,FMAX,cleomath.cpp,452,legacy CLEOMod wrapper,NOT_PORTED,
+1C17,FMIN,cleomath.cpp,453,legacy CLEOMod wrapper,NOT_PORTED,
+1C18,SIN,cleomath.cpp,454,legacy CLEOMod wrapper,NOT_PORTED,
+1C19,SINH,cleomath.cpp,455,legacy CLEOMod wrapper,NOT_PORTED,
+1C20,TAN,cleomath.cpp,457,legacy CLEOMod wrapper,NOT_PORTED,
+1C21,TANH,cleomath.cpp,458,legacy CLEOMod wrapper,NOT_PORTED,
+1C22,ATAN2,cleomath.cpp,459,legacy CLEOMod wrapper,NOT_PORTED,
+1C23,FREXP,cleomath.cpp,460,legacy CLEOMod wrapper,NOT_PORTED,
+1C24,LDEXP,cleomath.cpp,461,legacy CLEOMod wrapper,NOT_PORTED,
+1C25,MODF,cleomath.cpp,462,legacy CLEOMod wrapper,NOT_PORTED,
+1C26,SCALBN,cleomath.cpp,463,legacy CLEOMod wrapper,NOT_PORTED,
+1C27,TRUNC,cleomath.cpp,464,legacy CLEOMod wrapper,NOT_PORTED,
+1C28,REMAINDER,cleomath.cpp,465,legacy CLEOMod wrapper,NOT_PORTED,
+1C29,FPCLASSIFY,cleomath.cpp,466,legacy CLEOMod wrapper,NOT_PORTED,
+1C30,CLAMP_FLOAT,cleomath.cpp,468,legacy CLEOMod wrapper,NOT_PORTED,
+1C31,CLAMP_INT,cleomath.cpp,469,legacy CLEOMod wrapper,NOT_PORTED,
+1C32,DISTANCE_FLOAT,cleomath.cpp,470,legacy CLEOMod wrapper,NOT_PORTED,
+1C33,DISTANCE_VECTOR,cleomath.cpp,471,legacy CLEOMod wrapper,NOT_PORTED,
+1C34,DISTANCE2D_FLOAT,cleomath.cpp,472,legacy CLEOMod wrapper,NOT_PORTED,
+1C35,DISTANCE2D_VECTOR,cleomath.cpp,473,legacy CLEOMod wrapper,NOT_PORTED,
+1C36,INVSQRT,cleomath.cpp,474,legacy CLEOMod wrapper,NOT_PORTED,
+1C37,TGAMMA,cleomath.cpp,475,legacy CLEOMod wrapper,NOT_PORTED,
+1C38,LGAMMA,cleomath.cpp,476,legacy CLEOMod wrapper,NOT_PORTED,
+1C39,REMQUO,cleomath.cpp,477,legacy CLEOMod wrapper,NOT_PORTED,
+1C40,EXP,cleomath.cpp,479,legacy CLEOMod wrapper,NOT_PORTED,
+1C41,EXP2,cleomath.cpp,480,legacy CLEOMod wrapper,NOT_PORTED,
+1C42,ERRORF,cleomath.cpp,481,legacy CLEOMod wrapper,NOT_PORTED,
+1C43,ERRORFCOMPLEMENTARY,cleomath.cpp,482,legacy CLEOMod wrapper,NOT_PORTED,
+1C44,NEXTAFTER,cleomath.cpp,483,legacy CLEOMod wrapper,NOT_PORTED,
+1C45,NEXTTOWARD,cleomath.cpp,484,legacy CLEOMod wrapper,NOT_PORTED,
+1C46,COPYSIGN,cleomath.cpp,485,legacy CLEOMod wrapper,NOT_PORTED,
+1C47,TOGGLEBOOL,cleomath.cpp,486,legacy CLEOMod wrapper,NOT_PORTED,
+1C48,MINMAXSHUFFLE,cleomath.cpp,487,legacy CLEOMod wrapper,NOT_PORTED,
+1C49,MINMAXSHUFFLE3,cleomath.cpp,488,legacy CLEOMod wrapper,NOT_PORTED,
+1C50,LOGB,cleomath.cpp,490,legacy CLEOMod wrapper,NOT_PORTED,
+1C51,ILOGB,cleomath.cpp,491,legacy CLEOMod wrapper,NOT_PORTED,
+1C52,SIGNBIT,cleomath.cpp,492,legacy CLEOMod wrapper,NOT_PORTED,
+1C53,LERP,cleomath.cpp,493,legacy CLEOMod wrapper,NOT_PORTED,
+1C54,PYTHA,cleomath.cpp,494,legacy CLEOMod wrapper,NOT_PORTED,
+1C55,RULEOFTHREE,cleomath.cpp,495,legacy CLEOMod wrapper,NOT_PORTED,
+1C56,UNLERP,cleomath.cpp,496,legacy CLEOMod wrapper,NOT_PORTED,
+1C57,SMOOTHSTEP,cleomath.cpp,497,legacy CLEOMod wrapper,NOT_PORTED,
+1C58,SMOOTHERSTEP,cleomath.cpp,498,legacy CLEOMod wrapper,NOT_PORTED,
+1C59,INVSMOOTHSTEP,cleomath.cpp,499,legacy CLEOMod wrapper,NOT_PORTED,
+1C60,NORMALIZE_ANGLE,cleomath.cpp,501,legacy CLEOMod wrapper,NOT_PORTED,
+1C61,NORMALIZE_RADIANS,cleomath.cpp,502,legacy CLEOMod wrapper,NOT_PORTED,
+2000,GET_CLEO_ARG_COUNT,cleo5opcodes.cpp,832,legacy CLEOMod wrapper,NOT_PORTED,
+2002,CLEO_RETURN_WITH,cleo5opcodes.cpp,833,legacy CLEOMod wrapper,NOT_PORTED,
+2003,CLEO_RETURN_FAIL,cleo5opcodes.cpp,834,legacy CLEOMod wrapper,NOT_PORTED,
+2100,BREAKPOINT,cleo5opcodes.cpp,776,legacy CLEOMod wrapper,NOT_PORTED,
+2101,TRACE,cleo5opcodes.cpp,777,legacy CLEOMod wrapper,NOT_PORTED,
+2102,LOG_TO_FILE,cleo5opcodes.cpp,778,legacy CLEOMod wrapper,NOT_PORTED,
+2300,GET_FILE_POSITION,cleo5opcodes.cpp,807,legacy CLEOMod wrapper,NOT_PORTED,file_io
+2301,READ_BLOCK_FROM_FILE,cleo5opcodes.cpp,808,legacy CLEOMod wrapper,NOT_PORTED,virt_addr;file_io
+2302,WRITE_BLOCK_TO_FILE,cleo5opcodes.cpp,809,legacy CLEOMod wrapper,NOT_PORTED,virt_addr;file_io
+2303,RESOLVE_FILEPATH,cleo5opcodes.cpp,810,legacy CLEOMod wrapper,NOT_PORTED,
+2304,GET_SCRIPT_FILENAME,cleo5opcodes.cpp,811,legacy CLEOMod wrapper,NOT_PORTED,handle_table
+2305,GET_FILE_WRITE_TIME,cleo5opcodes.cpp,812,legacy CLEOMod wrapper,NOT_PORTED,file_io
+2400,COPY_MEMORY,cleo5opcodes.cpp,782,legacy CLEOMod wrapper,NOT_PORTED,virt_addr
+2401,READ_MEMORY_WITH_OFFSET,cleo5opcodes.cpp,783,legacy CLEOMod wrapper,NOT_PORTED,virt_addr
+2402,WRITE_MEMORY_WITH_OFFSET,cleo5opcodes.cpp,784,legacy CLEOMod wrapper,NOT_PORTED,virt_addr
+2403,FORGET_MEMORY,cleo5opcodes.cpp,785,legacy CLEOMod wrapper,NOT_PORTED,
+2404,GET_SCRIPT_STRUCT_JUST_CREATED,cleo5opcodes.cpp,786,legacy CLEOMod wrapper,NOT_PORTED,handle_table
+2405,IS_SCRIPT_RUNNING,cleo5opcodes.cpp,787,legacy CLEOMod wrapper,NOT_PORTED,handle_table
+2406,GET_SCRIPT_STRUCT_FROM_FILENAME,cleo5opcodes.cpp,788,legacy CLEOMod wrapper,NOT_PORTED,handle_table
+2407,IS_MEMORY_EQUAL,cleo5opcodes.cpp,789,legacy CLEOMod wrapper,NOT_PORTED,virt_addr
+2408,TERMINATE_SCRIPT,cleo5opcodes.cpp,790,legacy CLEOMod wrapper,NOT_PORTED,handle_table
+2600,IS_TEXT_EMPTY,cleo5opcodes.cpp,794,legacy CLEOMod wrapper,NOT_PORTED,
+2601,IS_TEXT_EQUAL,cleo5opcodes.cpp,795,legacy CLEOMod wrapper,NOT_PORTED,
+2602,IS_TEXT_IN_TEXT,cleo5opcodes.cpp,796,legacy CLEOMod wrapper,NOT_PORTED,
+2603,IS_TEXT_PREFIX,cleo5opcodes.cpp,797,legacy CLEOMod wrapper,NOT_PORTED,
+2604,IS_TEXT_SUFFIX,cleo5opcodes.cpp,798,legacy CLEOMod wrapper,NOT_PORTED,
+2605,DISPLAY_TEXT_FORMATTED,cleo5opcodes.cpp,799,legacy CLEOMod wrapper,NOT_PORTED,game_offset
+2608,GET_TEXT_LENGTH,cleo5opcodes.cpp,802,legacy CLEOMod wrapper,NOT_PORTED,
+2609,ADD_TEXT_LABEL_FORMATTED,cleo5opcodes.cpp,803,legacy CLEOMod wrapper,NOT_PORTED,
+2700,IS_BIT_SET,cleo5opcodes.cpp,821,legacy CLEOMod wrapper,NOT_PORTED,
+2701,SET_BIT,cleo5opcodes.cpp,822,legacy CLEOMod wrapper,NOT_PORTED,
+2702,CLEAR_BIT,cleo5opcodes.cpp,823,legacy CLEOMod wrapper,NOT_PORTED,
+2703,TOGGLE_BIT,cleo5opcodes.cpp,824,legacy CLEOMod wrapper,NOT_PORTED,
+2704,IS_TRUTHY,cleo5opcodes.cpp,825,legacy CLEOMod wrapper,NOT_PORTED,
+2705,PICK_RANDOM_INT,cleo5opcodes.cpp,826,legacy CLEOMod wrapper,NOT_PORTED,
+2706,PICK_RANDOM_FLOAT,cleo5opcodes.cpp,827,legacy CLEOMod wrapper,NOT_PORTED,
+2707,PICK_RANDOM_TEXT,cleo5opcodes.cpp,828,legacy CLEOMod wrapper,NOT_PORTED,
+2708,RANDOM_CHANCE,cleo5opcodes.cpp,829,legacy CLEOMod wrapper,NOT_PORTED,
+3A00,AML_HAS_MOD_LOADED,main.cpp,968,legacy CLEOMod wrapper,NOT_PORTED,
+3A01,AML_HAS_MODVER_LOADED,main.cpp,969,legacy CLEOMod wrapper,NOT_PORTED,
+3A02,AML_REDIRECT_CODE,main.cpp,970,legacy CLEOMod wrapper,NOT_PORTED,
+3A03,AML_JUMP_CODE,main.cpp,971,legacy CLEOMod wrapper,NOT_PORTED,
+3A04,AML_GET_BRANCH_DEST,main.cpp,972,legacy CLEOMod wrapper,NOT_PORTED,
+3A05,AML_MLS_SAVE,main.cpp,973,legacy CLEOMod wrapper,NOT_PORTED,
+3A06,AML_MLS_HAS_VALUE,main.cpp,974,legacy CLEOMod wrapper,NOT_PORTED,
+3A07,AML_MLS_DELETE_VALUE,main.cpp,975,legacy CLEOMod wrapper,NOT_PORTED,
+3A08,AML_MLS_SET_INT,main.cpp,976,legacy CLEOMod wrapper,NOT_PORTED,
+3A09,AML_MLS_SET_FLOAT,main.cpp,977,legacy CLEOMod wrapper,NOT_PORTED,
+3A0A,AML_MLS_SET_STRING,main.cpp,978,legacy CLEOMod wrapper,NOT_PORTED,
+3A0B,AML_MLS_GET_INT,main.cpp,979,legacy CLEOMod wrapper,NOT_PORTED,
+3A0C,AML_MLS_GET_FLOAT,main.cpp,980,legacy CLEOMod wrapper,NOT_PORTED,
+3A0D,AML_MLS_GET_STRING,main.cpp,981,legacy CLEOMod wrapper,NOT_PORTED,
+3A0E,AML_DO_OPCODE_EXIST,main.cpp,982,legacy CLEOMod wrapper,NOT_PORTED,
+3A0F,AML_PUSH_STRING_TO_VAR,main.cpp,983,legacy CLEOMod wrapper,NOT_PORTED,
+3A10,AML_WRITE_FLOAT,main.cpp,984,legacy CLEOMod wrapper,NOT_PORTED,
+3A11,AML_VIBRATE,main.cpp,985,legacy CLEOMod wrapper,NOT_PORTED,
+3A12,AML_VIBRATE_STOP,main.cpp,986,legacy CLEOMod wrapper,NOT_PORTED,
+3A13,AML_SHOW_TOAST,main.cpp,987,legacy CLEOMod wrapper,NOT_PORTED,
+3A14,AML_BATTERY_LEVEL,main.cpp,988,legacy CLEOMod wrapper,NOT_PORTED,
+3A15,AML_ANDROID_SDK_INT,main.cpp,989,legacy CLEOMod wrapper,NOT_PORTED,
+3A16,AML_WRITE_HEX,main.cpp,990,legacy CLEOMod wrapper,NOT_PORTED,
+3A17,AML_READ_HEX,main.cpp,991,legacy CLEOMod wrapper,NOT_PORTED,
+3A18,AML_SET_PRIVATE_VAR,main.cpp,992,legacy CLEOMod wrapper,NOT_PORTED,
+3A19,AML_GET_PRIVATE_VAR,main.cpp,993,legacy CLEOMod wrapper,NOT_PORTED,
+3A1A,AML_GET_STACK_POINTER,main.cpp,994,legacy CLEOMod wrapper,NOT_PORTED,
+3A1B,AML_STACK_PUSH,main.cpp,995,legacy CLEOMod wrapper,NOT_PORTED,
+3A1C,AML_STACK_POP,main.cpp,996,legacy CLEOMod wrapper,NOT_PORTED,
+3A1D,AML_STACK_ONLYPOP,main.cpp,997,legacy CLEOMod wrapper,NOT_PORTED,
+3A1E,AML_STACK_ALLOC,main.cpp,998,legacy CLEOMod wrapper,NOT_PORTED,
+3A1F,AML_STACK_DEALLOC,main.cpp,999,legacy CLEOMod wrapper,NOT_PORTED,
+3A20,AML_GET_ALIGNED_VALUE,main.cpp,1000,legacy CLEOMod wrapper,NOT_PORTED,
+0DD1,GET_FUNC_ADDR_CSTR,CLEO-ANDROID@4c20d9a src/core.cpp,,upstream core (embedded ELF32 binary),IMPLEMENTED_ARM64,
+0DD2,CONTEXT_CALL,CLEO-ANDROID@4c20d9a src/core.cpp,,upstream core (embedded ELF32 binary),IMPLEMENTED_ARM64,
+0DD3,CONTEXT_SET_REG,CLEO-ANDROID@4c20d9a src/core.cpp,,upstream core (embedded ELF32 binary),IMPLEMENTED_ARM64,
+0DD4,CONTEXT_GET_REG,CLEO-ANDROID@4c20d9a src/core.cpp,,upstream core (embedded ELF32 binary),IMPLEMENTED_ARM64,
+0DD5,GET_PLATFORM,CLEO-ANDROID@4c20d9a src/core.cpp,,upstream core (embedded ELF32 binary),IMPLEMENTED_ARM64,
+0DD6,GET_GAME_VER,CLEO-ANDROID@4c20d9a src/core.cpp,,upstream core (embedded ELF32 binary),IMPLEMENTED_ARM64,
+0DD7,GET_IMAGE_BASE,CLEO-ANDROID@4c20d9a src/core.cpp,,upstream core (embedded ELF32 binary),NOT_PORTED,
+0DD8,READ_MEM,CLEO-ANDROID@4c20d9a src/core.cpp,,upstream core (embedded ELF32 binary),NOT_PORTED,
+0DD9,WRITE_MEM,CLEO-ANDROID@4c20d9a src/core.cpp,,upstream core (embedded ELF32 binary),NOT_PORTED,
+0DDA,SEARCH_MEM,CLEO-ANDROID@4c20d9a src/core.cpp,,upstream core (embedded ELF32 binary),NOT_PORTED,
+0DDB,GET_GAME_VER_EX,CLEO-ANDROID@4c20d9a src/core.cpp,,upstream core (embedded ELF32 binary),NOT_PORTED,
+0DDC,SET_MUTEX_VAR,CLEO-ANDROID@4c20d9a src/core.cpp,,upstream core (embedded ELF32 binary),NOT_PORTED,
+0DDD,GET_MUTEX_VAR,CLEO-ANDROID@4c20d9a src/core.cpp,,upstream core (embedded ELF32 binary),NOT_PORTED,
+0DDE,CALL_FUNCTION,CLEO-ANDROID@4c20d9a src/core.cpp,,upstream core (embedded ELF32 binary),IMPLEMENTED_ARM64,
+0DE0,GET_TOUCH_POINT_STATE,CLEO-ANDROID@4c20d9a src/core.cpp,,upstream core (embedded ELF32 binary),NOT_PORTED,
+0DE1,GET_TOUCH_SLIDE_STATE,CLEO-ANDROID@4c20d9a src/core.cpp,,upstream core (embedded ELF32 binary),NOT_PORTED,
+0DE2,GET_MENU_BUTTON_STATE,CLEO-ANDROID@4c20d9a src/core.cpp,,upstream core (embedded ELF32 binary),NOT_PORTED,
+0DE3,GET_MENU_BUTTON_PRESSED,CLEO-ANDROID@4c20d9a src/core.cpp,,upstream core (embedded ELF32 binary),NOT_PORTED,
+0DE4,GET_PSP_CONTROL_STATE,CLEO-ANDROID@4c20d9a src/core.cpp,,upstream core (embedded ELF32 binary),NOT_PORTED,
+0DE5,GET_PSP_CONTROL_PRESSED,CLEO-ANDROID@4c20d9a src/core.cpp,,upstream core (embedded ELF32 binary),NOT_PORTED,
+0DEE,INVOKABLE_SCRIPT_STATS,CLEO-ANDROID@4c20d9a src/core.cpp,,upstream core (embedded ELF32 binary),NOT_PORTED,
+0DEF,START_INVOKABLE_SCRIPT,CLEO-ANDROID@4c20d9a src/core.cpp,,upstream core (embedded ELF32 binary),NOT_PORTED,
+0DF0,SHOW_MENU_OPEN_ARROW,CLEO-ANDROID@4c20d9a src/core.cpp,,upstream core (embedded ELF32 binary),NOT_PORTED,
+0DF1,HIDE_MENU_OPEN_ARROW,CLEO-ANDROID@4c20d9a src/core.cpp,,upstream core (embedded ELF32 binary),NOT_PORTED,
+0DF2,CREATE_MENU,CLEO-ANDROID@4c20d9a src/core.cpp,,upstream core (embedded ELF32 binary),NOT_PORTED,
+0DF3,DELETE_MENU,CLEO-ANDROID@4c20d9a src/core.cpp,,upstream core (embedded ELF32 binary),NOT_PORTED,
+0DF4,GET_MENU_TOUCHED_ITEM_INDEX,CLEO-ANDROID@4c20d9a src/core.cpp,,upstream core (embedded ELF32 binary),NOT_PORTED,
+0DF5,SET_MENU_ACTIVE_ITEM_INDEX,CLEO-ANDROID@4c20d9a src/core.cpp,,upstream core (embedded ELF32 binary),NOT_PORTED,
+0DF6,GET_MENU_ACTIVE_ITEM_INDEX,CLEO-ANDROID@4c20d9a src/core.cpp,,upstream core (embedded ELF32 binary),NOT_PORTED,
+0A8C,WRITE_MEMORY,cleo4opcodes.cpp/cleo5opcodes.cpp,,disabled in wrapper,UNSUPPORTED_BY_DESIGN,disabled in wrapper: WIDGET opcode on mobile
+0A8D,READ_MEMORY,cleo4opcodes.cpp/cleo5opcodes.cpp,,disabled in wrapper,UNSUPPORTED_BY_DESIGN,disabled in wrapper: WIDGET opcode on mobile
+0A92,STREAM_CUSTOM_SCRIPT,cleo4opcodes.cpp/cleo5opcodes.cpp,,disabled in wrapper,NOT_REGISTERED_IN_WRAPPER,"registration disabled, no handler body"
+0A94,LOAD_AND_LAUNCH_CUSTOM_MISSION,cleo4opcodes.cpp/cleo5opcodes.cpp,,disabled in wrapper,NOT_REGISTERED_IN_WRAPPER,"registration disabled, no handler body"
+0AA5,CALL_FUNCTION,cleo4opcodes.cpp/cleo5opcodes.cpp,,disabled in wrapper,UNSUPPORTED_BY_DESIGN,disabled: replaced by 0DDE on Android
+0AA6,CALL_METHOD,cleo4opcodes.cpp/cleo5opcodes.cpp,,disabled in wrapper,UNSUPPORTED_BY_DESIGN,disabled: replaced by 0DDE on Android
+0AA7,CALL_FUNCTION_RETURN,cleo4opcodes.cpp/cleo5opcodes.cpp,,disabled in wrapper,UNSUPPORTED_BY_DESIGN,disabled: replaced by 0DDE on Android
+0AA8,CALL_METHOD_RETURN,cleo4opcodes.cpp/cleo5opcodes.cpp,,disabled in wrapper,UNSUPPORTED_BY_DESIGN,disabled: replaced by 0DDE on Android
+2606,LOAD_FXT,cleo4opcodes.cpp/cleo5opcodes.cpp,,disabled in wrapper,NOT_REGISTERED_IN_WRAPPER,"registration disabled, no handler body"
+2607,UNLOAD_FXT,cleo4opcodes.cpp/cleo5opcodes.cpp,,disabled in wrapper,NOT_REGISTERED_IN_WRAPPER,"registration disabled, no handler body"
