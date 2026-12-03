@@ -1,6 +1,7 @@
 #include "gtasa210_process_one_command_hook.h"
 
 #include "../cleo_vm/scm_bytecode_view.h"
+#include "../cleo_vm/scm_opcode_word.h"
 
 namespace cleomod {
 namespace arm64 {
@@ -62,19 +63,29 @@ int8_t ProcessOneCommandHook::Dispatch(CRunningScript* script) noexcept {
         scm_vm::ScmBytecodeView view;
         if (ResolveScriptBytecodeView(script, &view) ==
             scm_vm::ScmBytecodeViewStatus::kOk) {
-            uint16_t opcode = 0U;
-            if (scm_vm::ReadScmOpcodeAtCurrentIP(view, &opcode) ==
-                    scm_vm::ScmOpcodeReadStatus::kOk &&
-                (opcode == kGetLabelAddressOpcode ||
-                 opcode == kGetFunctionAddressOpcode ||
-                 (opcode >= kContextCallOpcode &&
-                  opcode <= kGetGameVersionOpcode) ||
-                 opcode == kLegacyCallFunctionOpcode)) {
-                int8_t command_result = 0;
-                if (callback_(
-                        callback_context_, script, opcode,
-                        &command_result)) {
-                    return command_result;
+            uint16_t raw_opcode = 0U;
+            if (scm_vm::ReadScmOpcodeAtCurrentIP(view, &raw_opcode) ==
+                scm_vm::ScmOpcodeReadStatus::kOk) {
+                // Bit 15 of the opcode word is the NOT flag, not part of the opcode.
+                const scm_vm::ScmOpcodeWord word =
+                    scm_vm::DecodeScmOpcodeWord(raw_opcode);
+                if (IsHandledOpcode(word.opcode)) {
+                    // The original dispatcher consumes the opcode word itself, so
+                    // a custom handler must start at its first operand. If it declines,
+                    // the frame restores the original IP for the game dispatcher.
+                    scm_vm::ScmOpcodeFrame<unsigned char> frame(
+                        script->m_pCurrentIP);
+                    const unsigned char previous_not_flag = script->m_bNotFlag;
+                    script->m_bNotFlag = word.negated ? 1U : 0U;
+
+                    int8_t command_result = 0;
+                    if (callback_(
+                            callback_context_, script, word.opcode,
+                            &command_result)) {
+                        frame.Commit();
+                        return command_result;
+                    }
+                    script->m_bNotFlag = previous_not_flag;
                 }
             }
         }

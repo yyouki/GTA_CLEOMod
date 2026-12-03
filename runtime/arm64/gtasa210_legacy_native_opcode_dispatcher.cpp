@@ -251,16 +251,17 @@ bool HandleGetFunctionAddress(
     scm_vm::ScmBytecodeView view;
     if (ResolveScriptBytecodeView(script, &view) !=
         scm_vm::ScmBytecodeViewStatus::kOk ||
-        view.instruction_pointer > view.size ||
-        view.size - view.instruction_pointer < 2U) {
+        view.instruction_pointer >= view.size) {
         TerminateMalformedScript(script, command_result);
         return true;
     }
 
-    // Decode both operands transactionally before touching the live cursor.
+    // The hook has already stepped over the opcode word, so the IP is at the
+    // first operand. Decode both operands transactionally before touching the
+    // live cursor.
     scm_vm::BytecodeCursor cursor(
         view.begin, view.size,
-        static_cast<std::size_t>(view.instruction_pointer) + 2U);
+        static_cast<std::size_t>(view.instruction_pointer));
     scm_vm::ScmParameterOperand destination_operand;
     scm_vm::ScmParameterOperand name_operand;
     if (scm_vm::ReadScmParameterOperand(
@@ -327,16 +328,14 @@ bool HandleCallFunction(
     scm_vm::ScmBytecodeView view;
     if (ResolveScriptBytecodeView(script, &view) !=
         scm_vm::ScmBytecodeViewStatus::kOk ||
-        view.instruction_pointer > view.size ||
-        view.size - view.instruction_pointer < 2U) {
+        view.instruction_pointer >= view.size) {
         TerminateMalformedScript(script, command_result);
         return true;
     }
 
-    uint32_t instruction_pointer = view.instruction_pointer + 2U;
+    uint32_t instruction_pointer = view.instruction_pointer;
     ScriptCursorContext cursor_context;
     scm_vm::NativeCallHostCursorAccess cursor_access = {};
-    view.instruction_pointer = instruction_pointer;
     InitializeScriptCursorAccess(view, &cursor_context, &cursor_access);
 
     const scm_vm::NativeCallScriptExecutionStatus status =

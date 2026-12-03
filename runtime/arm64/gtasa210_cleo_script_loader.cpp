@@ -3,6 +3,7 @@
 
 #include "gtasa210_external_script_regions.h"
 #include "../scm_virtual_address_space.h"
+#include "../cleo_vm/script_file_order.h"
 
 #include <aml-psdk/game_sa/engine/TheScripts.h>
 
@@ -108,7 +109,12 @@ bool Gtasa210CleoScriptLoader::PreloadFromExternalStorage() noexcept {
             }
         }
         closedir(directory_handle);
-        std::sort(filenames.begin(), filenames.end());
+        // Match upstream CLEO's case-insensitive ordering so script start order
+        // is the same. stable_sort keeps names that differ only by case in a
+        // deterministic order for a given directory listing.
+        std::stable_sort(
+            filenames.begin(), filenames.end(),
+            scm_vm::CompareScriptFileNames);
 
         for (const std::string& filename : filenames) {
             if (script_count_ >= kMaxScripts) break;

@@ -19,6 +19,14 @@ constexpr uint16_t kGetGameVersionOpcode = 0x0DD6U;
 constexpr uint16_t kLegacyCallFunctionOpcode = 0x0DDEU;
 constexpr uint32_t kGtasa200OrHigherGameVersion = 17U;
 
+// Opcodes (NOT flag already stripped) that the hook offers to the callback.
+constexpr bool IsHandledOpcode(uint16_t opcode) noexcept {
+    return opcode == kGetLabelAddressOpcode ||
+           opcode == kGetFunctionAddressOpcode ||
+           (opcode >= kContextCallOpcode && opcode <= kGetGameVersionOpcode) ||
+           opcode == kLegacyCallFunctionOpcode;
+}
+
 using ProcessOneCommandFunction = int8_t (*)(CRunningScript*);
 using CustomOpcodeCallback = bool (*)(
     void* context, CRunningScript* script, uint16_t opcode,
