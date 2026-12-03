@@ -165,6 +165,37 @@ jobs:
             -o /tmp/cleomod-legacy-opcode-parameter-contract-test
           /tmp/cleomod-legacy-opcode-parameter-contract-test
 
+      - name: Test SCM opcode word decoding and opcode frame
+        shell: bash
+        run: |
+          set -euo pipefail
+          c++ -std=c++17 -Wall -Wextra -Werror -O2 -DNDEBUG -I. \
+            tests/scm_opcode_word_test.cpp \
+            -o /tmp/cleomod-scm-opcode-word-test
+          /tmp/cleomod-scm-opcode-word-test
+
+      - name: Test script file ordering matches upstream CLEO
+        shell: bash
+        run: |
+          set -euo pipefail
+          c++ -std=c++17 -Wall -Wextra -Werror -O2 -DNDEBUG -I. \
+            tests/script_file_order_test.cpp \
+            -o /tmp/cleomod-script-file-order-test
+          /tmp/cleomod-script-file-order-test
+
+      - name: Test mutex variable store
+        shell: bash
+        run: |
+          set -euo pipefail
+          c++ -std=c++17 -Wall -Wextra -Werror -pthread -I. \
+            runtime/cleo_vm/scm_mutex_variable_store.cpp \
+            tests/scm_mutex_variable_store_test.cpp \
+            -o /tmp/cleomod-scm-mutex-variable-store-test
+          /tmp/cleomod-scm-mutex-variable-store-test
+
+      - name: Self-test embedded ELF32 scanner
+        run: python3 tests/verify_no_embedded_elf32_test.py
+
       - name: Execute AArch64 typed-call bridge under QEMU
         shell: bash
         run: |
@@ -311,6 +342,16 @@ jobs:
           qemu-aarch64 -L /usr/aarch64-linux-gnu \
             /tmp/cleomod-scm-bytecode-view-qemu-test
 
+      - name: Execute opcode frame and file ordering tests under QEMU
+        shell: bash
+        run: |
+          set -euo pipefail
+          for test_name in scm_opcode_word script_file_order; do
+            aarch64-linux-gnu-g++ -std=c++17 -Wall -Wextra -Werror -O2 -static -I. \
+              "tests/${test_name}_test.cpp" -o "/tmp/${test_name}_aarch64"
+            qemu-aarch64 "/tmp/${test_name}_aarch64"
+          done
+
       - name: Install Android NDK r24
         uses: nttld/setup-ndk@v1.2.0
         with:
@@ -372,6 +413,9 @@ jobs:
           mkdir -p "$GITHUB_WORKSPACE/artifacts/arm64"
           cp "$so" "$GITHUB_WORKSPACE/artifacts/arm64/libCLEOMod64.so"
           echo "Built standalone 0DD1-0DD6/0DDE ARM64 AML module: $so"
+
+      - name: Verify ARM64 module is ELF64 and embeds no ARM32 image
+        run: python3 scripts/verify_no_embedded_elf32.py --expect-aarch64 artifacts/arm64/libCLEOMod64.so
 
       - name: Audit pinned ARMPatch AArch64 implementation
         shell: bash
@@ -591,6 +635,7 @@ jobs:
           echo "These object checks cover ABI primitives and PSDK adapters; the full legacy CLEOMod runtime remains incomplete."
 
       - name: Build existing ARM32 runtime
+        if: ${{ !cancelled() }}
         run: |
           ndk-build NDK_PROJECT_PATH=. \
             APP_BUILD_SCRIPT=./Android.mk \
@@ -599,9 +644,11 @@ jobs:
             -j2
 
       - name: Verify embedded CLEO runtime architecture
+        if: ${{ !cancelled() }}
         run: python3 scripts/verify_embedded_cleo_abi.py
 
       - name: Verify generated CLEOMod architecture
+        if: ${{ !cancelled() }}
         shell: bash
         run: |
           set -euo pipefail
@@ -620,6 +667,7 @@ jobs:
           if-no-files-found: error
 
       - name: Upload ARM32 baseline artifact
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
           name: cleomod-arm32-baseline
