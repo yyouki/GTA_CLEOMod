@@ -183,6 +183,19 @@ jobs:
             -o /tmp/cleomod-scm-opcode-dispatch-test
           /tmp/cleomod-scm-opcode-dispatch-test
 
+      - name: Test utility opcode executors (host, ASan + UBSan)
+        shell: bash
+        run: |
+          set -euo pipefail
+          c++ -std=c++17 -Wall -Wextra -Werror -O1 -g \
+            -fsanitize=address,undefined -fno-sanitize-recover=all -pthread -I. \
+            runtime/cleo_vm/utility_opcode_execution.cpp \
+            runtime/cleo_vm/scm_mutex_variable_store.cpp \
+            runtime/scm_virtual_address_space.cpp \
+            tests/utility_opcode_execution_test.cpp \
+            -o /tmp/cleomod-utility-opcode-execution-test
+          /tmp/cleomod-utility-opcode-execution-test
+
       - name: Test script file ordering matches upstream CLEO
         shell: bash
         run: |
@@ -360,6 +373,18 @@ jobs:
               "tests/${test_name}_test.cpp" -o "/tmp/${test_name}_aarch64"
             qemu-aarch64 "/tmp/${test_name}_aarch64"
           done
+
+      - name: Execute utility opcode tests under QEMU
+        shell: bash
+        run: |
+          set -euo pipefail
+          aarch64-linux-gnu-g++ -std=c++17 -Wall -Wextra -Werror -O2 -static -pthread -I. \
+            runtime/cleo_vm/utility_opcode_execution.cpp \
+            runtime/cleo_vm/scm_mutex_variable_store.cpp \
+            runtime/scm_virtual_address_space.cpp \
+            tests/utility_opcode_execution_test.cpp \
+            -o /tmp/utility_opcode_execution_aarch64
+          qemu-aarch64 /tmp/utility_opcode_execution_aarch64
 
       - name: Install Android NDK r24
         uses: nttld/setup-ndk@v1.2.0
@@ -588,6 +613,8 @@ jobs:
           "$clang" --target=aarch64-linux-android21 -std=c++17 -Wall -Wextra -Werror -fPIC -c runtime/cleo_vm/native_call_execution.cpp -o /tmp/cleomod-native-call-execution-arm64.o
           "$clang" --target=aarch64-linux-android21 -std=c++17 -Wall -Wextra -Werror -fPIC -c runtime/cleo_vm/native_call_script_execution.cpp -o /tmp/cleomod-native-call-script-execution-arm64.o
           "$clang" --target=aarch64-linux-android21 -std=c++17 -Wall -Wextra -Werror -fPIC -c runtime/cleo_vm/native_call_host_adapter.cpp -o /tmp/cleomod-native-call-host-adapter-arm64.o
+          "$clang" --target=aarch64-linux-android21 -std=c++17 -Wall -Wextra -Werror -fPIC -c runtime/cleo_vm/utility_opcode_execution.cpp -o /tmp/cleomod-utility-opcode-execution-arm64.o
+          "$clang" --target=aarch64-linux-android21 -std=c++17 -Wall -Wextra -Werror -fPIC -c runtime/cleo_vm/scm_mutex_variable_store.cpp -o /tmp/cleomod-scm-mutex-variable-store-arm64.o
           "$clang" --target=aarch64-linux-android21 -std=c++17 -Wall -Wextra -Werror -fPIC -I. -c tests/arm64_typed_call_probe.cpp -o /tmp/cleomod-arm64-typed-call-probe.o
           "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/clang" --target=aarch64-linux-android21 -c runtime/arm64/typed_call_aarch64.S -o /tmp/cleomod-arm64-typed-call-asm.o
           "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/clang" --target=aarch64-linux-android21 -std=c11 -Wall -Wextra -Werror -fPIC -I. -c tests/arm64_runtime_api_c_probe.c -o /tmp/cleomod-arm64-runtime-api-c-probe.o
@@ -602,7 +629,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for file in /tmp/cleomod-arm64-abi-probe.o /tmp/cleomod-aml-arm64-hook-api-probe.o /tmp/cleomod-arm64-runtime-api-probe.o /tmp/cleomod-arm64-runtime-api-c-probe.o /tmp/cleomod-arm64-runtime-api-validation.o /tmp/cleomod-arm64-runtime-api-bootstrap.o /tmp/cleomod-aapcs64-argument-marshalling.o /tmp/cleomod-arm64-typed-call.o /tmp/cleomod-scm-control-flow-vm-arm64.o /tmp/cleomod-bytecode-cursor-arm64.o /tmp/cleomod-scm-bytecode-view-arm64.o /tmp/cleomod-native-call-signature-arm64.o /tmp/cleomod-native-call-marshalling-arm64.o /tmp/cleomod-native-call-script-adapter-arm64.o /tmp/cleomod-native-call-execution-arm64.o /tmp/cleomod-native-call-script-execution-arm64.o /tmp/cleomod-native-call-host-adapter-arm64.o /tmp/cleomod-arm64-typed-call-probe.o /tmp/cleomod-arm64-typed-call-asm.o /tmp/cleomod-scm-handle-table-arm64.o /tmp/cleomod-scm-handle-registry-arm64.o /tmp/cleomod-scm-virtual-address-space-arm64.o /tmp/cleomod-scm-parameter-write-transaction-arm64.o /tmp/cleomod-arm64-call-context.o /tmp/cleomod-arm64-opcode0dd2-adapter.o /tmp/cleomod-arm64-call-context-asm.o /tmp/cleomod-gtasa210-psdk-abi-probe.o /tmp/cleomod-gtasa210-psdk-script-access.o; do
+          for file in /tmp/cleomod-arm64-abi-probe.o /tmp/cleomod-aml-arm64-hook-api-probe.o /tmp/cleomod-arm64-runtime-api-probe.o /tmp/cleomod-arm64-runtime-api-c-probe.o /tmp/cleomod-arm64-runtime-api-validation.o /tmp/cleomod-arm64-runtime-api-bootstrap.o /tmp/cleomod-aapcs64-argument-marshalling.o /tmp/cleomod-arm64-typed-call.o /tmp/cleomod-scm-control-flow-vm-arm64.o /tmp/cleomod-bytecode-cursor-arm64.o /tmp/cleomod-scm-bytecode-view-arm64.o /tmp/cleomod-native-call-signature-arm64.o /tmp/cleomod-native-call-marshalling-arm64.o /tmp/cleomod-native-call-script-adapter-arm64.o /tmp/cleomod-native-call-execution-arm64.o /tmp/cleomod-native-call-script-execution-arm64.o /tmp/cleomod-native-call-host-adapter-arm64.o /tmp/cleomod-utility-opcode-execution-arm64.o /tmp/cleomod-scm-mutex-variable-store-arm64.o /tmp/cleomod-arm64-typed-call-probe.o /tmp/cleomod-arm64-typed-call-asm.o /tmp/cleomod-scm-handle-table-arm64.o /tmp/cleomod-scm-handle-registry-arm64.o /tmp/cleomod-scm-virtual-address-space-arm64.o /tmp/cleomod-scm-parameter-write-transaction-arm64.o /tmp/cleomod-arm64-call-context.o /tmp/cleomod-arm64-opcode0dd2-adapter.o /tmp/cleomod-arm64-call-context-asm.o /tmp/cleomod-gtasa210-psdk-abi-probe.o /tmp/cleomod-gtasa210-psdk-script-access.o; do
             header="$(readelf -h "$file")"
             grep -Eq 'Class:[[:space:]]+ELF64' <<< "$header"
             grep -Eq 'Machine:[[:space:]]+AArch64' <<< "$header"
