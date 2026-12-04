@@ -206,6 +206,15 @@ jobs:
             -o /tmp/cleomod-game-build-id-test
           /tmp/cleomod-game-build-id-test
 
+      - name: Test active script-list detach and reattach operations
+        shell: bash
+        run: |
+          set -euo pipefail
+          c++ -std=c++17 -Wall -Wextra -Werror -O2 -DNDEBUG -I. \
+            tests/script_list_operations_test.cpp \
+            -o /tmp/cleomod-script-list-operations-test
+          /tmp/cleomod-script-list-operations-test
+
       - name: Test script file ordering matches upstream CLEO
         shell: bash
         run: |

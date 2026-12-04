@@ -8,6 +8,7 @@
 #include "runtime/arm64/gtasa210_legacy_native_opcode_dispatcher.h"
 #include "runtime/arm64/gtasa210_cleo_script_loader.h"
 #include "runtime/arm64/gtasa210_game_build_id.h"
+#include "runtime/arm64/gtasa210_script_lifecycle_hooks.h"
 
 MYMOD(net.rusjj.cleomod64, CLEOMod ARM64, 2.0.1.10, yyouki)
 
@@ -22,6 +23,7 @@ cleomod::arm64::gtasa210::LegacyNativeOpcodeDispatchContext
     g_opcode_dispatch_context;
 cleomod::arm64::gtasa210::ProcessOneCommandHook g_process_one_command_hook;
 cleomod::arm64::gtasa210::Gtasa210CleoScriptLoader g_script_loader;
+cleomod::arm64::gtasa210::Gtasa210ScriptLifecycleHooks g_script_lifecycle_hooks;
 bool g_script_launch_event_registered = false;
 uint32_t g_script_launch_attempts = 0U;
 
@@ -112,6 +114,11 @@ ON_MOD_LOAD() {
         return;
     }
 
+    if (!g_script_lifecycle_hooks.Install(&g_hook_backend, &g_script_loader)) {
+        LogError("GTA SA script lifecycle hooks unavailable; refusing to launch .csa scripts");
+        return;
+    }
+
     if (g_script_loader.loaded_count() != 0U) {
         g_script_launch_event_registered = true;
         Events::gameProcessEvent.after += &LaunchPreloadedScripts;
@@ -119,6 +126,6 @@ ON_MOD_LOAD() {
 
     __android_log_print(
         ANDROID_LOG_INFO, "CLEOMod64",
-        "ARM64 CLEO runtime loaded: %zu .csa scripts, opcodes 0AC6/0DD1-0DDE",
+        "ARM64 CLEO runtime loaded: %zu .csa scripts, opcodes 0AC6/0DD1-0DDE; lifecycle hooks active",
         g_script_loader.loaded_count());
 }

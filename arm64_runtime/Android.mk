@@ -24,6 +24,7 @@ LOCAL_SRC_FILES := \
     ../runtime/arm64/gtasa210_legacy_native_opcode_dispatcher.cpp \
     ../runtime/arm64/gtasa210_cleo_script_loader.cpp \
     ../runtime/arm64/gtasa210_game_build_id.cpp \
+    ../runtime/arm64/gtasa210_script_lifecycle_hooks.cpp \
     ../runtime/arm64/opcode0dd2_adapter.cpp \
     ../runtime/arm64/call_context_aarch64.cpp \
     ../runtime/arm64/call_context_aarch64_bridge.S \
