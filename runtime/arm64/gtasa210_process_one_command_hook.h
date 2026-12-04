@@ -10,6 +10,8 @@ namespace cleomod {
 namespace arm64 {
 namespace gtasa210 {
 
+constexpr uint32_t kGtasa200OrHigherGameVersion = 17U;
+
 using ProcessOneCommandFunction = int8_t (*)(CRunningScript*);
 using CustomOpcodeCallback = bool (*)(
     void* context, CRunningScript* script, uint16_t opcode,
