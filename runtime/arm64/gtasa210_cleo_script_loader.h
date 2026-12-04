@@ -32,6 +32,10 @@ public:
     // Starts any preloaded scripts that have not yet been accepted by the
     // GTA script manager. Safe to retry after game script initialization.
     bool LaunchPendingScripts() noexcept;
+    void ResetForScriptManagerInit() noexcept;
+    std::size_t DetachOwnedScriptsForSave() noexcept;
+    std::size_t ReattachOwnedScriptsAfterSave() noexcept;
+    void OnScriptTerminated(CRunningScript* script) noexcept;
 
     std::size_t loaded_count() const noexcept { return script_count_; }
     std::size_t started_count() const noexcept;
@@ -49,6 +53,7 @@ private:
         CRunningScript* handle = nullptr;
         std::array<uint32_t, kRegisterContextWords> register_context = {};
         bool started = false;
+        bool detached_for_save = false;
     };
 
     std::array<uint8_t, kScriptBufferCapacity> code_buffer_ = {};
