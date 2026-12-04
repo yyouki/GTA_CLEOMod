@@ -1,6 +1,7 @@
 #include <mod/amlmod.h>
 #include <android/log.h>
 #include <aml-psdk/game_sa/Events.h>
+#include <cstdio>
 
 #include "runtime/arm64/aml64_hook_backend.h"
 #include "runtime/arm64/gtasa210_process_one_command_hook.h"
@@ -25,6 +26,23 @@ uint32_t g_script_launch_attempts = 0U;
 
 void LogError(const char* message) {
     __android_log_print(ANDROID_LOG_ERROR, "CLEOMod64", "%s", message);
+}
+
+cleomod::scm_vm::ScmGameVersionInfo ReadGameVersionInfo() {
+    cleomod::scm_vm::ScmGameVersionInfo info;
+    if (aml != nullptr) {
+        const char* name = aml->GetAppVersionName();
+        if (name != nullptr) info.version_name = name;
+        info.version_code = aml->GetAppVersionCode();
+    }
+    std::FILE* file = std::fopen("/proc/self/cmdline", "rb");
+    if (file != nullptr) {
+        char buffer[256] = {};
+        const std::size_t size = std::fread(buffer, 1U, sizeof(buffer) - 1U, file);
+        std::fclose(file);
+        info.package_name = cleomod::scm_vm::ParseProcessCmdline(buffer, size);
+    }
+    return info;
 }
 
 void LaunchPreloadedScripts() {
@@ -64,6 +82,8 @@ ON_MOD_LOAD() {
         return;
     }
 
+    g_opcode_dispatch_context.game_version = ReadGameVersionInfo();
+
     if (!g_process_one_command_hook.Install(
             &g_hook_backend,
             &cleomod::arm64::gtasa210::HandleLegacyNativeOpcode,
@@ -84,6 +104,6 @@ ON_MOD_LOAD() {
 
     __android_log_print(
         ANDROID_LOG_INFO, "CLEOMod64",
-        "ARM64 CLEO runtime loaded: %zu .csa scripts, opcodes 0AC6/0DD1-0DD6/0DDE",
+        "ARM64 CLEO runtime loaded: %zu .csa scripts, opcodes 0AC6/0DD1-0DDE",
         g_script_loader.loaded_count());
 }

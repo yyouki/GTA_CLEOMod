@@ -35,6 +35,8 @@ LOCAL_SRC_FILES := \
     ../runtime/cleo_vm/native_call_execution.cpp \
     ../runtime/cleo_vm/native_call_script_execution.cpp \
     ../runtime/cleo_vm/native_call_host_adapter.cpp \
+    ../runtime/cleo_vm/utility_opcode_execution.cpp \
+    ../runtime/cleo_vm/scm_mutex_variable_store.cpp \
     ../runtime/scm_native_handle_table.cpp \
     ../runtime/scm_native_handle_registry.cpp \
     ../runtime/scm_virtual_address_space.cpp

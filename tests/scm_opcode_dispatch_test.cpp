@@ -167,7 +167,8 @@ void ConsecutiveCommandsDoNotLeakState() {
 
 void OfferedSetIsExactlyTheDispatchedOpcodes() {
     const std::uint16_t expected[] = {0x0AC6, 0x0DD1, 0x0DD2, 0x0DD3,
-        0x0DD4, 0x0DD5, 0x0DD6, 0x0DDE};
+        0x0DD4, 0x0DD5, 0x0DD6, 0x0DD7, 0x0DD8, 0x0DD9, 0x0DDA,
+        0x0DDB, 0x0DDC, 0x0DDD, 0x0DDE};
     unsigned char code[8] = {};
     for (std::uint32_t raw = 0; raw <= 0xFFFFU; ++raw) {
         bool in_expected = false;
