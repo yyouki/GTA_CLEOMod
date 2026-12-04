@@ -21,7 +21,11 @@ ScmMemoryAccess MakeVirtualAddressMemoryAccess(::cleomod::abi::ScmVirtualAddress
 }
 uint32_t ScmStringHash(const std::string& s) noexcept {
     uint32_t h=0; for(unsigned char ch:s){h+=ch;h+=(h<<10U);h^=(h>>6U);} 
-    if(s.empty())return 0; h+=(h<<3U);h^=(h>>11U);h+=(h<<15U);return h;
+    if (s.empty()) return 0U;
+    h += (h << 3U);
+    h ^= (h >> 11U);
+    h += (h << 15U);
+    return h;
 }
 std::string ParseProcessCmdline(const char* p,size_t n) {
     if(!p||!n)return {}; size_t i=0; while(i<n&&i<255U&&p[i]!='\0')++i; return std::string(p,i);
@@ -49,7 +53,8 @@ UtilityOpcodeStatus ExecuteReadMemory(const cleo_arm64_host_api_v1* a,void* s,co
     auto* dest=ReadVariable(a,s);uint32_t addr=0,size=0,ib=0;
     if(!dest||!ReadValue(a,s,&addr)||!ReadValue(a,s,&size)||!ReadValue(a,s,&ib))return UtilityOpcodeStatus::kOperandReadFailed;
     dest->u=0;if(ib||size>kMaxSize||(size&&!m.resolve_range))return UtilityOpcodeStatus::kRejected;
-    if(!size)return UtilityOpcodeStatus::kOk;uintptr_t native=0;
+    if (!size) return UtilityOpcodeStatus::kOk;
+    uintptr_t native = 0U;
     if(!m.resolve_range(m.context,addr,size,&native)||!native)return UtilityOpcodeStatus::kRejected;
     uint8_t bytes[kMaxSize]={};std::memcpy(bytes,reinterpret_cast<const void*>(native),size);
     for(uint32_t i=0;i<size;++i)dest->u|=static_cast<uint32_t>(bytes[i])<<(8U*i);
