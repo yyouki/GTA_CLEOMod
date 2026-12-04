@@ -20,7 +20,7 @@ void TestBuildIdNote() {
     PutU32(note, 0U, 4U);
     PutU32(note, 4U, 8U);
     PutU32(note, 8U, 3U);
-    std::memcpy(note.data() + 12U, "GNU\\0", 4U);
+    std::memcpy(note.data() + 12U, "GNU\0", 4U);
     const unsigned char id[] = {0x01U,0x23U,0x45U,0x67U,0x89U,0xABU,0xCDU,0xEFU};
     std::memcpy(note.data() + 16U, id, sizeof(id));
     char output[64] = {};
