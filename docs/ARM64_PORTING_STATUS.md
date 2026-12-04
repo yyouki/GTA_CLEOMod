@@ -2,18 +2,23 @@
 
 **Working branch:** `arm64-porting`  
 **Baseline branch:** `RUSJJ_CLEO_MOD`  
-**Status:** The full legacy CLEOMod ARM64 port is not complete. A separate AML64 module builds as ELF64/AArch64, installs a `ProcessOneCommand` hook, loads `.csa` scripts, and dispatches CLEO opcode `0AC6` plus `0DD1`-`0DD6` and `0DDE` only for scripts owned by its loader. Opcodes from other scripts are passed to the original dispatcher. The original embedded CLEO core and root ARM32 wrapper remain 32-bit, so the full-runtime ARM64 guard is intentionally retained.
+**Status:** The full legacy CLEOMod ARM64 port is not complete. A separate AML64 module builds as ELF64/AArch64, installs a `ProcessOneCommand` hook, loads `.csa` scripts, and dispatches `0AC6`, `0DD1`-`0DDD`, and `0DDE` only for scripts owned by its loader. `0DD7` and `0DDA` fail closed because their raw 32-bit game-image address model is not implemented. Opcodes from other scripts are passed to the original dispatcher. The original embedded CLEO core and root ARM32 wrapper remain 32-bit, so the full-runtime ARM64 guard is intentionally retained.
 
 ## Latest verified CI artifact
 
-Run [#304](https://github.com/yyouki/GTA_CLEOMod/actions/runs/46890825935)
-completed successfully on commit `d4fb3355cecbb2083455f41d926e76372a061759`.
-It passed the SCM and opcode-parameter regression tests, executed the
-AArch64 typed-call bridge under QEMU, built and ELF-verified the standalone
-ARM64 module, completed the pinned ARMPatch audit, and rebuilt and verified
-the ARM32 baseline. The uploaded artifact is named
-`cleomod-arm64-native-opcode-module`; download it from the run's **Artifacts**
-section. It is a test module, not a device-validated release.
+Run [#319](https://github.com/yyouki/GTA_CLEOMod/actions/runs/47264678394)
+completed successfully on commit
+`5c37ff05c8a4e9c350c001cb844c8c7da933093e`. It passed the host regression
+suite, utility-opcode tests under ASan/UBSan, QEMU AArch64 tests, the Android
+NDK build of the standalone ARM64 module, ELF64/AArch64 verification, the
+pinned ARMPatch audit, and the ARM32 baseline build and architecture checks.
+
+Artifacts:
+- `cleomod-arm64-native-opcode-module` (265,965 bytes)
+- `cleomod-arm32-baseline` (355,589 bytes)
+
+The ARM64 artifact is a partial standalone opcode module, not a full CLEOMod
+runtime or a device-validated release. In-game testing remains NOT RUN.
 
 ## Confirmed blockers
 
@@ -57,7 +62,7 @@ Changing these locals to `uintptr_t` alone would not solve the problem: the valu
 
 ## Porting sequence
 
-1. **Opcode coverage:** extend the standalone AArch64 module beyond `0AC6`, `0DD1`-`0DD6` and `0DDE`; prioritize memory access, mutex variables, invokable scripts and the remaining CLEO4 opcodes.
+1. **Opcode coverage:** extend the standalone AArch64 module beyond its current partial utility set; prioritize image-relative memory, pattern search, invokable scripts and the remaining CLEO4/CLEO5 opcodes.
 2. **Script formats:** add `.csi` invokable scripts and `.fxt` text loading, plus restart/save-load lifecycle handling.
 3. **Memory/address API:** implement safe 64-bit image-base aliases and bounded memory operations without exposing truncated native pointers.
 4. **Legacy core replacement:** either port the remaining CLEO runtime or keep the standalone module as a separately versioned runtime; do not re-enable the old embedded ELF32 core in an ARM64 process.
@@ -637,3 +642,33 @@ opcode-word size themselves. A handler that returns `false` leaves the script un
 and the original game dispatcher runs.
 
 The `Android.mk` ARM64 guard and its exit criteria are unchanged.
+
+
+## Stage 2 utility opcode implementation
+
+The standalone module now dispatches the following additional opcodes for
+scripts owned by its `.csa` loader:
+
+- `0DD8` (`READ_MEM`) and `0DD9` (`WRITE_MEM`) resolve the complete
+  requested span through `ScmVirtualAddressSpace`. Access is limited to
+  0–4 bytes and to an active mapped region. Image-relative mode is rejected.
+  Invalid requests do not access the target region; rejected reads set the
+  destination word to zero.
+- `0DDB` (`GET_GAME_VER_EX`) hashes the process name and AML app version
+  name using CLEO's string hash and writes the low 32 bits of the app version
+  code. The package/process name and version metadata still require device
+  confirmation.
+- `0DDC` / `0DDD` (`SET_MUTEX_VAR` / `GET_MUTEX_VAR`) use a
+  process-wide mutex-protected store. The store is cleared at the beginning
+  of the first script-launch round, not on every retry.
+- `0DD7` (`GET_IMAGE_BASE`) and `0DDA` (`SEARCH_MEM`) remain
+  unsupported and terminate the calling owned script. They are not silently
+  emulated with truncated native pointers.
+
+The operand order is based on the pinned CLEO-ANDROID source. Host tests pass
+under AddressSanitizer and UndefinedBehaviorSanitizer, and the same executor
+tests pass under QEMU AArch64. Run #319 also built the standalone module with
+Android NDK r24 and verified the ARM32 baseline. No live GTA SA 2.10 device
+test has been performed. The `protect` operand of `0DD9` is currently read
+but does not change page protections; this behavior remains a compatibility
+limitation.
