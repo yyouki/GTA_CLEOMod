@@ -392,10 +392,7 @@ bool HandleLegacyNativeOpcode(
     CRunningScript* script,
     uint16_t opcode,
     int8_t* command_result) noexcept {
-    if (opcode != kGetLabelAddressOpcode &&
-        opcode != kGetFunctionAddressOpcode &&
-        (opcode < kContextCallOpcode || opcode > kGetGameVersionOpcode) &&
-        opcode != kLegacyCallFunctionOpcode) {
+    if (!IsHandledOpcode(opcode)) {
         return false;
     }
 

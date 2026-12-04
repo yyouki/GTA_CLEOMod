@@ -1,7 +1,7 @@
 #include "gtasa210_process_one_command_hook.h"
 
 #include "../cleo_vm/scm_bytecode_view.h"
-#include "../cleo_vm/scm_opcode_word.h"
+#include "../cleo_vm/scm_opcode_dispatch.h"
 
 namespace cleomod {
 namespace arm64 {
@@ -66,27 +66,18 @@ int8_t ProcessOneCommandHook::Dispatch(CRunningScript* script) noexcept {
             uint16_t raw_opcode = 0U;
             if (scm_vm::ReadScmOpcodeAtCurrentIP(view, &raw_opcode) ==
                 scm_vm::ScmOpcodeReadStatus::kOk) {
-                // Bit 15 of the opcode word is the NOT flag, not part of the opcode.
-                const scm_vm::ScmOpcodeWord word =
-                    scm_vm::DecodeScmOpcodeWord(raw_opcode);
-                if (IsHandledOpcode(word.opcode)) {
-                    // The original dispatcher consumes the opcode word itself, so
-                    // a custom handler must start at its first operand. If it declines,
-                    // the frame restores the original IP for the game dispatcher.
-                    scm_vm::ScmOpcodeFrame<unsigned char> frame(
-                        script->m_pCurrentIP);
-                    const unsigned char previous_not_flag = script->m_bNotFlag;
-                    script->m_bNotFlag = word.negated ? 1U : 0U;
-
-                    int8_t command_result = 0;
-                    if (callback_(
-                            callback_context_, script, word.opcode,
-                            &command_result)) {
-                        frame.Commit();
-                        return command_result;
-                    }
-                    script->m_bNotFlag = previous_not_flag;
-                }
+                // All decode / frame / NOT flag / restore logic lives in the
+                // portable template, which host tests exercise directly.
+                return scm_vm::DispatchScmOpcodeOrFallback(
+                    *script, raw_opcode, IsHandledOpcode,
+                    [this](CRunningScript& running_script, uint16_t opcode,
+                           int8_t* result) {
+                        return callback_(
+                            callback_context_, &running_script, opcode, result);
+                    },
+                    [this](CRunningScript& running_script) {
+                        return original_(&running_script);
+                    });
             }
         }
     }
