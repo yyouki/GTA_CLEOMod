@@ -7,6 +7,7 @@
 #include "runtime/arm64/gtasa210_process_one_command_hook.h"
 #include "runtime/arm64/gtasa210_legacy_native_opcode_dispatcher.h"
 #include "runtime/arm64/gtasa210_cleo_script_loader.h"
+#include "runtime/arm64/gtasa210_game_build_id.h"
 
 MYMOD(net.rusjj.cleomod64, CLEOMod ARM64, 2.0.1.10, yyouki)
 
@@ -74,6 +75,20 @@ void LaunchPreloadedScripts() {
 }  // namespace
 
 ON_MOD_LOAD() {
+    char game_build_id[129] = {};
+    if (!cleomod::arm64::gtasa210::IsSupportedLoadedGameBuild(
+            game_build_id, sizeof(game_build_id))) {
+        if (game_build_id[0] == '\0') {
+            LogError("Unable to read libGTASA.so GNU build ID; refusing to install game hooks");
+        } else {
+            __android_log_print(
+                ANDROID_LOG_ERROR, "CLEOMod64",
+                "Unsupported libGTASA.so build ID %s; add a device-verified ID to CLEOMOD_GTASA210_SUPPORTED_BUILD_IDS",
+                game_build_id);
+        }
+        return;
+    }
+
     if (!cleomod::arm64::gtasa210::
             InitializeLegacyNativeOpcodeDispatchContext(
                 &g_hook_backend, &g_script_loader,
