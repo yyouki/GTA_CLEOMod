@@ -266,13 +266,13 @@ opcode,name,source_file,source_line,origin,arm64_module_status,risk_tags
 0DD4,CONTEXT_GET_REG,CLEO-ANDROID@4c20d9a src/core.cpp,,upstream core (embedded ELF32 binary),IMPLEMENTED_ARM64,
 0DD5,GET_PLATFORM,CLEO-ANDROID@4c20d9a src/core.cpp,,upstream core (embedded ELF32 binary),IMPLEMENTED_ARM64,
 0DD6,GET_GAME_VER,CLEO-ANDROID@4c20d9a src/core.cpp,,upstream core (embedded ELF32 binary),IMPLEMENTED_ARM64,
-0DD7,GET_IMAGE_BASE,CLEO-ANDROID@4c20d9a src/core.cpp,,upstream core (embedded ELF32 binary),NOT_PORTED,
-0DD8,READ_MEM,CLEO-ANDROID@4c20d9a src/core.cpp,,upstream core (embedded ELF32 binary),NOT_PORTED,
-0DD9,WRITE_MEM,CLEO-ANDROID@4c20d9a src/core.cpp,,upstream core (embedded ELF32 binary),NOT_PORTED,
-0DDA,SEARCH_MEM,CLEO-ANDROID@4c20d9a src/core.cpp,,upstream core (embedded ELF32 binary),NOT_PORTED,
-0DDB,GET_GAME_VER_EX,CLEO-ANDROID@4c20d9a src/core.cpp,,upstream core (embedded ELF32 binary),NOT_PORTED,
-0DDC,SET_MUTEX_VAR,CLEO-ANDROID@4c20d9a src/core.cpp,,upstream core (embedded ELF32 binary),NOT_PORTED,
-0DDD,GET_MUTEX_VAR,CLEO-ANDROID@4c20d9a src/core.cpp,,upstream core (embedded ELF32 binary),NOT_PORTED,
+0DD7,GET_IMAGE_BASE,CLEO-ANDROID@4c20d9a src/core.cpp,,upstream core (embedded ELF32 binary),FAIL_CLOSED_ARM64,raw 32-bit game-image address model unavailable; terminates owned script
+0DD8,READ_MEM,CLEO-ANDROID@4c20d9a src/core.cpp,,upstream core (embedded ELF32 binary),IMPLEMENTED_ARM64_LIMITED,bounded SCM aliases only; sizes 0-4; image-relative mode rejected
+0DD9,WRITE_MEM,CLEO-ANDROID@4c20d9a src/core.cpp,,upstream core (embedded ELF32 binary),IMPLEMENTED_ARM64_LIMITED,bounded SCM aliases only; sizes 0-4; image-relative mode rejected; protect ignored
+0DDA,SEARCH_MEM,CLEO-ANDROID@4c20d9a src/core.cpp,,upstream core (embedded ELF32 binary),FAIL_CLOSED_ARM64,raw 32-bit game-image address model unavailable; terminates owned script
+0DDB,GET_GAME_VER_EX,CLEO-ANDROID@4c20d9a src/core.cpp,,upstream core (embedded ELF32 binary),IMPLEMENTED_ARM64_LIMITED,hashes process name and AML version metadata; device values unverified
+0DDC,SET_MUTEX_VAR,CLEO-ANDROID@4c20d9a src/core.cpp,,upstream core (embedded ELF32 binary),IMPLEMENTED_ARM64_LIMITED,process-wide mutex-protected store; cleared before first launch round
+0DDD,GET_MUTEX_VAR,CLEO-ANDROID@4c20d9a src/core.cpp,,upstream core (embedded ELF32 binary),IMPLEMENTED_ARM64_LIMITED,process-wide mutex-protected store; cleared before first launch round
 0DDE,CALL_FUNCTION,CLEO-ANDROID@4c20d9a src/core.cpp,,upstream core (embedded ELF32 binary),IMPLEMENTED_ARM64,
 0DE0,GET_TOUCH_POINT_STATE,CLEO-ANDROID@4c20d9a src/core.cpp,,upstream core (embedded ELF32 binary),NOT_PORTED,
 0DE1,GET_TOUCH_SLIDE_STATE,CLEO-ANDROID@4c20d9a src/core.cpp,,upstream core (embedded ELF32 binary),NOT_PORTED,
