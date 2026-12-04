@@ -26,6 +26,8 @@ x86/
 [Ww][Ii][Nn]32/
 [Aa][Rr][Mm]/
 [Aa][Rr][Mm]64/
+# runtime/arm64 is source code, not ARM64 build output.
+!/runtime/arm64/
 bld/
 [Bb]in/
 [Oo]bj/
