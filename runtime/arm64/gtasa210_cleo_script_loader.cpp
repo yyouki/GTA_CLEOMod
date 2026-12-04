@@ -4,6 +4,7 @@
 #include "gtasa210_external_script_regions.h"
 #include "../scm_virtual_address_space.h"
 #include "../cleo_vm/script_file_order.h"
+#include "../cleo_vm/utility_opcode_execution.h"
 
 #include <aml-psdk/game_sa/engine/TheScripts.h>
 
@@ -195,6 +196,10 @@ bool Gtasa210CleoScriptLoader::PreloadFromExternalStorage() noexcept {
 
 bool Gtasa210CleoScriptLoader::LaunchPendingScripts() noexcept {
     if (!preloaded_ || script_count_ == 0U) return true;
+
+    if (started_count() == 0U) {
+        scm_vm::ProcessMutexVariables().Clear();
+    }
 
     bool all_started = true;
     for (std::size_t index = 0U; index < script_count_; ++index) {

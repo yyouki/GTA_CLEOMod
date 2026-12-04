@@ -13,6 +13,8 @@ extern "C" void Opcode0DD2_inject(uint32_t* context_words, int32_t function_toke
 #include "../cleo_vm/scm_parameter_decoder.h"
 #include "../scm_native_handle_registry.h"
 
+#include <android/log.h>
+#include <atomic>
 #include <cstring>
 #include <string>
 
@@ -366,6 +368,43 @@ bool HandleCallFunction(
     }
 }
 
+
+void LogUtilityProblem(const char* problem, uint16_t opcode) noexcept {
+    static std::atomic<uint32_t> count{0U};
+    const uint32_t current = count.fetch_add(1U);
+    if (current < 32U) {
+        __android_log_print(ANDROID_LOG_WARN, "CLEOMod64",
+            "opcode %04X: %s%s", opcode, problem,
+            current == 31U ? " (further messages suppressed)" : "");
+    }
+}
+
+bool FinishUtilityOpcode(CRunningScript* script, uint16_t opcode,
+                         scm_vm::UtilityOpcodeStatus status, int8_t* result) {
+    if (result == nullptr) {
+        TerminateMalformedScript(script, nullptr);
+        return true;
+    }
+    switch (status) {
+        case scm_vm::UtilityOpcodeStatus::kOk:
+            *result = 0;
+            return true;
+        case scm_vm::UtilityOpcodeStatus::kRejected:
+            LogUtilityProblem("request rejected", opcode);
+            *result = 0;
+            return true;
+        case scm_vm::UtilityOpcodeStatus::kUnsupported:
+            LogUtilityProblem("not supported on ARM64; script terminated", opcode);
+            break;
+        case scm_vm::UtilityOpcodeStatus::kOperandReadFailed:
+        default:
+            LogUtilityProblem("operands unreadable; script terminated", opcode);
+            break;
+    }
+    TerminateMalformedScript(script, result);
+    return true;
+}
+
 }  // namespace
 
 bool InitializeLegacyNativeOpcodeDispatchContext(
@@ -384,6 +423,8 @@ bool InitializeLegacyNativeOpcodeDispatchContext(
     context->host_api.read_param = &ReadParam;
     context->host_api.get_script_variable = &GetScriptVariable;
     context->host_api.call_native = &cleomod_arm64_host_call_native_aapcs64;
+    context->memory_access = scm_vm::MakeVirtualAddressMemoryAccess(
+        &::cleomod::abi::VirtualAddresses());
     return true;
 }
 
@@ -429,6 +470,30 @@ bool HandleLegacyNativeOpcode(
                     context, script, opcode, command_result);
             case kLegacyCallFunctionOpcode:
                 return HandleCallFunction(context, script, command_result);
+            case kGetImageBaseOpcode:
+            case kSearchMemoryOpcode:
+                return FinishUtilityOpcode(script, opcode,
+                    scm_vm::ExecuteUnsupportedImageOpcode(), command_result);
+            case kReadMemoryOpcode:
+                return FinishUtilityOpcode(script, opcode,
+                    scm_vm::ExecuteReadMemory(&context->host_api, script,
+                                              context->memory_access), command_result);
+            case kWriteMemoryOpcode:
+                return FinishUtilityOpcode(script, opcode,
+                    scm_vm::ExecuteWriteMemory(&context->host_api, script,
+                                               context->memory_access), command_result);
+            case kGetGameVersionExOpcode:
+                return FinishUtilityOpcode(script, opcode,
+                    scm_vm::ExecuteGetGameVersionEx(&context->host_api, script,
+                                                    context->game_version), command_result);
+            case kSetMutexVarOpcode:
+                return FinishUtilityOpcode(script, opcode,
+                    scm_vm::ExecuteSetMutexVar(&context->host_api, script,
+                        &scm_vm::ProcessMutexVariables()), command_result);
+            case kGetMutexVarOpcode:
+                return FinishUtilityOpcode(script, opcode,
+                    scm_vm::ExecuteGetMutexVar(&context->host_api, script,
+                        &scm_vm::ProcessMutexVariables()), command_result);
             default:
                 return false;
         }
