@@ -53,21 +53,45 @@ The machine-readable inventory is in [`arm64_opcode_inventory.csv`](arm64_opcode
 | Status | Count | Meaning |
 |---|---:|---|
 | `IMPLEMENTED_ARM64` | 8 | Present in the standalone module; not device-tested |
-| `NOT_PORTED` | 282 | Exists in wrapper/upstream sources but is not ported to this ARM64 module |
-| `UNSUPPORTED_BY_DESIGN` | 6 | Mobile widget opcode collisions or Android replacements documented in source |
+| `IMPLEMENTED_ARM64_LIMITED` | 5 | Implemented with explicit bounds or compatibility limitations; not device-tested |
+| `FAIL_CLOSED_ARM64` | 2 | Recognized and safely rejected because the required 32-bit image-address model is unavailable |
+| `NOT_PORTED` | 275 | Exists in wrapper/upstream sources but is not ported to this ARM64 module |
+| `UNSUPPORTED_BY_DESIGN` | 6 | Mobile widget opcodes or Android replacements documented in source |
 | `NOT_REGISTERED_IN_WRAPPER` | 4 | Registration disabled; no active wrapper handler body |
 
-The six intentionally unsupported entries are `0A8C`, `0A8D`, and `0AA5`–`0AA8`. The four disabled entries `0A92`, `0A94`, `2606`, and `2607` are classified separately: absence of an active registration is not proof of an intentional design restriction.
+The six intentionally unsupported entries are `0A8C`, `0A8D`, and `0AA5`–`0AA8`. The source comments identify `0A8C`/`0A8D` as mobile widget opcodes; the four Android replacements are documented for `0AA5`–`0AA8`. The four disabled entries `0A92`, `0A94`, `2606`, and `2607` are classified separately: absence of an active registration is not proof of an intentional design restriction.
 
 The 261 active wrapper registrations contain no duplicate opcode numbers according to the audit script. The risk tags in the CSV are heuristic triage only; an unflagged handler is not thereby verified safe.
 
 ## 5. Recommended implementation order
 
 1. **Stage 1:** opcode frame, NOT flag, upstream filename ordering, missing mutex test, embedded ELF32 scan, and ARM32-step resilience.
-2. **Stage 2:** portable utility/memory opcodes `0DD7`, `0DD8`/`0DD9`, `0DDB`, `0DDC`/`0DDD`; re-derive `0DDE` operand order from upstream.
+2. **Stage 2 (implemented; CI green):** bounded utility opcodes `0DD8`/`0DD9`, `0DDB`, and `0DDC`/`0DDD`; `0DD7`/`0DDA` fail closed. `0DDE` operand order was re-derived from upstream.
 3. **Stage 3:** build identity gate, `CTheScripts::Init/Save/SaveAfter/Load/LoadAfter` lifecycle handling, and script-termination cleanup.
 4. **Stage 4:** `.csi` and `.fxt` loading plus `0DEE`/`0DEF`.
 5. **Stage 5:** native AArch64 `cleo_ifs_t` host, separation of architecture-neutral logic from the legacy embedded core, and systematic handler porting.
 6. **Stage 6:** remove the `Android.mk` ARM64 guard only when all completion criteria, including device tests, are met.
 
 The ARM64 gate in `Android.mk` and `scripts/verify_arm64_runtime_gate.py` must not be changed before Stage 6.
+
+
+## 4.1. Stage 2 utility opcode result
+
+Run [#319](https://github.com/yyouki/GTA_CLEOMod/actions/runs/47264678394)
+passed the host utility tests with ASan/UBSan, QEMU AArch64 tests, the NDK
+build of the standalone module, ELF64/AArch64 checks, and the ARM32 baseline.
+
+The five limited implementations are:
+- `0DD8` / `0DD9`: resolve only complete spans inside active SCM virtual
+  address regions; size is limited to 0–4 bytes and image-relative mode is
+  rejected. The `protect` operand is consumed but page protections are not
+  changed.
+- `0DDB`: uses the process command line and AML app version metadata; values
+  still need confirmation on the actual GTA SA 2.10 device.
+- `0DDC` / `0DDD`: use a process-wide mutex-protected variable store,
+  cleared before the first script launch round.
+
+`0DD7` and `0DDA` are recognized but fail closed by terminating the
+calling owned script. Their legacy raw 32-bit game-image address model has
+not been replaced with a validated AArch64 image mapping. No game-device
+test has been run.
