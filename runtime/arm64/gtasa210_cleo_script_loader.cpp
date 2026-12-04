@@ -5,6 +5,7 @@
 #include "../scm_virtual_address_space.h"
 #include "../cleo_vm/script_file_order.h"
 #include "../cleo_vm/utility_opcode_execution.h"
+#include "../cleo_vm/script_list_operations.h"
 
 #include <aml-psdk/game_sa/engine/TheScripts.h>
 
@@ -215,6 +216,67 @@ bool Gtasa210CleoScriptLoader::LaunchPendingScripts() noexcept {
         record.started = true;
     }
     return all_started;
+}
+
+
+void Gtasa210CleoScriptLoader::ResetForScriptManagerInit() noexcept {
+    for (std::size_t index = 0U; index < script_count_; ++index) {
+        ScriptRecord& record = scripts_[index];
+        record.handle = nullptr;
+        record.started = false;
+        record.detached_for_save = false;
+        record.register_context.fill(0U);
+    }
+    scm_vm::ProcessMutexVariables().Clear();
+}
+
+std::size_t Gtasa210CleoScriptLoader::DetachOwnedScriptsForSave() noexcept {
+    CRunningScript*& active_head = CTheScripts::pActiveScripts;
+    std::size_t detached = 0U;
+    for (std::size_t index = 0U; index < script_count_; ++index) {
+        ScriptRecord& record = scripts_[index];
+        if (!record.started || record.handle == nullptr ||
+            record.detached_for_save) {
+            continue;
+        }
+        if (scm_vm::DetachScriptFromList(active_head, record.handle)) {
+            record.detached_for_save = true;
+            ++detached;
+        }
+    }
+    return detached;
+}
+
+std::size_t Gtasa210CleoScriptLoader::ReattachOwnedScriptsAfterSave() noexcept {
+    CRunningScript*& active_head = CTheScripts::pActiveScripts;
+    std::size_t reattached = 0U;
+    for (std::size_t index = 0U; index < script_count_; ++index) {
+        ScriptRecord& record = scripts_[index];
+        if (!record.started || record.handle == nullptr ||
+            !record.detached_for_save) {
+            continue;
+        }
+        if (scm_vm::AppendScriptToList(active_head, record.handle)) {
+            record.detached_for_save = false;
+            ++reattached;
+        }
+    }
+    return reattached;
+}
+
+void Gtasa210CleoScriptLoader::OnScriptTerminated(
+    CRunningScript* script) noexcept {
+    if (script == nullptr) return;
+    for (std::size_t index = 0U; index < script_count_; ++index) {
+        ScriptRecord& record = scripts_[index];
+        if (record.started && record.handle == script) {
+            record.handle = nullptr;
+            record.started = false;
+            record.detached_for_save = false;
+            record.register_context.fill(0U);
+            return;
+        }
+    }
 }
 
 std::size_t Gtasa210CleoScriptLoader::started_count() const noexcept {
